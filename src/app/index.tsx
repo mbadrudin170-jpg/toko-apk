@@ -1,4 +1,5 @@
 import { LegendList } from '@legendapp/list/react-native';
+import { Image } from 'expo-image';
 
 import { SafeArea, ThemedText } from '../../shared_react_native/src/componen';
 import { log } from '../../shared_react_native/src/log/logger';
@@ -19,7 +20,12 @@ export default function Index() {
         keyExtractor={(apk) => apk.id}
         recycleItems
         estimatedItemSize={24}
-        renderItem={({ item }) => <ThemedText>{item.nama}</ThemedText>}
+        renderItem={({ item }) => (
+          <>
+            <Image source={item.gambar} />
+            <ThemedText>{item.nama}</ThemedText>
+          </>
+        )}
       />
     </SafeArea>
   );

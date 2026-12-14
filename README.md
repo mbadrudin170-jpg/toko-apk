@@ -41,7 +41,7 @@ Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tun
 | `src/app/`           | Layar dengan file-based routing Expo Router (`_layout.tsx`, `index.tsx`, `explore.tsx`) |
 | `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`) dan `AnimatedSplashOverlay` |
 | `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts` |
-| `src/dummy/`         | Data dummy untuk pengembangan (`apk-dummy.ts`: `id` dan `nama`) |
+| `src/dummy/`         | Data dummy untuk pengembangan (`apk-dummy.ts`: `id`, `nama`, dan `gambar`) |
 | `src/store/`         | State global aplikasi (berkas `apk-store.ts` masih kosong) |
 | `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release |
 | `scripts/`           | Skrip aplikasi, misalnya `reset-project.js` |
