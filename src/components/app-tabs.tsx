@@ -1,16 +1,12 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
 
 import { log } from '../../shared_react_native/src/log/logger';
-
-import { Colors } from '@/constants/theme';
-
+import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const colors = useTheme();
 
-  log.info({ scheme });
+  log.info({ colors });
 
   return (
     <NativeTabs
