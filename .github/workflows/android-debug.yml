@@ -50,6 +50,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
 
       # Node 22 LTS: belum ada .nvmrc di repo, jadi versi ditulis eksplisit
       # (Expo SDK 58 mensyaratkan Node >=22.13.0).
