@@ -1,7 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Header, HeaderBackButton } from 'expo-router/build/react-navigation/index.js';
 
-import { Row, SafeArea } from '../../shared_react_native/src/componen';
+import { SafeArea } from '../../shared_react_native/src/componen';
 import { log } from '../../shared_react_native/src/log/logger';
 
 import { useApkStore } from '@/store/apk-store';
@@ -14,12 +13,5 @@ export default function DetailApk() {
   const punyaApk = apk !== undefined;
   log.info({ id, punyaApk });
 
-  return (
-    <SafeArea>
-      <Row>
-        <Header title={''}></Header>
-        <HeaderBackButton />
-      </Row>
-    </SafeArea>
-  );
+  return <SafeArea></SafeArea>;
 }
