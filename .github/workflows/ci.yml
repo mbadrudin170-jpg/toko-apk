@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+# Workflow hanya membaca source code; izin minimum.
+permissions:
+  contents: read
+
+# Hasil pemeriksaan pada commit yang sama sudah tergantikan update
+# terbaru; run lama yang masih berjalan boleh dibatalkan.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Job-job berikut berdiri sendiri tanpa needs: kegagalan satu job
+  # tidak mencegah job lain berjalan dan hasilnya tampil terpisah.
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dengan submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependency
+        run: npm ci
+
+      # expo-env.d.ts berada di .gitignore sehingga tidak ikut checkout CI;
+      # tanpa referensi expo/types, rantai process.env.* dan impor CSS
+      # (@/global.css) kehilangan tipe tambahnya dan pemeriksaan tipe
+      # melaporkan error pada kode yang valid secara lokal.
+      - name: Siapkan berkas expo-env
+        run: |
+          if [ ! -f expo-env.d.ts ]; then
+            printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+          fi
+
+      - name: Pemeriksaan tipe TypeScript
+        run: npx tsc --noEmit

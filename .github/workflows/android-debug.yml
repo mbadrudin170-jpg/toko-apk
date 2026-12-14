@@ -1,0 +1,114 @@
+name: Build APK Debug Android
+
+on:
+  # Pemicu manual dari halaman Actions selalu berjalan,
+  # filter paths di bawah tidak berlaku untuk workflow_dispatch.
+  workflow_dispatch:
+  # Pemicu otomatis: hanya jalan bila minimal satu file berubah
+  # pada push cocok dengan pola paths. Commit campuran (mis. Kotlin
+  # ditambah TSX) tetap jalan; commit yang hanya mengubah TS, TSX,
+  # atau MD tidak jalan karena tidak ada pola yang cocok.
+  push:
+    branches: [main]
+    paths:
+      # Kode native Kotlin/Java dan build script Gradle
+      - '**/*.kt'
+      - '**/*.kts'
+      - '**/*.java'
+      - '**/*.gradle'
+      - '**/gradle-wrapper.properties'
+      - '**/gradle.properties'
+      # Konfigurasi Expo dan dependency: dipakai prebuild,
+      # npm ci, serta cache Gradle pada workflow ini
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      # Plugin config Expo (mis. plugins/withProguardR8.js) yang
+      # menulis konfigurasi Gradle/ProGuard pada hasil prebuild
+      - 'plugins/**'
+
+# Workflow hanya membaca source code; izin minimum.
+permissions:
+  contents: read
+
+# Run manual yang sedang berjalan tidak dibatalkan oleh run baru:
+# run baru menunggu giliran sebagai pending, proses FIFO dibatasi
+# queue: max agar tidak ada run yang menunggu digantikan diam-diam.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Submodule di-checkout sesuai SHA yang dipatok commit parent.
+      # `docs` dibutuhkan karena symlink root (mis. eslint.config.js)
+      # menunjuk ke file di dalamnya.
+      - name: Checkout dengan submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      # Node 22 LTS: belum ada .nvmrc di repo, jadi versi ditulis eksplisit
+      # (Expo SDK 58 mensyaratkan Node >=22.13.0).
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      # Install deterministik dari lockfile; juga menautkan
+      # node_modules/.bin agar npx expo dapat dipakai.
+      - name: Install dependency
+        run: npm ci
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      # compileSdk Expo SDK 58 adalah 37 (dokumentasi resmi Expo).
+      # Runner ubuntu-latest umumnya sudah menyediakan SDK, paket
+      # dinyatakan eksplisit agar tidak bergantung pada isi image runner.
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+
+      # Proyek CNG: folder android/ dihasilkan dari app.json.
+      # --no-install memakai node_modules dari npm ci di atas (didukung
+      # Expo CLI proyek ini) agar dependency tidak terinstall dua kali.
+      - name: Expo Prebuild
+        run: CI=1 npx expo prebuild --platform android --no-install
+
+      # Cache hanya ~/.gradle/caches dan ~/.gradle/wrapper.
+      # Diletakkan setelah prebuild karena key harus memuat file Gradle
+      # hasil generate di android/ (proyek ini CNG).
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-debug-${{ hashFiles('package-lock.json', 'app.json', 'plugins/withProguardR8.js', 'android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'android/gradle.properties', 'android/app/proguard-rules.pro') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-debug-
+
+      # Gradle wrapper berada di android/ hasil prebuild, bukan di root.
+      # Batasan arsitektur arm64-v8a sesuai kontrak script build_apk.
+      - name: Build APK debug arm64-v8a
+        run: cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+
+      # Kegagalan build harus terlihat jelas sebelum upload.
+      - name: Cari APK
+        run: find android/app/build/outputs/apk -type f -name '*.apk'
+
+      - name: Upload artefak APK debug
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-debug-arm64
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
