@@ -21,6 +21,7 @@ export default function Explore() {
           placeholder="Cari"
           value={kataCari}
           onChangeText={setKataCari}
+          ikonKiri="search"
           ikonKanan={punyaKataCari ? 'close-circle' : undefined}
           padaTekanIkonKanan={kosongkanKataCari}
         />

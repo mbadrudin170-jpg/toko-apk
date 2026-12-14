@@ -19,10 +19,10 @@ export default function Index() {
         data={daftarApk}
         keyExtractor={(apk) => apk.id}
         recycleItems
-        estimatedItemSize={24}
+        estimatedItemSize={72}
         renderItem={({ item }) => (
           <>
-            <Image source={item.gambar} />
+            <Image source={item.gambar} style={{ width: 48, height: 48 }} />
             <ThemedText>{item.nama}</ThemedText>
           </>
         )}
