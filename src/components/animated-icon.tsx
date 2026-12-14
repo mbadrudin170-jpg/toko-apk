@@ -5,6 +5,11 @@ import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
+
+import sumberLogoExpo from '@/assets/images/expo-logo.png';
+import sumberLogoGlow from '@/assets/images/logo-glow.png';
+
 const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
 const DURATION = 600;
 
@@ -33,9 +38,7 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = (
-    <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
-  );
+  const image = <Image style={styles.image} source={sumberLogoExpo} />;
 
   return animate ? (
     <Animated.View
@@ -52,9 +55,14 @@ export function AnimatedSplashOverlay() {
   ) : (
     <View
       onLayout={() => {
-        SplashScreen.hideAsync().finally(() => {
-          setAnimate(true);
-        });
+        void SplashScreen.hideAsync()
+          .catch((e) => {
+            const pesanKesalahan = ambilPesanKesalahan(e);
+            log.error({ pesanKesalahan });
+          })
+          .finally(() => {
+            setAnimate(true);
+          });
       }}
       style={styles.splashOverlay}
     >
@@ -103,7 +111,7 @@ export function AnimatedIcon() {
   return (
     <View style={styles.iconContainer}>
       <Animated.View entering={glowKeyframe.duration(60 * 1000 * 4)} style={styles.glow}>
-        <Image style={styles.glow} source={require('@/assets/images/logo-glow.png')} />
+        <Image style={styles.glow} source={sumberLogoGlow} />
       </Animated.View>
 
       <Animated.View entering={keyframe.duration(DURATION)} style={styles.background} />
@@ -111,7 +119,7 @@ export function AnimatedIcon() {
         style={styles.imageContainer}
         entering={logoKeyframe.duration(DURATION)}
       >
-        <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />
+        <Image style={styles.image} source={sumberLogoExpo} />
       </Animated.View>
     </View>
   );
@@ -140,7 +148,7 @@ const styles = StyleSheet.create({
   },
   background: {
     borderRadius: 40,
-    experimental_backgroundImage: `linear-gradient(180deg, #3C9FFE, #0274DF)`,
+    experimental_backgroundImage: 'linear-gradient(180deg, #3C9FFE, #0274DF)',
     width: 128,
     height: 128,
     position: 'absolute',

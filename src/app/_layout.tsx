@@ -6,13 +6,13 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
-
 import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
 import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
 
-SplashScreen.preventAutoHideAsync();
+import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import AppTabs from '@/components/app-tabs';
+
+void SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
