@@ -1,56 +1,81 @@
-# Welcome to your Expo app 👋
+# toko-apk
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Kerangka awal aplikasi mobile `toko-apk` yang dibangun dengan Expo (React Native) dan Expo Router. Aplikasi memakai tema, komponen, dan logger bersama dari submodule `shared_react_native`, serta aturan kerja AI dari submodule `docs`.
 
-## Get started
+Pada tahap ini aplikasi masih berupa kerangka: dua tab (`index` dan `explore`) masih menampilkan teks contoh, dan data APK masih berupa data dummy di `src/dummy/apk-dummy.ts`.
 
-1. Install dependencies
+## Prasyarat
 
-   ```bash
-   npm install
-   ```
+- Node.js 22 (versi sesuai berkas `.nvmrc`)
+- Git, untuk mengambil submodule
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Memulai
 
 ```bash
-npm run reset-project
+git clone https://github.com/mbadrudin170-jpg/toko-apk.git
+cd toko-apk
+git submodule update --init --recursive
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Submodule perlu diinisialisasi karena konfigurasi dan kode aplikasi bergantung padanya: aturan dan skill tersedia lewat symlink `.agents` ke submodule `docs`, konfigurasi ESLint adalah symlink ke `docs/react_expo/eslint.config.js`, dan komponen/tema bersama diimpor dari folder `shared_react_native`.
 
-### Other setup steps
+## Menjalankan aplikasi
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Perintah yang tersedia di `package.json`:
 
-## Learn more
+| Perintah        | Fungsi                     |
+| --------------- | -------------------------- |
+| `npm start`     | Menjalankan Metro (`expo start`) |
+| `npm run android` | Metro dengan target Android (`expo start --android`) |
+| `npm run ios`   | Metro dengan target iOS (`expo start --ios`) |
+| `npm run web`   | Metro dengan target web (`expo start --web`) |
+| `npm run lint`  | ESLint lewat `expo lint`   |
 
-To learn more about developing your project with Expo, look at the following resources:
+Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tunnel atau development build sesuai aturan pada `AGENTS.md`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Struktur aplikasi
 
-## Join the community
+| Path                 | Fungsi                                                                 |
+| -------------------- | ---------------------------------------------------------------------- |
+| `src/app/`           | Layar dengan file-based routing Expo Router (`_layout.tsx`, `index.tsx`, `explore.tsx`) |
+| `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`) dan `AnimatedSplashOverlay` |
+| `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts` |
+| `src/dummy/`         | Data dummy untuk pengembangan (`apk-dummy.ts`: `id` dan `nama`) |
+| `src/store/`         | State global aplikasi (berkas `apk-store.ts` masih kosong) |
+| `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release |
+| `scripts/`           | Skrip aplikasi, misalnya `reset-project.js` |
+| `.github/workflows/` | Workflow GitHub Actions: CI, build APK debug, dan release APK |
 
-Join our community of developers creating universal apps.
+## Submodule
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Path                  | Repository                                             | Fungsi                                                        |
+| --------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
+| `docs/`               | `https://github.com/mbadrudin170-jpg/docs.git`        | Aturan kerja, skill, command, `AGENTS.md`, dan `MEMORI.md`   |
+| `shared_react_native/` | `https://github.com/mbadrudin170-jpg/shared_react_native.git` | Komponen UI, tema, store tema, dan logger bersama          |
+
+Keduanya terpasang pada branch `main`, sebagaimana tercatat di `.gitmodules`.
+
+## Pemeriksaan kualitas
+
+Perintah pemeriksaan statis yang tersedia di repository ini:
+
+```bash
+npx eslint
+npx tsc --noEmit
+```
+
+## Build APK
+
+Build APK hanya dimulai sendiri oleh pengguna secara manual melalui halaman GitHub Actions:
+
+- Workflow `Build APK Debug Android` (`.github/workflows/android-debug.yml`) menghasilkan artefak `apk-debug-arm64`.
+- Workflow `Release APK Android` (`.github/workflows/release.yml`) menghasilkan artefak `apk-release-arm64`.
+- Workflow `CI` (`.github/workflows/ci.yml`) berjalan pada push dan pull request ke branch `main`.
+
+Jangan menjalankan build aplikasi secara lokal.
+
+## Referensi
+
+- [Dokumentasi Expo](https://docs.expo.dev/)
+- [Panduan Expo Router](https://docs.expo.dev/router/introduction)
