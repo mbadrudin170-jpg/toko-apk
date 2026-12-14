@@ -3,19 +3,25 @@ import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
 
+import { log } from '../../shared_react_native/src/log/logger';
+
 export default function AppTabs() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+
+  log.info({ scheme });
 
   return (
     <NativeTabs
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      labelStyle={{ selected: { color: colors.text } }}
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
+          sf={{ default: 'house', selected: 'house.fill' }}
+          md={{ default: 'home', selected: 'home_filled' }}
           renderingMode="template"
         />
       </NativeTabs.Trigger>
@@ -23,7 +29,8 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="explore">
         <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
+          sf={{ default: 'safari', selected: 'safari.fill' }}
+          md="explore"
           renderingMode="template"
         />
       </NativeTabs.Trigger>
