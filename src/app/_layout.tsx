@@ -32,8 +32,6 @@ export default function TabLayout() {
         const pesanKesalahan = ambilPesanKesalahan(e);
         log.error({ temaEfektifGelap, pesanKesalahan });
       }
-
-      
     };
     void sinkronkanBarSistem();
   }, [temaEfektifGelap]);
