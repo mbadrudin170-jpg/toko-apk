@@ -1,7 +1,7 @@
 import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 
-import { SafeArea, ThemedText } from '../../shared_react_native/src/componen';
+import { Row, SafeArea, ThemedText } from '../../shared_react_native/src/componen';
 import { log } from '../../shared_react_native/src/log/logger';
 
 import { useApkStore } from '@/store/apk-store';
@@ -21,10 +21,10 @@ export default function Index() {
         recycleItems
         estimatedItemSize={72}
         renderItem={({ item }) => (
-          <>
+          <Row>
             <Image source={item.gambar} style={{ width: 48, height: 48 }} />
             <ThemedText>{item.nama}</ThemedText>
-          </>
+          </Row>
         )}
       />
     </SafeArea>
