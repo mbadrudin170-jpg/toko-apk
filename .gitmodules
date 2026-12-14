@@ -1,0 +1,8 @@
+[submodule "docs"]
+	path = docs
+	url = https://github.com/mbadrudin170-jpg/docs.git
+	branch = main
+[submodule "shared_react_native"]
+	path = shared_react_native
+	url = https://github.com/mbadrudin170-jpg/shared_react_native.git
+	branch = main
