@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { InputTeks, Row, SafeArea } from '../../shared_react_native/src/componen';
-import { log } from '../../shared_react_native/src/log/logger';
+import { InputTeks, Row, SafeArea } from '../../../shared_react_native/src/componen';
+import { log } from '../../../shared_react_native/src/log/logger';
 
 export default function Explore() {
   const [kataCari, setKataCari] = useState('');

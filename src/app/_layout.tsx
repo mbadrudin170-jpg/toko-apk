@@ -1,5 +1,5 @@
 import { NavigationBar } from 'expo-navigation-bar';
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -9,12 +9,13 @@ import { useColorScheme } from 'react-native';
 import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
 import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
 
+import TabLayout from './(tabs)/_layout';
+
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
 
 void SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
+export default function RootLayout() {
   const colorScheme = useColorScheme();
   const { mode, loadMode } = useTemaStore();
   const temaEfektifGelap = mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
@@ -41,7 +42,9 @@ export default function TabLayout() {
       <StatusBar style={temaEfektifGelap ? 'light' : 'dark'} />
       <NavigationBar style={temaEfektifGelap ? 'light' : 'dark'} />
       <AnimatedSplashOverlay />
-      <AppTabs />
+      <Stack screenOptions={{ headerShown: false }}>
+        <TabLayout />
+      </Stack>
     </ThemeProvider>
   );
 }
