@@ -1,16 +1,45 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 
+import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
+import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
+
 SplashScreen.preventAutoHideAsync();
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const { mode, loadMode } = useTemaStore();
+  const temaEfektifGelap = mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
+
+  useEffect(() => {
+    void loadMode();
+  }, [loadMode]);
+
+  useEffect(() => {
+    const sinkronkanBarSistem = async () => {
+      try {
+        await SystemUI.setBackgroundColorAsync(temaEfektifGelap ? '#000000' : '#ffffff');
+        log.info({ temaEfektifGelap });
+      } catch (e) {
+        const pesanKesalahan = ambilPesanKesalahan(e);
+        log.error({ temaEfektifGelap, pesanKesalahan });
+      }
+    };
+    void sinkronkanBarSistem();
+  }, [temaEfektifGelap]);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={temaEfektifGelap ? DarkTheme : DefaultTheme}>
+      <StatusBar style={temaEfektifGelap ? 'light' : 'dark'} />
+      <NavigationBar style={temaEfektifGelap ? 'light' : 'dark'} />
       <AnimatedSplashOverlay />
       <AppTabs />
     </ThemeProvider>
