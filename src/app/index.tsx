@@ -1,13 +1,9 @@
-import { View } from 'react-native';
-
-import { ThemedText } from '../../shared_react_native/src/componen';
+import { SafeArea, ThemedText } from '../../shared_react_native/src/componen';
 
 export default function Index() {
   return (
-    <View>
-      <ThemedText>
-        Oke
-      </ThemedText>
-    </View>
+    <SafeArea edgesBottom={false} edgesTop={false}>
+      <ThemedText>Oke</ThemedText>
+    </SafeArea>
   );
 }

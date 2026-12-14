@@ -5,14 +5,17 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 export default function AppTabs() {
   const colors = useTheme();
-
   log.info({ colors });
 
   return (
     <NativeTabs
       backgroundColor={colors.background}
+      iconColor={{ default: colors.textSecondary, selected: colors.text }}
       indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}
+      labelStyle={{
+        default: { color: colors.textSecondary },
+        selected: { color: colors.text },
+      }}
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
