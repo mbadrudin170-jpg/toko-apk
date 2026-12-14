@@ -27,10 +27,10 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Cari</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'safari', selected: 'safari.fill' }}
-          md="explore"
+          sf={{ default: 'magnifyingglass', selected: 'magnifyingglass.circle.fill' }}
+          md="search"
           renderingMode="template"
         />
       </NativeTabs.Trigger>
