@@ -1,0 +1,47 @@
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
+index 1ed5fcf..012814f 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
+@@ -2,6 +2,10 @@ package com.swmansion.rnscreens.gamma.tabs.container
+ 
+ import android.annotation.SuppressLint
+ import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.util.TypedValue
++import androidx.core.content.ContextCompat
+ import androidx.core.view.isVisible
+ import com.facebook.react.uimanager.PointerEvents
+ import com.facebook.react.uimanager.ReactPointerEventsView
+@@ -15,6 +19,31 @@ class CustomBottomNavigationView(
+     ReactPointerEventsView {
+     private var actionOrigin: TabsActionOrigin? = null
+ 
++    private val dividerPaint = Paint()
++
++    // Tambalan proyek: garis pembatas 1dp di tepi atas bilah memakai colorOutlineVariant tema Material3.
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val typedValue = TypedValue()
++        val hasOutlineVariant =
++            context.theme.resolveAttribute(
++                com.google.android.material.R.attr.colorOutlineVariant,
++                typedValue,
++                true,
++            )
++        if (!hasOutlineVariant || typedValue.resourceId == 0) {
++            return
++        }
++        dividerPaint.color = ContextCompat.getColor(context, typedValue.resourceId)
++        val lineHeight =
++            TypedValue.applyDimension(
++                TypedValue.COMPLEX_UNIT_DIP,
++                1f,
++                resources.displayMetrics,
++            )
++        canvas.drawRect(0f, 0f, width.toFloat(), lineHeight, dividerPaint)
++    }
++
+     /**
+      * The tab bar is hidden by setting its visibility to `GONE`. A `GONE` view is skipped by its
+      * parent's layout pass, so it keeps the bounds it was last laid out with, and Android's own
