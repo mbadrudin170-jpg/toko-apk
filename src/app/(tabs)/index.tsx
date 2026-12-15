@@ -60,7 +60,8 @@ export default function Index() {
 const styles = StyleSheet.create({
   kontainerDaftar: {
     flex: 1,
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
   },
   daftar: {
     flex: 1,
