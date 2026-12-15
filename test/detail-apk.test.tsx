@@ -197,6 +197,9 @@ jest.mock('react', () => {
   hasilMock.useMemo = <T,>(fabrik: () => T): T => fabrik();
   hasilMock.useCallback = <T,>(fungsi: T): T => fungsi;
   hasilMock.useEffect = (): void => undefined;
+  hasilMock.useRef = <T,>(nilaiAwal: T): { current: T } => ({
+    current: nilaiAwal,
+  });
   return hasilMock;
 });
 

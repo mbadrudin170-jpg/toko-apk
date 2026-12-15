@@ -403,6 +403,7 @@ describe('FormApk', () => {
       nama: apkDiubah.nama,
       subnama: apkDiubah.subnama,
       logo: apkDiubah.logo,
+      urlApk: apkDiubah.urlApk,
       ukuran: apkDiubah.ukuran,
       tipeUkuran: apkDiubah.tipeUkuran,
     });
