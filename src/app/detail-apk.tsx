@@ -119,16 +119,19 @@ const BarisKoleksi = memo(function BarisKoleksi({
 
 export default function DetailApk() {
   const { height: tinggiLayar } = useWindowDimensions();
-  const tinggiGambar = tinggiLayar / 2;
-  const lebarGambar = (tinggiGambar * 9) / 16;
-  const perkiraanLebarItem = lebarGambar;
+  const insetModal = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
+
   const [mengunduh, setmengunduh] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [koleksiDipilih, setKoleksiDipilih] = useState<KoleksiDummy>();
+
   const { ambilApkBerdasarkanId } = useApkStore();
   const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
-  const insetModal = useSafeAreaInsets();
+
+  const tinggiGambar = tinggiLayar / 2;
+  const lebarGambar = (tinggiGambar * 9) / 16;
+  const perkiraanLebarItem = lebarGambar;
 
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
