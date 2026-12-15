@@ -1,7 +1,7 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import {
   AppBar,
@@ -314,12 +314,7 @@ export default function Login() {
             pressed ? styles.tombolGoogleDitekan : undefined,
           ]}
         >
-          <View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <IkonGoogleBerwarna />
-          </View>
+          <IkonGoogleBerwarna />
           <ThemedText type="smallBold">{labelMasukGoogle}</ThemedText>
         </Pressable>
       </Column>
