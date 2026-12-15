@@ -1,7 +1,8 @@
 /// <reference types="jest" />
 
+import { AuthError } from 'expo-auth-session';
 import type { AuthSessionResult } from 'expo-auth-session';
-import { useAuthRequest } from 'expo-auth-session/providers/google';
+import { TokenResponse } from 'expo-auth-session';
 import type { ReactElement } from 'react';
 
 import Login from '../src/app/login';
@@ -22,12 +23,16 @@ function adalahMock<Fungsi extends (...args: never[]) => unknown>(
   return typeof nilai === 'function' && 'mock' in nilai;
 }
 
+const tokenUji = new TokenResponse({ accessToken: 'token-uji' });
+const hasilSuksesUji: AuthSessionResult = {
+  type: 'success',
+  errorCode: null,
+  params: { code: 'kode-uji' },
+  authentication: tokenUji,
+  url: 'tokoapk:///oauthredirect?code=kode-uji',
+};
 const mockPromptGoogle = jest.fn<Promise<AuthSessionResult>, []>(
-  async () => ({
-    type: 'success',
-    params: { code: 'kode-uji' },
-    authentication: { accessToken: 'token-uji' },
-  })
+  async () => hasilSuksesUji
 );
 let mockDaftarPengguna: PenggunaDummy[] = [];
 
@@ -198,21 +203,20 @@ describe('Login', () => {
     jest.clearAllMocks();
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'uji-client-id';
     mockDaftarPengguna = [penggunaSatu, penggunaDua];
-    mockPromptGoogle.mockResolvedValue({
-      type: 'success',
-      params: { code: 'kode-uji' },
-      authentication: { accessToken: 'token-uji' },
+    mockPromptGoogle.mockResolvedValue(hasilSuksesUji);
+    const fetchMock = jest.fn<typeof fetch>(async () => {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          sub: 'google-uji',
+          name: 'Pengguna Google',
+          email: 'pengguna.google@example.invalid',
+          picture: 'https://example.invalid/foto.png',
+        }),
+      } as Response;
     });
-    globalThis.fetch = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        sub: 'google-uji',
-        name: 'Pengguna Google',
-        email: 'pengguna.google@example.invalid',
-        picture: 'https://example.invalid/foto.png',
-      }),
-    })) as unknown as typeof fetch;
+    jest.spyOn(globalThis, 'fetch').mockImplementation(fetchMock);
   });
 
   afterEach(() => {
@@ -244,16 +248,13 @@ describe('Login', () => {
   test('Google berhasil masuk sementara sebagai pengguna pertama', async () => {
     await tekanLoginGoogle();
 
-    expect(mockHasPlayServices).toHaveBeenCalledWith({
-      showPlayServicesUpdateDialog: true,
-    });
-    expect(mockSignInGoogle).toHaveBeenCalledTimes(1);
+    expect(mockPromptGoogle).toHaveBeenCalledTimes(1);
     expect(mockMasuk).toHaveBeenCalledWith(penggunaSatu.id);
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profil');
   });
 
   test('Google batal tidak memanggil masuk lokal', async () => {
-    mockSignInGoogle.mockResolvedValue({ type: 'cancelled', data: null });
+    mockPromptGoogle.mockResolvedValue({ type: 'cancel' });
 
     await tekanLoginGoogle();
 
@@ -263,10 +264,14 @@ describe('Login', () => {
   });
 
   test('Google gagal selain batal tidak memanggil masuk lokal', async () => {
-    const kesalahan = Object.assign(new Error('gagal uji'), {
-      code: 'DEVELOPER_ERROR',
+    mockPromptGoogle.mockResolvedValue({
+      type: 'error',
+      errorCode: 'gagal_uji',
+      error: new AuthError({ error: 'gagal_uji' }),
+      params: {},
+      authentication: null,
+      url: 'tokoapk:///oauthredirect?error=gagal_uji',
     });
-    mockSignInGoogle.mockRejectedValue(kesalahan);
 
     await tekanLoginGoogle();
 

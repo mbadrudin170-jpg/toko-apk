@@ -1,6 +1,6 @@
 import { useAuthRequest } from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -66,18 +66,23 @@ export default function Login() {
   }, []);
 
   useEffect(() => {
-    const tipeRespons = responsGoogle?.type;
+    if (responsGoogle === null) {
+      return;
+    }
+    const tipeRespons = responsGoogle.type;
     log.info({ tipeRespons });
-    if (tipeRespons === undefined || tipeRespons === 'success') {
+    if (
+      tipeRespons === 'success' ||
+      tipeRespons === 'cancel' ||
+      tipeRespons === 'dismiss'
+    ) {
       return;
     }
-    if (tipeRespons === 'cancel' || tipeRespons === 'dismiss') {
-      log.info({ tipeRespons });
-      return;
+    if (tipeRespons === 'error') {
+      const pesanRespons = ambilPesanKesalahan(responsGoogle.error);
+      log.error({ tipeRespons, pesanRespons });
+      tampilkanGagal(PESAN_GOOGLE_GAGAL);
     }
-    const pesanRespons = responsGoogle.type === 'error' ? responsGoogle.error : undefined;
-    log.error({ tipeRespons, pesanRespons });
-    tampilkanGagal(PESAN_GOOGLE_GAGAL);
   }, [responsGoogle, tampilkanGagal]);
 
   const tanganiMasuk = (idPengguna: string) => {
@@ -109,7 +114,7 @@ export default function Login() {
         return;
       }
       if (tipeRespons === 'error') {
-        const pesanRespons = respons.error;
+        const pesanRespons = ambilPesanKesalahan(respons.error);
         log.error({ tipeRespons, pesanRespons });
         tampilkanGagal(PESAN_GOOGLE_GAGAL);
         return;
@@ -119,8 +124,7 @@ export default function Login() {
         return;
       }
       const tokenAkses = respons.authentication?.accessToken;
-      const punyaTokenAkses =
-        tokenAkses !== undefined && tokenAkses.length > 0;
+      const punyaTokenAkses = tokenAkses !== undefined && tokenAkses.length > 0;
       log.info({ punyaTokenAkses });
       if (!punyaTokenAkses) {
         log.error({ punyaTokenAkses });
@@ -141,40 +145,25 @@ export default function Login() {
         return;
       }
       const profilMentah: unknown = await responsProfil.json();
-      const emailGoogle =
-        typeof profilMentah === 'object' &&
-        profilMentah !== null &&
-        'email' in profilMentah &&
-        typeof Reflect.get(profilMentah, 'email') === 'string'
-          ? Reflect.get(profilMentah, 'email')
-          : '';
-      const namaMentah =
-        typeof profilMentah === 'object' &&
-        profilMentah !== null &&
-        'name' in profilMentah
-          ? Reflect.get(profilMentah, 'name')
-          : null;
+      const rekamanProfil: Record<string, unknown> =
+        typeof profilMentah === 'object' && profilMentah !== null
+          ? profilMentah
+          : {};
+      const emailMentah: unknown = Reflect.get(rekamanProfil, 'email');
+      const emailGoogle = typeof emailMentah === 'string' ? emailMentah : '';
+      const namaMentah: unknown = Reflect.get(rekamanProfil, 'name');
       const namaGoogle = typeof namaMentah === 'string' ? namaMentah : null;
-      const idMentah =
-        typeof profilMentah === 'object' &&
-        profilMentah !== null &&
-        'sub' in profilMentah
-          ? Reflect.get(profilMentah, 'sub')
-          : null;
+      const idMentah: unknown = Reflect.get(rekamanProfil, 'sub');
       const idGoogle = typeof idMentah === 'string' ? idMentah : '';
-      const punyaFotoGoogle =
-        typeof profilMentah === 'object' &&
-        profilMentah !== null &&
-        'picture' in profilMentah &&
-        typeof Reflect.get(profilMentah, 'picture') === 'string';
+      const fotoMentah: unknown = Reflect.get(rekamanProfil, 'picture');
+      const punyaFotoGoogle = typeof fotoMentah === 'string';
       const penggunaGoogle: PenggunaGooglePeramban = {
         id: idGoogle,
         email: emailGoogle,
         nama: namaGoogle,
         punyaFoto: punyaFotoGoogle,
       };
-      const punyaNamaGoogle =
-        namaGoogle !== null && namaGoogle.trim() !== '';
+      const punyaNamaGoogle = namaGoogle !== null && namaGoogle.trim() !== '';
       const punyaEmailGoogle = emailGoogle.trim() !== '';
       log.info({
         emailGoogle,

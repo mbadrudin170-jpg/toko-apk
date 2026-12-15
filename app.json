@@ -34,8 +34,7 @@
         }
       ],
       "expo-image-picker",
-      "./plugins/withProguardR8",
-      "@react-native-google-signin/google-signin"
+      "./plugins/withProguardR8"
     ],
     "experiments": {
       "typedRoutes": true,
