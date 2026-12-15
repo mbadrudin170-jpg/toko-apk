@@ -55,6 +55,7 @@ export default function Profil() {
 
   const tanganiTekanPengaturan = () => {
     log.info({ labelPengaturan });
+    router.push({ pathname: '/pengaturan' });
   };
 
   return (

@@ -1,24 +1,56 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppBar,
   Column,
   SafeArea,
+  SizedBox,
   ThemedText,
 } from '../../shared_react_native/src/componen';
 import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
+import type { ApkDummy } from '@/dummy/apk-dummy';
+import { useApkStore } from '@/store/apk-store';
 import { usePenggunaStore } from '@/store/pengguna-store';
+
+const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
+  item,
+}: {
+  item: ApkDummy;
+}) {
+  const { logo, nama, subnama, ukuran, tipeUkuran } = item;
+  const punyaSubnama = subnama.length > 0;
+
+  return (
+    <View style={styles.barisAplikasi}>
+      <Image source={logo} style={styles.logoAplikasi} contentFit="cover" />
+      <Column style={{ gap: Spacing.half }}>
+        <ThemedText>{nama}</ThemedText>
+        {punyaSubnama ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {subnama}
+          </ThemedText>
+        ) : null}
+        <ThemedText type="small" themeColor="textSecondary">
+          {ukuran} {tipeUkuran}
+        </ThemedText>
+      </Column>
+    </View>
+  );
+});
 
 export default function DetailProfil() {
   const tema = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
+  const daftarApk = useApkStore((state) => state.daftarApk);
 
   const pengguna =
     id === undefined
@@ -38,6 +70,14 @@ export default function DetailProfil() {
     : 'Tidak boleh menambah APK';
   const labelKelolaAplikasi = 'Kelola Aplikasi';
   const labelTambahApk = 'Tambah APK';
+  const labelBelumAdaApk = 'Belum ada APK yang diunggah';
+  const idPenggunaProfil = pengguna?.id;
+  const daftarAplikasiPengguna =
+    idPenggunaProfil === undefined
+      ? []
+      : daftarApk.filter((item) => item.idPenambah === idPenggunaProfil);
+  const jumlahAplikasiPengguna = daftarAplikasiPengguna.length;
+  log.info({ idPenggunaProfil, jumlahAplikasiPengguna, bolehTambahApk });
 
   const tanganiEdit = () => {
     const idPengguna = pengguna?.id;
@@ -115,6 +155,20 @@ export default function DetailProfil() {
                 <Ionicons name="add" size={20} color={tema.text} />
                 <ThemedText type="smallBold">{labelTambahApk}</ThemedText>
               </Pressable>
+              <LegendList
+                style={styles.daftarAplikasi}
+                data={daftarAplikasiPengguna}
+                keyExtractor={(item) => item.id}
+                recycleItems
+                estimatedItemSize={72}
+                renderItem={({ item }) => <BarisAplikasiProfil item={item} />}
+                ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
+                ListEmptyComponent={
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {labelBelumAdaApk}
+                  </ThemedText>
+                }
+              />
             </>
           ) : null}
         </Column>
@@ -129,9 +183,23 @@ export default function DetailProfil() {
 
 const styles = StyleSheet.create({
   wadah: {
+    flex: 1,
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
+  },
+  barisAplikasi: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  logoAplikasi: {
+    borderRadius: Spacing.two,
+    height: 48,
+    width: 48,
+  },
+  daftarAplikasi: {
+    flex: 1,
   },
   avatar: {
     borderRadius: 48,

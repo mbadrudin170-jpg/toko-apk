@@ -6,6 +6,7 @@ export enum TipeUkuran {
 
 export interface ApkDummy {
   id: string;
+  idPenambah?: string;
   applicationId: string;
   nama: string;
   subnama: string;

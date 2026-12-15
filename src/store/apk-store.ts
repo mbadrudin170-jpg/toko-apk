@@ -25,7 +25,8 @@ export const useApkStore = create<ApkState>()((set, get) => ({
       log.error({ idApk, idPenambah, bolehMenambah });
       return false;
     }
-    const daftarBaru = [...get().daftarApk, apk];
+    const apkTersimpan: ApkDummy = { ...apk, idPenambah };
+    const daftarBaru = [...get().daftarApk, apkTersimpan];
     const jumlahDaftarApk = daftarBaru.length;
     log.info({ idApk, idPenambah, bolehMenambah, jumlahDaftarApk });
     set({ daftarApk: daftarBaru });
