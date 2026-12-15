@@ -1,25 +1,66 @@
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt
+index cbe9b97..36a08a4 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/appearance/TabsAppearanceApplicator.kt
+@@ -18,6 +18,7 @@ import com.google.android.material.R
+ import com.google.android.material.bottomnavigation.BottomNavigationView
+ import com.google.android.material.navigation.NavigationBarItemView
+ import com.google.android.material.navigation.NavigationBarView
++import com.swmansion.rnscreens.gamma.tabs.container.CustomBottomNavigationView
+ import com.swmansion.rnscreens.gamma.tabs.screen.TabsScreen
+ import com.swmansion.rnscreens.utils.dpToPx
+ import com.swmansion.rnscreens.utils.pxToDp
+@@ -123,10 +124,15 @@ internal class TabsAppearanceApplicator(
+         isTabBarHidden: Boolean,
+     ) {
+         bottomNavigationView.isVisible = !isTabBarHidden
+-        bottomNavigationView.setBackgroundColor(
++        val tabBarBackgroundColor =
+             tabBarAppearance?.tabBarBackgroundColor
+-                ?: resolveColorAttr(context, R.attr.colorSurfaceContainer),
+-        )
++                ?: resolveColorAttr(context, R.attr.colorSurfaceContainer)
++        val customBottomNavigationView = bottomNavigationView as? CustomBottomNavigationView
++        if (customBottomNavigationView != null) {
++            customBottomNavigationView.applyBackgroundColorWithRoundedTop(tabBarBackgroundColor)
++        } else {
++            bottomNavigationView.setBackgroundColor(tabBarBackgroundColor)
++        }
+ 
+         // Font color
+         // Defaults from spec: https://m3.material.io/components/navigation-bar/specs
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
-index 1ed5fcf..012814f 100644
+index 1ed5fcf..ad4f7bc 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
 +++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
-@@ -2,6 +2,10 @@ package com.swmansion.rnscreens.gamma.tabs.container
+@@ -2,10 +2,18 @@ package com.swmansion.rnscreens.gamma.tabs.container
  
  import android.annotation.SuppressLint
  import android.content.Context
++import android.content.res.ColorStateList
 +import android.graphics.Canvas
 +import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.RectF
 +import android.util.TypedValue
 +import androidx.core.content.ContextCompat
  import androidx.core.view.isVisible
  import com.facebook.react.uimanager.PointerEvents
  import com.facebook.react.uimanager.ReactPointerEventsView
-@@ -15,6 +19,31 @@ class CustomBottomNavigationView(
+ import com.google.android.material.bottomnavigation.BottomNavigationView
++import com.google.android.material.shape.MaterialShapeDrawable
+ 
+ @SuppressLint("ViewConstructor") // Should not be restored & should only be constructed by us.
+ class CustomBottomNavigationView(
+@@ -15,6 +23,75 @@ class CustomBottomNavigationView(
      ReactPointerEventsView {
      private var actionOrigin: TabsActionOrigin? = null
  
-+    private val dividerPaint = Paint()
++    private val dividerPaint =
++        Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 +
-+    // Tambalan proyek: garis pembatas 1dp di tepi atas bilah memakai colorOutlineVariant tema Material3.
++    // Tambalan proyek: garis pembatas 1dp mengikuti tepi atas bilah termasuk lengkung sudutnya,
++    // memakai colorOutlineVariant tema Material3.
 +    override fun onDraw(canvas: Canvas) {
 +        super.onDraw(canvas)
 +        val typedValue = TypedValue()
@@ -39,8 +80,50 @@ index 1ed5fcf..012814f 100644
 +                1f,
 +                resources.displayMetrics,
 +            )
-+        canvas.drawRect(0f, 0f, width.toFloat(), lineHeight, dividerPaint)
++        dividerPaint.strokeWidth = lineHeight
++        if (background is MaterialShapeDrawable) {
++            val radiusPx = topCornerRadiusPx()
++            val topPath =
++                Path().apply {
++                    moveTo(0f, radiusPx)
++                    arcTo(RectF(0f, 0f, radiusPx * 2, radiusPx * 2), 180f, 90f, false)
++                    lineTo(width.toFloat() - radiusPx, 0f)
++                    arcTo(
++                        RectF(width.toFloat() - radiusPx * 2, 0f, width.toFloat(), radiusPx * 2),
++                        270f,
++                        90f,
++                        false,
++                    )
++                }
++            canvas.drawPath(topPath, dividerPaint)
++        } else {
++            val fillPaint = Paint(dividerPaint).apply { style = Paint.Style.FILL }
++            canvas.drawRect(0f, 0f, width.toFloat(), lineHeight, fillPaint)
++        }
 +    }
++
++    // Tambalan proyek: pasang warna latar pada bentuk bilah tanpa menghilangkan lengkungan sudut atas 16dp.
++    internal fun applyBackgroundColorWithRoundedTop(color: Int) {
++        val shapeBackground = background as? MaterialShapeDrawable
++        if (shapeBackground == null) {
++            setBackgroundColor(color)
++            return
++        }
++        val radiusPx = topCornerRadiusPx()
++        shapeBackground.shapeAppearanceModel =
++            shapeBackground.shapeAppearanceModel.toBuilder()
++                .setTopLeftCornerSize(radiusPx)
++                .setTopRightCornerSize(radiusPx)
++                .build()
++        shapeBackground.fillColor = ColorStateList.valueOf(color)
++    }
++
++    private fun topCornerRadiusPx(): Float =
++        TypedValue.applyDimension(
++            TypedValue.COMPLEX_UNIT_DIP,
++            16f,
++            resources.displayMetrics,
++        )
 +
      /**
       * The tab bar is hidden by setting its visibility to `GONE`. A `GONE` view is skipped by its
