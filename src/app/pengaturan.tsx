@@ -4,7 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import {
   AppBar,
-  Column,
+  Row,
   SafeArea,
   ThemedText,
 } from '../../shared_react_native/src/componen';
@@ -46,7 +46,7 @@ export default function Pengaturan() {
   return (
     <SafeArea edgesTop={false}>
       <AppBar onKembali={() => router.back()} judul="Pengaturan" />
-      <Column style={styles.wadah}>
+      <Row style={styles.wadah}>
         {opsiTema.map((opsi) => {
           const terpilih = opsi.nilai === mode;
           return (
@@ -57,11 +57,11 @@ export default function Pengaturan() {
               accessibilityState={{ selected: terpilih }}
               onPress={() => tanganiPilihMode(opsi.nilai)}
               style={({ pressed }) => [
-                styles.barisTema,
+                styles.tombolTema,
                 terpilih
                   ? { backgroundColor: tema.backgroundElement }
                   : undefined,
-                pressed ? styles.barisTemaDitekan : undefined,
+                pressed ? styles.tombolTemaDitekan : undefined,
               ]}
             >
               <Ionicons name={opsi.ikon} size={24} color={tema.text} />
@@ -69,7 +69,7 @@ export default function Pengaturan() {
             </Pressable>
           );
         })}
-      </Column>
+      </Row>
     </SafeArea>
   );
 }
@@ -80,19 +80,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
   },
-  barisTema: {
+  tombolTema: {
     alignItems: 'center',
     borderRadius: Spacing.four,
-    flexDirection: 'row',
-    gap: Spacing.two,
+    flex: 1,
+    flexDirection: 'column',
+    gap: Spacing.one,
+    justifyContent: 'center',
     minHeight: 44,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.two,
   },
-  barisTemaDitekan: {
+  tombolTemaDitekan: {
     opacity: 0.7,
   },
   labelTema: {
-    flex: 1,
+    textAlign: 'center',
   },
 });
