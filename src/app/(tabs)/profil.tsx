@@ -26,9 +26,14 @@ export default function Profil() {
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
   const labelProfil = `Ubah profil ${nama}`;
+  const labelPengaturan = 'Pengaturan';
 
   const tanganiTekan = () => {
     log.info({ nama });
+  };
+
+  const tanganiTekanPengaturan = () => {
+    log.info({ labelPengaturan });
   };
 
   return (
@@ -70,6 +75,25 @@ export default function Profil() {
             color={tema.textSecondary}
           />
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={labelPengaturan}
+          onPress={tanganiTekanPengaturan}
+          style={({ pressed }) => [
+            styles.barPengaturan,
+            pressed ? styles.barPengaturanDitekan : undefined,
+          ]}
+        >
+          <Ionicons name="settings" size={24} color={tema.textSecondary} />
+          <ThemedText style={styles.teksPengaturan}>
+            {labelPengaturan}
+          </ThemedText>
+          <Ionicons
+            name="arrow-up-right-box"
+            size={24}
+            color={tema.textSecondary}
+          />
+        </Pressable>
       </Column>
     </SafeArea>
   );
@@ -89,6 +113,18 @@ const styles = StyleSheet.create({
   },
   barProfilDitekan: {
     opacity: 0.7,
+  },
+  barPengaturan: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    minHeight: 44,
+  },
+  barPengaturanDitekan: {
+    opacity: 0.7,
+  },
+  teksPengaturan: {
+    flex: 1,
   },
   avatar: {
     borderRadius: 24,
