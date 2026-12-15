@@ -1,8 +1,10 @@
 /// <reference types="jest" />
 
-import { AuthError } from 'expo-auth-session';
-import type { AuthSessionResult } from 'expo-auth-session';
-import { TokenResponse } from 'expo-auth-session';
+import {
+  AuthError,
+  TokenResponse,
+  type AuthSessionResult,
+} from 'expo-auth-session';
 import type { ReactElement } from 'react';
 
 import Login from '../src/app/login';
@@ -191,9 +193,10 @@ async function tekanLoginGoogle(): Promise<void> {
   const pohon = renderLogin();
   const tombolGoogle = cariElemenBerlabel(pohon, 'Masuk dengan Google');
   ambilFungsiTekan(tombolGoogle)();
-  await Promise.resolve();
-  await Promise.resolve();
-  await Promise.resolve();
+  // Rantai async handler: prompt, fetch profil, lalu json profil.
+  for (let langkah = 0; langkah < 10; langkah += 1) {
+    await Promise.resolve();
+  }
 }
 
 const mockAsliFetch = globalThis.fetch;
@@ -204,18 +207,22 @@ describe('Login', () => {
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'uji-client-id';
     mockDaftarPengguna = [penggunaSatu, penggunaDua];
     mockPromptGoogle.mockResolvedValue(hasilSuksesUji);
-    const fetchMock = jest.fn<typeof fetch>(async () => {
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          sub: 'google-uji',
-          name: 'Pengguna Google',
-          email: 'pengguna.google@example.invalid',
-          picture: 'https://example.invalid/foto.png',
-        }),
-      } as Response;
-    });
+    const fetchMock = jest.fn(
+      async (_input: string | URL | Request, _init?: RequestInit) => {
+        void _input;
+        void _init;
+        const responsUji: Response = new Response(
+          JSON.stringify({
+            sub: 'google-uji',
+            name: 'Pengguna Google',
+            email: 'pengguna.google@example.invalid',
+            picture: 'https://example.invalid/foto.png',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+        return responsUji;
+      }
+    );
     jest.spyOn(globalThis, 'fetch').mockImplementation(fetchMock);
   });
 

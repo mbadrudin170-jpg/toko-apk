@@ -145,10 +145,13 @@ export default function Login() {
         return;
       }
       const profilMentah: unknown = await responsProfil.json();
-      const rekamanProfil: Record<string, unknown> =
-        typeof profilMentah === 'object' && profilMentah !== null
-          ? profilMentah
-          : {};
+      const adalahRekaman = (
+        nilai: unknown
+      ): nilai is Record<string, unknown> =>
+        typeof nilai === 'object' && nilai !== null && !Array.isArray(nilai);
+      const rekamanProfil: Record<string, unknown> = adalahRekaman(profilMentah)
+        ? profilMentah
+        : {};
       const emailMentah: unknown = Reflect.get(rekamanProfil, 'email');
       const emailGoogle = typeof emailMentah === 'string' ? emailMentah : '';
       const namaMentah: unknown = Reflect.get(rekamanProfil, 'name');
