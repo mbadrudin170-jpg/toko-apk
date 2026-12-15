@@ -180,15 +180,23 @@ export default function FormApk() {
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return;
     }
-    daftarFoto.forEach((gambar, indeks) => {
-      const idKoleksiBaru = Crypto.randomUUID();
-      tambahKoleksi({
-        gambar,
-        id: idKoleksiBaru,
-        idApk: idApkBaru,
-        nomor: indeks + 1,
-      });
-    });
+    try {
+      for (const [indeks, gambar] of daftarFoto.entries()) {
+        const idKoleksiBaru = Crypto.randomUUID();
+        const nomor = indeks + 1;
+        await tambahKoleksi({
+          gambar,
+          id: idKoleksiBaru,
+          idApk: idApkBaru,
+          nomor,
+        });
+      }
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ idApkBaru, pesanKesalahan });
+      tampilkanGagal('Gagal menyimpan koleksi foto. Silakan coba lagi.');
+      return;
+    }
     const jumlahFotoKoleksi = daftarFoto.length;
     log.info({ idApkBaru, jumlahFotoKoleksi });
     tampilkanSukses('APK berhasil ditambahkan');

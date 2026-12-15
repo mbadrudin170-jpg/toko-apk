@@ -44,6 +44,25 @@ function bangunBarisKoleksiLengkap(
   return baris;
 }
 
+export async function ambilSemuaKoleksi(): Promise<KoleksiDummy[]> {
+  const klien = ambilKlienDatabase('ambilSemuaKoleksi');
+  const hasil = await klien
+    .from('koleksi')
+    .select('id, id_apk, gambar, nomor')
+    .order('nomor');
+  tanganiGalatSupabase(hasil.error, 'ambilSemuaKoleksi', 'koleksi');
+  const dataMentah: unknown = hasil.data;
+  const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
+    dataMentah,
+    validasiBarisKoleksi,
+    'koleksi'
+  );
+  const daftarKoleksi = daftarBaris.map(petakanBarisKoleksi);
+  const jumlahKoleksi = daftarKoleksi.length;
+  log.info({ jumlahKoleksi });
+  return daftarKoleksi;
+}
+
 export async function ambilKoleksiBerdasarkanIdApk(
   idApk: string
 ): Promise<KoleksiDummy[]> {

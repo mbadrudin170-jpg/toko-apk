@@ -1,19 +1,23 @@
 import { create } from 'zustand';
 
-import { log } from '../../shared_react_native/src/log/logger';
 import {
-  ambilSemuaPengguna,
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
+import {
+  ambilSemuaPengguna as ambilSemuaPenggunaDiRepo,
   hapusPengguna as hapusPenggunaDiRepo,
   tambahPengguna as tambahPenggunaDiRepo,
   ubahPengguna as ubahPenggunaDiRepo,
 } from '../repo/pengguna-repo';
 
 import type { PenggunaDummy } from '@/dummy/pengguna-dummy';
-import { daftarPenggunaDummy } from '@/dummy/pengguna-dummy';
 
 interface PenggunaState {
   daftarPengguna: PenggunaDummy[];
+  sudahDimuatPengguna: boolean;
   ambilSemuaPengguna: () => Promise<void>;
+  muatPengguna: () => Promise<void>;
   tambahPengguna: (pengguna: PenggunaDummy) => Promise<void>;
   ubahPengguna: (
     id: string,
@@ -24,12 +28,31 @@ interface PenggunaState {
 }
 
 export const usePenggunaStore = create<PenggunaState>()((set, get) => ({
-  daftarPengguna: daftarPenggunaDummy,
+  daftarPengguna: [],
+  sudahDimuatPengguna: false,
   ambilSemuaPengguna: async () => {
-    const hasil = await ambilSemuaPengguna();
+    const hasil = await ambilSemuaPenggunaDiRepo();
     const jumlahPengguna = hasil.length;
     log.info({ jumlahPengguna });
-    set({ daftarPengguna: hasil });
+    set({ daftarPengguna: hasil, sudahDimuatPengguna: true });
+  },
+  muatPengguna: async () => {
+    const sudahDimuatPengguna = get().sudahDimuatPengguna;
+    const daftarPenggunaSaatIni = get().daftarPengguna;
+    const jumlahDaftarPengguna = daftarPenggunaSaatIni.length;
+    log.info({ sudahDimuatPengguna, jumlahDaftarPengguna });
+    if (sudahDimuatPengguna) {
+      return;
+    }
+    try {
+      const hasil = await ambilSemuaPenggunaDiRepo();
+      const jumlahHasil = hasil.length;
+      log.info({ jumlahHasil });
+      set({ daftarPengguna: hasil, sudahDimuatPengguna: true });
+    } catch (error) {
+      const pesanKesalahan = ambilPesanKesalahan(error);
+      log.error({ pesanKesalahan });
+    }
   },
   tambahPengguna: async (pengguna) => {
     const penggunaTersimpan = await tambahPenggunaDiRepo(pengguna);

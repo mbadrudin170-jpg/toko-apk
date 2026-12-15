@@ -16,9 +16,11 @@ const mockTambahApk = jest.fn(
     void idPenambah;
   }
 );
-const mockTambahKoleksi = jest.fn((koleksi: KoleksiDummy): void => {
-  void koleksi;
-});
+const mockTambahKoleksi = jest.fn(
+  async (koleksi: KoleksiDummy): Promise<void> => {
+    void koleksi;
+  }
+);
 const mockTampilkanToast = jest.fn(
   (pesan: string, tipe: string, subjudul?: string): void => {
     void pesan;
@@ -113,7 +115,7 @@ jest.mock('../src/store/koleksi-store', () => ({
   useKoleksiStore: (
     pemilih: (keadaan: {
       daftarKoleksi: KoleksiDummy[];
-      tambahKoleksi: (koleksi: KoleksiDummy) => void;
+      tambahKoleksi: (koleksi: KoleksiDummy) => Promise<void>;
     }) => unknown
   ) =>
     pemilih({

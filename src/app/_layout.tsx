@@ -18,6 +18,8 @@ import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useApkStore } from '@/store/apk-store';
+import { useKoleksiStore } from '@/store/koleksi-store';
+import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
@@ -29,6 +31,8 @@ export default function RootLayout() {
   const muatSesi = useSesiStore((state) => state.muatSesi);
   const muatApk = useApkStore((state) => state.muatApk);
   const muatUlasan = useUlasanStore((state) => state.muatUlasan);
+  const muatPengguna = usePenggunaStore((state) => state.muatPengguna);
+  const muatKoleksi = useKoleksiStore((state) => state.muatKoleksi);
   const temaEfektifGelap =
     mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
 
@@ -37,7 +41,9 @@ export default function RootLayout() {
     void muatSesi();
     void muatApk();
     void muatUlasan();
-  }, [loadMode, muatSesi, muatApk, muatUlasan]);
+    void muatPengguna();
+    void muatKoleksi();
+  }, [loadMode, muatSesi, muatApk, muatUlasan, muatPengguna, muatKoleksi]);
 
   useEffect(() => {
     const sinkronkanBarSistem = async () => {
