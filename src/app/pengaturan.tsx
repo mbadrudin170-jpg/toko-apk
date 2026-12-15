@@ -46,7 +46,7 @@ export default function Pengaturan() {
   return (
     <SafeArea edgesTop={false}>
       <AppBar onKembali={() => router.back()} judul="Pengaturan" />
-      <Row style={styles.wadah}>
+      <Row style={[styles.wadah, { borderColor: tema.textSecondary }]}>
         {opsiTema.map((opsi) => {
           const terpilih = opsi.nilai === mode;
           return (
@@ -76,9 +76,12 @@ export default function Pengaturan() {
 
 const styles = StyleSheet.create({
   wadah: {
+    borderRadius: Spacing.two,
+    borderWidth: 1,
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
+    marginHorizontal: Spacing.three,
+    padding: Spacing.two,
+    paddingTop: Spacing.two,
   },
   tombolTema: {
     alignItems: 'center',
