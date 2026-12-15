@@ -70,6 +70,8 @@ export default function DetailApk() {
   const batal = useCallback(() => {
     setmengunduh(false);
   }, []);
+  if (!apk) return <ThemedText>Apk tidak ditemukan</ThemedText>;
+
   return (
     <SafeArea edgesTop={false}>
       <AppBar
@@ -79,16 +81,16 @@ export default function DetailApk() {
       <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
         {mengunduh ? (
           <Row>
-            <Image source={apk?.logo} style={styles.logo} />
+            <Image source={apk.logo} style={styles.logo} />
             <Column>
-              <ThemedText>{apk?.nama}</ThemedText>
+              <ThemedText>{apk.nama}</ThemedText>
             </Column>
           </Row>
         ) : (
           <BagianDetailApk
-            logo={apk?.logo}
-            nama={apk?.nama}
-            subnama={apk?.subnama}
+            logo={apk.logo}
+            nama={apk.nama}
+            subnama={apk.subnama}
             unduh={unduh}
           />
         )}
