@@ -36,7 +36,7 @@ const BarisApk = memo(function BarisApk({
   return (
     <TouchableOpacity onPress={tanganiTekan} style={styles.tombol}>
       <Image source={logo} style={styles.logo} />
-      <Column>
+      <Column style={{ gap: Spacing.half }}>
         <ThemedText>{nama}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {subnama}
@@ -75,11 +75,11 @@ const styles = StyleSheet.create({
   tombol: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: Spacing.one,
+    gap: Spacing.two,
   },
   logo: {
     borderRadius: Spacing.two,
-    height: 48,
-    width: 48,
+    height: 52,
+    width: 52,
   },
 });

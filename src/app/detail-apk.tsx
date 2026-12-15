@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import {
@@ -15,13 +15,50 @@ import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
+import type { ApkDummy } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
+
+const BagianDetailApk = memo(function BagianDetailApk({
+  logo,
+  nama,
+  subnama,
+  unduh,
+}: {
+  logo: ApkDummy['logo'] | undefined;
+  nama: ApkDummy['nama'] | undefined;
+  subnama: ApkDummy['subnama'] | undefined;
+  unduh: () => void;
+}) {
+  const tema = useTheme();
+  log.info({ nama });
+
+  return (
+    <>
+      <Row>
+        <Image source={logo} style={styles.logo} />
+        <Column>
+          <ThemedText>{nama}</ThemedText>
+          <ThemedText>{subnama}</ThemedText>
+        </Column>
+      </Row>
+      <TouchableOpacity
+        onPress={unduh}
+        style={[
+          styles.tombolInstall,
+          { backgroundColor: tema.backgroundSelected },
+        ]}
+      >
+        <Ionicons name="download-outline" size={20} color={tema.text} />
+        <ThemedText>Install</ThemedText>
+      </TouchableOpacity>
+    </>
+  );
+});
 
 export default function DetailApk() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [mengunduh, setmengunduh] = useState(false);
   const { ambilApkBerdasarkanId } = useApkStore();
-  const tema = useTheme();
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
   log.info({ id, apk });
@@ -40,27 +77,26 @@ export default function DetailApk() {
         judul={<ThemedText type="subtitle">DetailApk</ThemedText>}
       />
       <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
-        <Row>
-          <Image source={apk?.logo} style={styles.logo} />
-          <Column>
-            <ThemedText>{apk?.nama}</ThemedText>
-            <ThemedText>{apk?.subnama}</ThemedText>
-          </Column>
-        </Row>
-        <TouchableOpacity
-          onPress={unduh}
-          style={[
-            styles.tombolInstall,
-            { backgroundColor: tema.backgroundSelected },
-          ]}
-        >
-          <Ionicons name="download-outline" size={20} color={tema.text} />
-          <ThemedText>Install</ThemedText>
-        </TouchableOpacity>
+        {mengunduh ? (
+          <Row>
+            <Image source={apk?.logo} style={styles.logo} />
+            <Column>
+              <ThemedText>{apk?.nama}</ThemedText>
+            </Column>
+          </Row>
+        ) : (
+          <BagianDetailApk
+            logo={apk?.logo}
+            nama={apk?.nama}
+            subnama={apk?.subnama}
+            unduh={unduh}
+          />
+        )}
       </Column>
     </SafeArea>
   );
 }
+
 const styles = StyleSheet.create({
   logo: {
     width: 48,
