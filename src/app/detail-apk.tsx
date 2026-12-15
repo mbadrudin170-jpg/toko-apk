@@ -109,13 +109,16 @@ const BagianMengunduh = memo(function BagianMengunduh({
 
   const persenTerjepit = Math.min(Math.max(persenUnduhan, 0), 100);
   const jariJari = (diameterLingkaranProgres - lebarGarisProgres) / 2;
-  const titikPusat = diameterLingkaranProgres / 2;
+  const titikPusat = diameterKanvasProgres / 2;
   const keliling = 2 * Math.PI * jariJari;
   const nilaiProgres = persenTerjepit / 100;
   const offsetProgres = keliling * (1 - nilaiProgres);
+  const sudutProgres = ((-90 + nilaiProgres * 360) * Math.PI) / 180;
+  const posisiTombolX = titikPusat + jariJari * Math.cos(sudutProgres);
+  const posisiTombolY = titikPusat + jariJari * Math.sin(sudutProgres);
 
   return (
-    <Row style={{ justifyContent: 'space-between' }}>
+    <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
       <View
         accessibilityLabel={`Mengunduh ${persenTerjepit}%`}
         accessibilityRole="progressbar"
@@ -127,9 +130,9 @@ const BagianMengunduh = memo(function BagianMengunduh({
         style={styles.wadahLogoProgres}
       >
         <Svg
-          height={diameterLingkaranProgres}
+          height={diameterKanvasProgres}
           style={styles.lingkaranProgres}
-          width={diameterLingkaranProgres}
+          width={diameterKanvasProgres}
         >
           <Circle
             cx={titikPusat}
@@ -149,6 +152,14 @@ const BagianMengunduh = memo(function BagianMengunduh({
             strokeDashoffset={offsetProgres}
             strokeWidth={lebarGarisProgres}
             transform={`rotate(-90 ${titikPusat} ${titikPusat})`}
+          />
+          <Circle
+            cx={posisiTombolX}
+            cy={posisiTombolY}
+            fill={tema.text}
+            r={jariTombolProgres}
+            stroke={tema.background}
+            strokeWidth={2}
           />
         </Svg>
         <Image source={logo} style={styles.logoProgres} />
@@ -332,19 +343,23 @@ export default function DetailApk() {
   );
 }
 
-const diameterLingkaranProgres = 80;
+const diameterLingkaranProgres = 64;
 const lebarGarisProgres = 4;
+const paddingLingkaranProgres = 8;
+const diameterKanvasProgres =
+  diameterLingkaranProgres + paddingLingkaranProgres * 2;
+const jariTombolProgres = 8;
 
 const styles = StyleSheet.create({
   logo: {
-    width: 64,
-    height: 64,
+    width: 48,
+    height: 48,
     borderRadius: Spacing.two,
   },
   logoProgres: {
-    borderRadius: 32,
-    height: 64,
-    width: 64,
+    borderRadius: 24,
+    height: 48,
+    width: 48,
   },
   gambar: {
     aspectRatio: 9 / 16,
@@ -377,9 +392,9 @@ const styles = StyleSheet.create({
   },
   wadahLogoProgres: {
     alignItems: 'center',
-    height: diameterLingkaranProgres,
+    height: diameterKanvasProgres,
     justifyContent: 'center',
-    width: diameterLingkaranProgres,
+    width: diameterKanvasProgres,
   },
   lingkaranProgres: {
     left: 0,
