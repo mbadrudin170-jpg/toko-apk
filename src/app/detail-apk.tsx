@@ -36,6 +36,9 @@ import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
+// ApkDummy belum memiliki field jumlah unduhan, jadi nilainya terpusat di sini.
+const jumlahUnduhanDetail = 100;
+const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhanDetail);
 const rasioGambarAwal = 9 / 16;
 const persenMaksimum = 100;
 const intervalUnduhanMs = 100;
@@ -64,7 +67,13 @@ const BagianDetailApk = memo(function BagianDetailApk({
   const tema = useTheme();
   const { logo, nama, subnama, tipeUkuran, ukuran } = apk;
   const ukuranTeks = `${ukuran} ${tipeUkuran}`;
-  log.info({ nama, rataRataBintangTeks, jumlahUlasanTeks, ukuranTeks });
+  log.info({
+    nama,
+    rataRataBintangTeks,
+    jumlahUlasanTeks,
+    ukuranTeks,
+    jumlahUnduhanTeks,
+  });
 
   return (
     <Column>
@@ -91,6 +100,16 @@ const BagianDetailApk = memo(function BagianDetailApk({
           <Ionicons name="cube-sharp" size={20} color={tema.textSecondary} />
           <ThemedText type="small" themeColor="textSecondary">
             {ukuranTeks}
+          </ThemedText>
+        </Column>
+        <Column style={styles.kolomStatistik}>
+          <Ionicons
+            name="download-sharp"
+            size={20}
+            color={tema.textSecondary}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {jumlahUnduhanTeks}
           </ThemedText>
         </Column>
       </Row>

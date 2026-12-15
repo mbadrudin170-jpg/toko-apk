@@ -382,7 +382,7 @@ describe('DetailApk', () => {
     expect(typeof padaTekanMentah).toBe('function');
   });
 
-  test('statistik ukuran APK tampil satu kali dari data APK dan tanpa angka unduhan lama', () => {
+  test('statistik ukuran dan jumlah unduhan masing-masing tampil satu kali', () => {
     const teks: string[] = [];
     kumpulkanTeks(DetailApk(), teks);
 
@@ -390,11 +390,11 @@ describe('DetailApk', () => {
     const jumlahUkuranApk = teks.filter(
       (barisTeks) => barisTeks === ukuranDiharapkan
     ).length;
-    const jumlahAngkaUnduhanLama = teks.filter(
+    const jumlahAngkaUnduhan = teks.filter(
       (barisTeks) => barisTeks === '100'
     ).length;
 
     expect(jumlahUkuranApk).toBe(1);
-    expect(jumlahAngkaUnduhanLama).toBe(0);
+    expect(jumlahAngkaUnduhan).toBe(1);
   });
 });
