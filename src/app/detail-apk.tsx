@@ -33,15 +33,17 @@ import { useUlasanStore } from '@/store/ulasan-store';
 const BagianDetailApk = memo(function BagianDetailApk({
   apk,
   rataRataBintangTeks,
+  jumlahUlasanTeks,
   unduh,
 }: {
   apk: ApkDummy;
   rataRataBintangTeks: string;
+  jumlahUlasanTeks: string;
   unduh: () => void;
 }) {
   const tema = useTheme();
   const { logo, nama, subnama } = apk;
-  log.info({ nama, rataRataBintangTeks });
+  log.info({ nama, rataRataBintangTeks, jumlahUlasanTeks });
 
   return (
     <Column>
@@ -54,7 +56,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
       </Row>
       <Row style={{ alignItems: 'center', gap: Spacing.two }}>
         <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
-        <ThemedText>175 rb ulasan</ThemedText>
+        <ThemedText>{jumlahUlasanTeks} ulasan</ThemedText>
       </Row>
       <TouchableOpacity
         onPress={unduh}
