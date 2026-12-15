@@ -19,17 +19,14 @@ import type { ApkDummy } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
 
 const BagianDetailApk = memo(function BagianDetailApk({
-  logo,
-  nama,
-  subnama,
+  apk,
   unduh,
 }: {
-  logo: ApkDummy['logo'] | undefined;
-  nama: ApkDummy['nama'] | undefined;
-  subnama: ApkDummy['subnama'] | undefined;
+  apk: ApkDummy;
   unduh: () => void;
 }) {
   const tema = useTheme();
+  const { logo, nama, subnama } = apk;
   log.info({ nama });
 
   return (
@@ -56,15 +53,15 @@ const BagianDetailApk = memo(function BagianDetailApk({
 });
 
 const BagianMengunduh = memo(function BagianMengunduh({
-  logo,
-  nama,
+  apk,
   batal,
 }: {
-  logo: ApkDummy['logo'];
-  nama: ApkDummy['nama'];
+  apk: ApkDummy;
   batal: () => void;
 }) {
   const tema = useTheme();
+  const { logo, nama, subnama } = apk;
+
   log.info({ nama });
 
   return (
@@ -113,14 +110,9 @@ export default function DetailApk() {
       />
       <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
         {mengunduh ? (
-          <BagianMengunduh logo={apk.logo} nama={apk.nama} batal={batal} />
+          <BagianMengunduh apk={apk} batal={batal} />
         ) : (
-          <BagianDetailApk
-            logo={apk.logo}
-            nama={apk.nama}
-            subnama={apk.subnama}
-            unduh={unduh}
-          />
+          <BagianDetailApk apk={apk} unduh={unduh} />
         )}
       </Column>
     </SafeArea>
