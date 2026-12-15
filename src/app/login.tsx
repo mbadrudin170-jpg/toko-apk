@@ -14,7 +14,10 @@ import {
   SafeArea,
   ThemedText,
 } from '../../shared_react_native/src/componen';
-import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -126,7 +129,7 @@ export default function Login() {
       <AppBar onKembali={() => router.back()} judul="Masuk" />
       <Column style={styles.wadah}>
         <ThemedText type="small" themeColor="textSecondary">
-          Pilih profil untuk melanjutkan. Tahap ini belum memakai kata sandi.
+          Pilih profil lokal untuk melanjutkan, atau masuk dengan Google.
         </ThemedText>
         {daftarPengguna.map((pengguna) => {
           const labelMasuk = `Masuk sebagai ${pengguna.nama}`;
@@ -135,6 +138,7 @@ export default function Login() {
               key={pengguna.id}
               accessibilityRole="button"
               accessibilityLabel={labelMasuk}
+              disabled={sedangLoginGoogle}
               onPress={() => tanganiMasuk(pengguna.id)}
               style={({ pressed }) => [
                 styles.tombolPengguna,
@@ -146,6 +150,21 @@ export default function Login() {
             </Pressable>
           );
         })}
+        <GoogleSigninButton
+          accessibilityLabel={labelMasukGoogle}
+          disabled={sedangLoginGoogle}
+          onPress={() => {
+            void tanganiMasukGoogle();
+          }}
+          size={GoogleSigninButton.Size.Wide}
+          color={GoogleSigninButton.Color.Light}
+          style={styles.tombolGoogle}
+        />
+        {pesanGoogle ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {pesanGoogle}
+          </ThemedText>
+        ) : null}
       </Column>
     </SafeArea>
   );
@@ -167,5 +186,9 @@ const styles = StyleSheet.create({
   },
   tombolPenggunaDitekan: {
     opacity: 0.7,
+  },
+  tombolGoogle: {
+    alignSelf: 'center',
+    minHeight: 48,
   },
 });

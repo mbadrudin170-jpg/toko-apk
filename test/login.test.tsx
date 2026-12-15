@@ -11,7 +11,67 @@ const mockMasuk = jest.fn((idPengguna: string): void => {
 const mockReplace = jest.fn((rute: string): void => {
   void rute;
 });
+const mockConfigureGoogle = jest.fn();
+const mockHasPlayServices = jest.fn<Promise<boolean>, []>(async () => true);
+const mockSignInGoogle = jest.fn<Promise<unknown>, []>(async () => ({
+  type: 'success',
+  data: {
+    user: {
+      id: 'google-uji',
+      name: 'Pengguna Google',
+      email: 'pengguna.google@example.invalid',
+      photo: null,
+      familyName: null,
+      givenName: 'Pengguna',
+    },
+    scopes: [],
+    idToken: null,
+    serverAuthCode: null,
+  },
+}));
 let mockDaftarPengguna: PenggunaDummy[] = [];
+
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: mockConfigureGoogle,
+    hasPlayServices: mockHasPlayServices,
+    signIn: mockSignInGoogle,
+  },
+  GoogleSigninButton: Object.assign(() => null, {
+    Size: { Icon: 0, Standard: 1, Wide: 2 },
+    Color: { Dark: 'dark', Light: 'light' },
+  }),
+  isErrorWithCode: (
+    nilai: unknown
+  ): nilai is { code: string; message: string } =>
+    typeof nilai === 'object' &&
+    nilai !== null &&
+    'code' in nilai &&
+    typeof Reflect.get(nilai, 'code') === 'string',
+  statusCodes: {
+    SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
+    IN_PROGRESS: 'IN_PROGRESS',
+    PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
+    SIGN_IN_REQUIRED: 'SIGN_IN_REQUIRED',
+    NULL_PRESENTER: 'NULL_PRESENTER',
+  },
+}));
+
+jest.mock('react', () => {
+  const aktual: Record<string, unknown> = jest.requireActual('react');
+  const hasilMock: Record<string, unknown> = { ...aktual };
+  hasilMock.useEffect = (efek: () => void): void => {
+    efek();
+  };
+  hasilMock.useRef = <T,>(nilaiAwal: T): { current: T } => ({
+    current: nilaiAwal,
+  });
+  hasilMock.useState = <T,>(nilaiAwal: T): [T, (nilai: T) => void] => [
+    nilaiAwal,
+    () => undefined,
+  ];
+  return hasilMock;
+});
 
 jest.mock('expo-router', () => ({
   router: {
@@ -134,10 +194,36 @@ function renderLogin(): ReactElement {
   return Login();
 }
 
+async function tekanLoginGoogle(): Promise<void> {
+  const pohon = renderLogin();
+  const tombolGoogle = cariElemenBerlabel(pohon, 'Masuk dengan Google');
+  ambilFungsiTekan(tombolGoogle)();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
 describe('Login', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDaftarPengguna = [penggunaSatu, penggunaDua];
+    mockHasPlayServices.mockResolvedValue(true);
+    mockSignInGoogle.mockResolvedValue({
+      type: 'success',
+      data: {
+        user: {
+          id: 'google-uji',
+          name: 'Pengguna Google',
+          email: 'pengguna.google@example.invalid',
+          photo: null,
+          familyName: null,
+          givenName: 'Pengguna',
+        },
+        scopes: [],
+        idToken: null,
+        serverAuthCode: null,
+      },
+    });
   });
 
   test('menampilkan satu tombol per pengguna terdaftar dengan label aksesibilitas', () => {
@@ -145,9 +231,11 @@ describe('Login', () => {
 
     const tombolSatu = cariElemenBerlabel(pohon, 'Masuk sebagai Pengguna Satu');
     const tombolDua = cariElemenBerlabel(pohon, 'Masuk sebagai Pengguna Dua');
+    const tombolGoogle = cariElemenBerlabel(pohon, 'Masuk dengan Google');
 
     expect(tombolSatu.props?.accessibilityRole).toBe('button');
     expect(tombolDua.props?.accessibilityRole).toBe('button');
+    expect(tombolGoogle.props?.disabled).toBe(false);
   });
 
   test('menekan pengguna kedua memanggil masuk dan mengganti rute ke profil', () => {
@@ -158,5 +246,37 @@ describe('Login', () => {
 
     expect(mockMasuk).toHaveBeenCalledWith(penggunaDua.id);
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profil');
+  });
+
+  test('Google berhasil masuk sementara sebagai pengguna pertama', async () => {
+    await tekanLoginGoogle();
+
+    expect(mockHasPlayServices).toHaveBeenCalledWith({
+      showPlayServicesUpdateDialog: true,
+    });
+    expect(mockSignInGoogle).toHaveBeenCalledTimes(1);
+    expect(mockMasuk).toHaveBeenCalledWith(penggunaSatu.id);
+    expect(mockReplace).toHaveBeenCalledWith('/(tabs)/profil');
+  });
+
+  test('Google batal tidak memanggil masuk lokal', async () => {
+    mockSignInGoogle.mockResolvedValue({ type: 'cancelled', data: null });
+
+    await tekanLoginGoogle();
+
+    expect(mockMasuk).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)/profil');
+  });
+
+  test('Google gagal selain batal tidak memanggil masuk lokal', async () => {
+    const kesalahan = Object.assign(new Error('gagal uji'), {
+      code: 'DEVELOPER_ERROR',
+    });
+    mockSignInGoogle.mockRejectedValue(kesalahan);
+
+    await tekanLoginGoogle();
+
+    expect(mockMasuk).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)/profil');
   });
 });
