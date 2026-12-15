@@ -30,7 +30,7 @@ index cbe9b97..36a08a4 100644
          // Font color
          // Defaults from spec: https://m3.material.io/components/navigation-bar/specs
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
-index 1ed5fcf..ebcaafa 100644
+index 1ed5fcf..5f486ff 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
 +++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
 @@ -2,10 +2,18 @@ package com.swmansion.rnscreens.gamma.tabs.container
@@ -52,15 +52,15 @@ index 1ed5fcf..ebcaafa 100644
  
  @SuppressLint("ViewConstructor") // Should not be restored & should only be constructed by us.
  class CustomBottomNavigationView(
-@@ -15,6 +23,87 @@ class CustomBottomNavigationView(
+@@ -15,6 +23,89 @@ class CustomBottomNavigationView(
      ReactPointerEventsView {
      private var actionOrigin: TabsActionOrigin? = null
  
 +    private val dividerPaint =
 +        Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 +
-+    // Tambalan proyek: garis pembatas 1dp mengikuti tepi atas bilah termasuk lengkung sudutnya,
-+    // memakai colorOutlineVariant tema Material3.
++    // Tambalan proyek: garis pembatas 0,5dp mengikuti tepi atas bilah termasuk lengkung sudutnya,
++    // memakai colorOutlineVariant tema Material3 dengan alpha 60% agar hanya menjadi penanda batas.
 +    override fun onDraw(canvas: Canvas) {
 +        super.onDraw(canvas)
 +        val typedValue = TypedValue()
@@ -74,16 +74,18 @@ index 1ed5fcf..ebcaafa 100644
 +            return
 +        }
 +        dividerPaint.color = ContextCompat.getColor(context, typedValue.resourceId)
++        val dividerAlpha = (0.6f * 255).toInt()
++        dividerPaint.alpha = dividerAlpha
 +        val lineHeight =
 +            TypedValue.applyDimension(
 +                TypedValue.COMPLEX_UNIT_DIP,
-+                1f,
++                0.5f,
 +                resources.displayMetrics,
 +            )
 +        dividerPaint.strokeWidth = lineHeight
 +        if (background is MaterialShapeDrawable) {
 +            val radiusPx = topCornerRadiusPx()
-+            // Jalur digeser masuk setengah tebal garis agar goresan 1dp penuh berada di dalam bilah.
++            // Jalur digeser masuk setengah tebal garis agar goresan penuh berada di dalam bilah.
 +            val halfLine = lineHeight / 2
 +            val topPath =
 +                Path().apply {
