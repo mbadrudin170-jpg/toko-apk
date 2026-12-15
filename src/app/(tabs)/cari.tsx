@@ -59,7 +59,7 @@ export default function Cari() {
 
   return (
     <SafeArea>
-      <Row>
+      <Row style={styles.barCari}>
         <InputTeks
           label="Cari APK"
           accessibilityLabel="Cari APK"
@@ -121,6 +121,9 @@ export default function Cari() {
 }
 
 const styles = StyleSheet.create({
+  barCari: {
+    paddingHorizontal: Spacing.three,
+  },
   kontainerInput: {
     flex: 1,
   },

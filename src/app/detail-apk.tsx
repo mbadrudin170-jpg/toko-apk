@@ -21,6 +21,10 @@ import {
   SizedBox,
   ThemedText,
 } from '../../shared_react_native/src/componen';
+import {
+  jepitAngka,
+  pemformatJumlahRingkas,
+} from '../../shared_react_native/src/format';
 import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
@@ -32,13 +36,6 @@ import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
-const pemformatJumlahRingkas = new Intl.NumberFormat('id-ID', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-// ApkDummy belum memiliki field jumlah unduhan, jadi nilainya terpusat di sini.
-const jumlahUnduhanDetail = 100;
-const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhanDetail);
 const rasioGambarAwal = 9 / 16;
 const persenMaksimum = 100;
 const intervalUnduhanMs = 100;
@@ -65,8 +62,9 @@ const BagianDetailApk = memo(function BagianDetailApk({
   unduh,
 }: BagianDetailApkProps) {
   const tema = useTheme();
-  const { logo, nama, subnama } = apk;
-  log.info({ nama, rataRataBintangTeks, jumlahUlasanTeks });
+  const { logo, nama, subnama, tipeUkuran, ukuran } = apk;
+  const ukuranTeks = `${ukuran} ${tipeUkuran}`;
+  log.info({ nama, rataRataBintangTeks, jumlahUlasanTeks, ukuranTeks });
 
   return (
     <Column>
@@ -90,13 +88,9 @@ const BagianDetailApk = memo(function BagianDetailApk({
           </ThemedText>
         </Column>
         <Column style={styles.kolomStatistik}>
-          <Ionicons
-            name="download-sharp"
-            size={20}
-            color={tema.textSecondary}
-          />
+          <Ionicons name="cube-sharp" size={20} color={tema.textSecondary} />
           <ThemedText type="small" themeColor="textSecondary">
-            {jumlahUnduhanTeks}
+            {ukuranTeks}
           </ThemedText>
         </Column>
       </Row>
@@ -131,9 +125,7 @@ const BagianMengunduh = memo(function BagianMengunduh({
   const { logo, nama, tipeUkuran, ukuran } = apk;
   log.info({ nama });
 
-  const persenTerjepit = Number.isFinite(persenUnduhan)
-    ? Math.min(Math.max(persenUnduhan, 0), persenMaksimum)
-    : 0;
+  const persenTerjepit = jepitAngka(persenUnduhan, 0, persenMaksimum);
   const ukuranUnduhanTeks = `${ukuran} ${tipeUkuran}`;
   const jariJari = (diameterLingkaranProgres - lebarGarisProgres) / 2;
   const titikPusat = diameterKanvasProgres / 2;

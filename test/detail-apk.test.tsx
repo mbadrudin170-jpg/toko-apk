@@ -382,18 +382,19 @@ describe('DetailApk', () => {
     expect(typeof padaTekanMentah).toBe('function');
   });
 
-  test('statistik unduhan tidak ganda: angka unduhan satu kali dan tanpa label Download', () => {
+  test('statistik ukuran APK tampil satu kali dari data APK dan tanpa angka unduhan lama', () => {
     const teks: string[] = [];
     kumpulkanTeks(DetailApk(), teks);
 
-    const jumlahAngkaUnduhan = teks.filter(
+    const ukuranDiharapkan = `${apkSatu.ukuran} ${apkSatu.tipeUkuran}`;
+    const jumlahUkuranApk = teks.filter(
+      (barisTeks) => barisTeks === ukuranDiharapkan
+    ).length;
+    const jumlahAngkaUnduhanLama = teks.filter(
       (barisTeks) => barisTeks === '100'
     ).length;
-    const jumlahLabelDownload = teks.filter(
-      (barisTeks) => barisTeks === 'Download'
-    ).length;
 
-    expect(jumlahAngkaUnduhan).toBe(1);
-    expect(jumlahLabelDownload).toBe(0);
+    expect(jumlahUkuranApk).toBe(1);
+    expect(jumlahAngkaUnduhanLama).toBe(0);
   });
 });
