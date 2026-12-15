@@ -13,6 +13,7 @@ import { Spacing } from '../../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../../shared_react_native/src/tema/use-theme';
 
 import { usePenggunaStore } from '@/store/pengguna-store';
+import { useSesiStore } from '@/store/sesi-store';
 
 // Ikon dekoratif untuk baris yang dapat ditekan; label aksesibilitasnya
 // sudah disampaikan oleh Pressable induk, jadi ikon disembunyikan dari
@@ -33,7 +34,12 @@ function IkonLanjut() {
 export default function Profil() {
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
-  const pengguna = daftarPengguna.find((item) => item.id === '1');
+  const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
+  const keluar = useSesiStore((state) => state.keluar);
+  const sudahMasuk = idPenggunaMasuk !== undefined;
+  const pengguna = sudahMasuk
+    ? daftarPengguna.find((item) => item.id === idPenggunaMasuk)
+    : undefined;
 
   const judul = 'Profil';
   log.info({ judul });
@@ -41,16 +47,27 @@ export default function Profil() {
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
-  const labelProfil = `Ubah profil ${nama}`;
+  const labelProfil = sudahMasuk ? `Ubah profil ${nama}` : 'Masuk';
+  const labelKeluar = 'Keluar';
   const labelPengaturan = 'Pengaturan';
 
   const tanganiTekan = () => {
-    log.info({ nama });
+    const punyaPenggunaMasuk = pengguna !== undefined;
+    log.info({ nama, sudahMasuk, punyaPenggunaMasuk });
+    if (!sudahMasuk) {
+      router.push('/login');
+      return;
+    }
     const idPengguna = pengguna?.id;
     if (idPengguna === undefined) {
       return;
     }
     router.push({ pathname: '/detail-profil', params: { id: idPengguna } });
+  };
+
+  const tanganiKeluar = () => {
+    log.info({ idPenggunaMasuk });
+    keluar();
   };
 
   const tanganiTekanPengaturan = () => {
@@ -86,10 +103,33 @@ export default function Profil() {
             </View>
           )}
           <Column style={styles.info}>
-            <ThemedText>{nama}</ThemedText>
+            <ThemedText>{sudahMasuk ? nama : 'Masuk'}</ThemedText>
+            {sudahMasuk ? null : (
+              <ThemedText type="small" themeColor="textSecondary">
+                Masuk untuk mengelola profil dan APK Anda
+              </ThemedText>
+            )}
           </Column>
           <IkonLanjut />
         </Pressable>
+        {sudahMasuk ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={labelKeluar}
+            onPress={tanganiKeluar}
+            style={({ pressed }) => [
+              styles.barKeluar,
+              pressed ? styles.barProfilDitekan : undefined,
+            ]}
+          >
+            <Ionicons
+              name="log-out-outline"
+              size={24}
+              color={tema.textSecondary}
+            />
+            <ThemedText style={styles.teksPengaturan}>{labelKeluar}</ThemedText>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={labelPengaturan}
@@ -127,6 +167,13 @@ const styles = StyleSheet.create({
   },
   barProfilDitekan: {
     opacity: 0.7,
+  },
+  barKeluar: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
   },
   barPengaturan: {
     alignItems: 'center',

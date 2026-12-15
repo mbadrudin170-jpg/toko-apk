@@ -24,6 +24,7 @@ import { TipeUkuran } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { usePenggunaStore } from '@/store/pengguna-store';
+import { useSesiStore } from '@/store/sesi-store';
 
 const daftarSatuan = [TipeUkuran.KB, TipeUkuran.MB, TipeUkuran.GB];
 const MAKS_FOTO_KOLEKSI = 10;
@@ -38,6 +39,8 @@ export default function FormApk() {
   const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
+  const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
+  const sudahMasuk = idPenggunaMasuk !== undefined;
 
   const pengguna =
     id === undefined
@@ -150,6 +153,12 @@ export default function FormApk() {
   };
 
   const tanganiSimpan = () => {
+    if (!sudahMasuk) {
+      const alasanButuhLogin = 'belum masuk';
+      log.info({ idPenggunaMasuk, alasanButuhLogin });
+      router.push('/login');
+      return;
+    }
     const idSudahDipakai = daftarApk.some(
       (item) => item.applicationId === applicationIdBaru
     );
