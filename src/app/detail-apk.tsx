@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import {
@@ -18,12 +19,20 @@ import { useApkStore } from '@/store/apk-store';
 
 export default function DetailApk() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const [mengunduh, setmengunduh] = useState(false);
   const { ambilApkBerdasarkanId } = useApkStore();
   const tema = useTheme();
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
   log.info({ id, apk });
 
+  const unduh = useCallback(() => {
+    setmengunduh(true);
+  }, []);
+
+  const batal = useCallback(() => {
+    setmengunduh(false);
+  }, []);
   return (
     <SafeArea edgesTop={false}>
       <AppBar
@@ -39,6 +48,7 @@ export default function DetailApk() {
           </Column>
         </Row>
         <TouchableOpacity
+          onPress={unduh}
           style={[
             styles.tombolInstall,
             { backgroundColor: tema.backgroundSelected },
