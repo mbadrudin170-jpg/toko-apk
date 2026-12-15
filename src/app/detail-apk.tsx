@@ -186,7 +186,10 @@ export default function DetailApk() {
         />
       </Column>
 
-      <Modal visible={modalVisible}>
+      <Modal
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
         <TouchableOpacity
           style={{
             flex: 1,
