@@ -1,5 +1,6 @@
 import { LegendList } from '@legendapp/list/react-native';
 import { useMemo, useState } from 'react';
+import { StyleSheet } from 'react-native';
 
 import {
   Column,
@@ -24,14 +25,17 @@ export default function Cari() {
 
   const punyaKataCari = kataCari !== '';
   const kataCariRapi = kataCari.trim().toLowerCase();
-  const daftarHasilCari =
-    kataCariRapi === ''
-      ? daftarApk
-      : daftarApk.filter(
-          (item) =>
-            item.nama.toLowerCase().includes(kataCariRapi) ||
-            item.subnama.toLowerCase().includes(kataCariRapi)
-        );
+  const daftarHasilCari = useMemo(
+    () =>
+      kataCariRapi === ''
+        ? daftarApk
+        : daftarApk.filter(
+            (item) =>
+              item.nama.toLowerCase().includes(kataCariRapi) ||
+              item.subnama.toLowerCase().includes(kataCariRapi)
+          ),
+    [daftarApk, kataCariRapi]
+  );
   const jumlahHasilCari = daftarHasilCari.length;
   const rataRataBintangPerApk = useMemo(
     () => buatPetaRataRataBintang(daftarApk, daftarUlasan),
@@ -55,18 +59,21 @@ export default function Cari() {
     <SafeArea>
       <Row>
         <InputTeks
-          kontainerStyle={{ flex: 1 }}
+          accessibilityLabel="Cari APK"
+          accessibilityHint="Ketik nama atau subnama APK untuk menyaring daftar"
+          kontainerStyle={styles.kontainerInput}
           placeholder="Cari"
           value={kataCari}
           onChangeText={setKataCari}
           ikonKiri="search"
           ikonKanan={punyaKataCari ? 'close-circle' : undefined}
           padaTekanIkonKanan={kosongkanKataCari}
+          labelIkonKanan="Hapus kata cari"
         />
       </Row>
-      <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
+      <Column style={styles.kontainerDaftar}>
         <LegendList
-          style={{ flex: 1 }}
+          style={styles.daftar}
           data={daftarHasilCari}
           keyExtractor={(apk) => apk.id}
           recycleItems
@@ -79,13 +86,7 @@ export default function Cari() {
           )}
           ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
           ListEmptyComponent={
-            <Column
-              style={{
-                alignItems: 'center',
-                gap: Spacing.half,
-                paddingTop: Spacing.two,
-              }}
-            >
+            <Column style={styles.kontainerKosong}>
               <ThemedText>{teksKosong}</ThemedText>
               {teksPetunjukKosong ? (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -99,3 +100,21 @@ export default function Cari() {
     </SafeArea>
   );
 }
+
+const styles = StyleSheet.create({
+  kontainerInput: {
+    flex: 1,
+  },
+  kontainerDaftar: {
+    flex: 1,
+    paddingHorizontal: Spacing.one,
+  },
+  daftar: {
+    flex: 1,
+  },
+  kontainerKosong: {
+    alignItems: 'center',
+    gap: Spacing.half,
+    paddingTop: Spacing.two,
+  },
+});

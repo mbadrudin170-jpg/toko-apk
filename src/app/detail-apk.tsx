@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   StyleSheet,
@@ -32,17 +32,38 @@ import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
+const pemformatJumlahRingkas = new Intl.NumberFormat('id-ID', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+// ApkDummy belum memiliki field jumlah unduhan, jadi nilainya terpusat di sini.
+const jumlahUnduhanDetail = 100;
+const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhanDetail);
+const rasioGambarAwal = 9 / 16;
+const persenMaksimum = 100;
+const intervalUnduhanMs = 100;
+const sudutAwalProgres = -90;
+const diameterLingkaranProgres = 64;
+const lebarGarisProgres = 4;
+const paddingLingkaranProgres = 8;
+const diameterKanvasProgres =
+  diameterLingkaranProgres + paddingLingkaranProgres * 2;
+const jariTombolProgres = 8;
+const lebarGarisTombolProgres = 2;
+
+interface BagianDetailApkProps {
+  apk: ApkDummy;
+  rataRataBintangTeks: string;
+  jumlahUlasanTeks: string;
+  unduh: () => void;
+}
+
 const BagianDetailApk = memo(function BagianDetailApk({
   apk,
   rataRataBintangTeks,
   jumlahUlasanTeks,
   unduh,
-}: {
-  apk: ApkDummy;
-  rataRataBintangTeks: string;
-  jumlahUlasanTeks: string;
-  unduh: () => void;
-}) {
+}: BagianDetailApkProps) {
   const tema = useTheme();
   const { logo, nama, subnama } = apk;
   log.info({ nama, rataRataBintangTeks, jumlahUlasanTeks });
@@ -50,7 +71,12 @@ const BagianDetailApk = memo(function BagianDetailApk({
   return (
     <Column>
       <Row>
-        <Image source={logo} style={styles.logo} />
+        <Image
+          accessibilityLabel={`Logo ${nama}`}
+          contentFit="cover"
+          source={logo}
+          style={styles.logo}
+        />
         <Column>
           <ThemedText>{nama}</ThemedText>
           <ThemedText>{subnama}</ThemedText>
@@ -70,17 +96,19 @@ const BagianDetailApk = memo(function BagianDetailApk({
             color={tema.textSecondary}
           />
           <ThemedText type="small" themeColor="textSecondary">
-            100
+            {jumlahUnduhanTeks}
           </ThemedText>
         </Column>
         <Column style={styles.kolomStatistik}>
-          <ThemedText>100</ThemedText>
+          <ThemedText>{jumlahUnduhanTeks}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Download
           </ThemedText>
         </Column>
       </Row>
       <TouchableOpacity
+        accessibilityLabel={`Install ${nama}`}
+        accessibilityRole="button"
         onPress={unduh}
         style={[
           styles.tombolInstall,
@@ -94,31 +122,37 @@ const BagianDetailApk = memo(function BagianDetailApk({
   );
 });
 
+interface BagianMengunduhProps {
+  apk: ApkDummy;
+  batal: () => void;
+  persenUnduhan: number;
+}
+
 const BagianMengunduh = memo(function BagianMengunduh({
   apk,
   batal,
   persenUnduhan,
-}: {
-  apk: ApkDummy;
-  batal: () => void;
-  persenUnduhan: number;
-}) {
+}: BagianMengunduhProps) {
   const tema = useTheme();
-  const { logo, nama, subnama } = apk;
+  const { logo, nama, tipeUkuran, ukuran } = apk;
   log.info({ nama });
 
-  const persenTerjepit = Math.min(Math.max(persenUnduhan, 0), 100);
+  const persenTerjepit = Number.isFinite(persenUnduhan)
+    ? Math.min(Math.max(persenUnduhan, 0), persenMaksimum)
+    : 0;
+  const ukuranUnduhanTeks = `${ukuran} ${tipeUkuran}`;
   const jariJari = (diameterLingkaranProgres - lebarGarisProgres) / 2;
   const titikPusat = diameterKanvasProgres / 2;
   const keliling = 2 * Math.PI * jariJari;
-  const nilaiProgres = persenTerjepit / 100;
+  const nilaiProgres = persenTerjepit / persenMaksimum;
   const offsetProgres = keliling * (1 - nilaiProgres);
-  const sudutProgres = ((-90 + nilaiProgres * 360) * Math.PI) / 180;
+  const sudutProgres =
+    ((sudutAwalProgres + nilaiProgres * 360) * Math.PI) / 180;
   const posisiTombolX = titikPusat + jariJari * Math.cos(sudutProgres);
   const posisiTombolY = titikPusat + jariJari * Math.sin(sudutProgres);
 
   return (
-    <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+    <Row style={styles.barMengunduh}>
       <View
         accessibilityLabel={`Mengunduh ${persenTerjepit}%`}
         accessibilityRole="progressbar"
@@ -151,7 +185,7 @@ const BagianMengunduh = memo(function BagianMengunduh({
             strokeDasharray={[keliling, keliling]}
             strokeDashoffset={offsetProgres}
             strokeWidth={lebarGarisProgres}
-            transform={`rotate(-90 ${titikPusat} ${titikPusat})`}
+            transform={`rotate(${sudutAwalProgres} ${titikPusat} ${titikPusat})`}
           />
           <Circle
             cx={posisiTombolX}
@@ -159,16 +193,25 @@ const BagianMengunduh = memo(function BagianMengunduh({
             fill={tema.text}
             r={jariTombolProgres}
             stroke={tema.background}
-            strokeWidth={2}
+            strokeWidth={lebarGarisTombolProgres}
           />
         </Svg>
-        <Image source={logo} style={styles.logoProgres} />
+        <Image
+          accessibilityLabel={`Logo ${nama}`}
+          contentFit="cover"
+          source={logo}
+          style={styles.logoProgres}
+        />
       </View>
-      <Column style={{ flex: 1 }}>
+      <Column style={styles.kolomMengunduh}>
         <ThemedText>{nama}</ThemedText>
-        <ThemedText type="small">{persenTerjepit}% dari 1 GB</ThemedText>
+        <ThemedText type="small">
+          {persenTerjepit}% dari {ukuranUnduhanTeks}
+        </ThemedText>
       </Column>
       <TouchableOpacity
+        accessibilityLabel={`Batalkan unduhan ${nama}`}
+        accessibilityRole="button"
         onPress={batal}
         style={[
           styles.tombolBatal,
@@ -181,27 +224,33 @@ const BagianMengunduh = memo(function BagianMengunduh({
   );
 });
 
+interface BarisKoleksiProps {
+  koleksi: KoleksiDummy;
+  tinggiGambar: number;
+  padaPilih: (koleksi: KoleksiDummy) => void;
+}
+
 const BarisKoleksi = memo(function BarisKoleksi({
   koleksi,
-  ontap,
-}: {
-  koleksi: KoleksiDummy;
-  ontap: () => void;
-}) {
-  const { height: tinggiLayar } = useWindowDimensions();
+  tinggiGambar,
+  padaPilih,
+}: BarisKoleksiProps) {
   const [rasioDimuat, setRasioDimuat] = useState<{
     alamat: string;
     rasio: number;
   } | null>(null);
-  const tinggiGambar = tinggiLayar / 3;
   const { gambar, nomor } = koleksi;
   log.info({ nomor, tinggiGambar });
 
   const rasioGambar =
-    rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : 9 / 16;
+    rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : rasioGambarAwal;
 
   return (
-    <TouchableOpacity onPress={ontap}>
+    <TouchableOpacity
+      accessibilityLabel={`Lihat gambar koleksi nomor ${nomor}`}
+      accessibilityRole="button"
+      onPress={() => padaPilih(koleksi)}
+    >
       <Image
         source={gambar}
         style={[
@@ -229,87 +278,142 @@ const BarisKoleksi = memo(function BarisKoleksi({
 export default function DetailApk() {
   const { height: tinggiLayar } = useWindowDimensions();
   const insetModal = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const paramIdMentah = useLocalSearchParams<{
+    id?: string | string[];
+  }>().id;
+  const id = Array.isArray(paramIdMentah) ? paramIdMentah[0] : paramIdMentah;
+  log.info({ id });
 
-  const [mengunduh, setmengunduh] = useState(false);
+  const [mengunduh, setMengunduh] = useState(false);
   const [persenUnduhan, setPersenUnduhan] = useState(0);
-  const [modalVisible, setModalVisible] = useState(false);
+  const [modalTampil, setModalTampil] = useState(false);
   const [koleksiDipilih, setKoleksiDipilih] = useState<KoleksiDummy>();
 
-  const { ambilApkBerdasarkanId } = useApkStore();
-  const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
-  const hitungRataRataBintangBerdasarkanIdApk = useUlasanStore(
-    (state) => state.hitungRataRataBintangBerdasarkanIdApk
-  );
-  const ambilDaftarUlasanBerdasarkanIdApk = useUlasanStore(
-    (state) => state.ambilDaftarUlasanBerdasarkanIdApk
-  );
+  const daftarApk = useApkStore((state) => state.daftarApk);
+  const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
+  const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
 
-  const tinggiGambar = tinggiLayar / 2;
-  const lebarGambar = (tinggiGambar * 9) / 16;
-  const perkiraanLebarItem = lebarGambar;
-
-  log.info({ id });
-  const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
-  const rataRataBintang =
-    id === undefined ? 0 : hitungRataRataBintangBerdasarkanIdApk(id);
-  const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
-  const daftarUlasanApk =
-    id === undefined ? [] : ambilDaftarUlasanBerdasarkanIdApk(id);
-  const jumlahUlasan = daftarUlasanApk.length;
-  const jumlahUlasanTeks = new Intl.NumberFormat('id-ID', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(jumlahUlasan);
+  const apk =
+    id === undefined ? undefined : daftarApk.find((item) => item.id === id);
   log.info({ id, apk });
 
-  const unduh = useCallback(() => {
-    setPersenUnduhan(0);
-    setmengunduh(true);
-  }, []);
+  const statistikUlasan = useMemo(() => {
+    const daftarHasil =
+      id === undefined ? [] : daftarUlasan.filter((item) => item.idApk === id);
+    const jumlahHasil = daftarHasil.length;
+    const totalBintang = daftarHasil.reduce(
+      (total, item) => total + item.bintang,
+      0
+    );
+    const rataRataMentah = jumlahHasil === 0 ? 0 : totalBintang / jumlahHasil;
+    const rataRataBintang = Number.isFinite(rataRataMentah)
+      ? rataRataMentah
+      : 0;
+    return { jumlahHasil, rataRataBintang };
+  }, [daftarUlasan, id]);
+  const rataRataBintangTeks = statistikUlasan.rataRataBintang
+    .toFixed(1)
+    .replace('.', ',');
+  const jumlahUlasanTeks = pemformatJumlahRingkas.format(
+    statistikUlasan.jumlahHasil
+  );
 
-  const batal = useCallback(() => {
-    setPersenUnduhan(0);
-    setmengunduh(false);
-  }, []);
-
-  useEffect(() => {
-    if (!mengunduh || persenUnduhan >= 100) {
-      return;
-    }
-    const timer = setInterval(() => {
-      setPersenUnduhan((sebelum) => Math.min(sebelum + 1, 100));
-    }, 100);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [mengunduh, persenUnduhan]);
-
-  useEffect(() => {
-    if (mengunduh && persenUnduhan === 100) {
-      log.info({ persenUnduhan });
-    }
-  }, [mengunduh, persenUnduhan]);
-  const daftarKoleksi = useCallback((): KoleksiDummy[] => {
+  const daftarKoleksi = useMemo(() => {
     if (!id) {
       log.info({ id });
       return [];
     }
-    const hasil = ambilDaftarKoleksiBerdasarkanIdApk(id);
+    const hasil = semuaKoleksi.filter((item) => item.idApk === id);
     const jumlahHasil = hasil.length;
     log.info({ id, jumlahHasil });
     return hasil;
-  }, [ambilDaftarKoleksiBerdasarkanIdApk, id]);
+  }, [id, semuaKoleksi]);
 
-  if (!apk) return <ThemedText>Apk tidak ditemukan</ThemedText>;
+  const tinggiGambarKoleksi = tinggiLayar / 3;
+  const perkiraanLebarItem = tinggiGambarKoleksi * rasioGambarAwal;
+
+  const kembali = useCallback(() => {
+    const bisaKembali = router.canGoBack();
+    log.info({ bisaKembali });
+    if (bisaKembali) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  }, []);
+
+  const unduh = useCallback(() => {
+    log.info({ mengunduh, persenUnduhan });
+    setPersenUnduhan(0);
+    setMengunduh(true);
+  }, [mengunduh, persenUnduhan]);
+
+  const batal = useCallback(() => {
+    log.info({ mengunduh, persenUnduhan });
+    setPersenUnduhan(0);
+    setMengunduh(false);
+  }, [mengunduh, persenUnduhan]);
+
+  const pilihKoleksi = useCallback((koleksi: KoleksiDummy) => {
+    const idKoleksi = koleksi.id;
+    log.info({ idKoleksi });
+    setKoleksiDipilih(koleksi);
+    setModalTampil(true);
+  }, []);
+
+  const tutupModal = useCallback(() => {
+    log.info({ modalTampil });
+    setModalTampil(false);
+  }, [modalTampil]);
+
+  useEffect(() => {
+    if (!mengunduh) {
+      return;
+    }
+    // Dimulai dari 0 karena unduh() selalu mereset persen sebelum mengaktifkan unduhan.
+    let persenSaatIni = 0;
+    const timer = setInterval(() => {
+      persenSaatIni = Math.min(persenSaatIni + 1, persenMaksimum);
+      setPersenUnduhan(persenSaatIni);
+      if (persenSaatIni >= persenMaksimum) {
+        clearInterval(timer);
+      }
+    }, intervalUnduhanMs);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [mengunduh]);
+
+  useEffect(() => {
+    if (mengunduh && persenUnduhan === persenMaksimum) {
+      log.info({ persenUnduhan });
+    }
+  }, [mengunduh, persenUnduhan]);
+
+  if (!apk) {
+    return (
+      <SafeArea edgesTop={false}>
+        <AppBar
+          onKembali={kembali}
+          judul={<ThemedText type="subtitle">Detail APK</ThemedText>}
+        />
+        <Column style={styles.wadahTidakDitemukan}>
+          <ThemedText>APK tidak ditemukan</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Periksa kembali tautan atau pilih APK dari daftar.
+          </ThemedText>
+        </Column>
+      </SafeArea>
+    );
+  }
 
   return (
     <SafeArea edgesTop={false}>
       <AppBar
-        onKembali={() => router.back()}
-        judul={<ThemedText type="subtitle">DetailApk</ThemedText>}
+        onKembali={kembali}
+        judul={<ThemedText type="subtitle">{apk.nama}</ThemedText>}
       />
-      <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
+      <Column style={styles.kontenUtama}>
         {mengunduh ? (
           <BagianMengunduh
             apk={apk}
@@ -326,56 +430,59 @@ export default function DetailApk() {
         )}
         <LegendList
           horizontal
-          style={{ height: tinggiGambar + 24 }}
-          data={daftarKoleksi()}
+          style={{ height: tinggiGambarKoleksi }}
+          data={daftarKoleksi}
           keyExtractor={(item) => item.id}
           recycleItems
           estimatedItemSize={perkiraanLebarItem}
           renderItem={({ item }) => (
             <BarisKoleksi
               koleksi={item}
-              ontap={() => {
-                setModalVisible(true);
-                setKoleksiDipilih(item);
-              }}
+              tinggiGambar={tinggiGambarKoleksi}
+              padaPilih={pilihKoleksi}
             />
           )}
           ItemSeparatorComponent={() => <SizedBox width={Spacing.one} />}
+          ListEmptyComponent={
+            <Column style={styles.wadahKoleksiKosong}>
+              <ThemedText>Belum ada koleksi</ThemedText>
+            </Column>
+          }
         />
       </Column>
 
       <Modal
-        visible={modalVisible}
+        visible={modalTampil}
         animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
+        onRequestClose={tutupModal}
       >
         <TouchableOpacity
-          style={{
-            flex: 1,
-            paddingTop: insetModal.top,
-            paddingBottom: insetModal.bottom,
-            paddingLeft: insetModal.left,
-            paddingRight: insetModal.right,
-          }}
-          onPress={() => setModalVisible(false)}
+          accessibilityLabel="Tutup gambar"
+          accessibilityRole="button"
+          onPress={tutupModal}
+          style={[
+            styles.wadahModal,
+            {
+              paddingBottom: insetModal.bottom,
+              paddingLeft: insetModal.left,
+              paddingRight: insetModal.right,
+              paddingTop: insetModal.top,
+            },
+          ]}
         >
-          <Image
-            source={koleksiDipilih?.gambar}
-            style={{ flex: 1 }}
-            contentFit="contain"
-          />
+          {koleksiDipilih ? (
+            <Image
+              accessibilityLabel={`Gambar koleksi nomor ${koleksiDipilih.nomor}`}
+              contentFit="contain"
+              source={koleksiDipilih.gambar}
+              style={styles.gambarModal}
+            />
+          ) : null}
         </TouchableOpacity>
       </Modal>
     </SafeArea>
   );
 }
-
-const diameterLingkaranProgres = 64;
-const lebarGarisProgres = 4;
-const paddingLingkaranProgres = 8;
-const diameterKanvasProgres =
-  diameterLingkaranProgres + paddingLingkaranProgres * 2;
-const jariTombolProgres = 8;
 
 const styles = StyleSheet.create({
   logo: {
@@ -384,7 +491,7 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.two,
   },
   logoProgres: {
-    borderRadius: 24,
+    borderRadius: Spacing.five,
     height: 48,
     width: 48,
   },
@@ -426,5 +533,33 @@ const styles = StyleSheet.create({
     left: 0,
     position: 'absolute',
     top: 0,
+  },
+  barMengunduh: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  kolomMengunduh: {
+    flex: 1,
+  },
+  kontenUtama: {
+    flex: 1,
+    paddingHorizontal: Spacing.one,
+  },
+  wadahTidakDitemukan: {
+    alignItems: 'center',
+    flex: 1,
+    gap: Spacing.two,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+  },
+  wadahKoleksiKosong: {
+    alignItems: 'center',
+    paddingTop: Spacing.two,
+  },
+  wadahModal: {
+    flex: 1,
+  },
+  gambarModal: {
+    flex: 1,
   },
 });

@@ -19,14 +19,29 @@ export function buatPetaRataRataBintang(
   daftarApk: ApkDummy[],
   daftarUlasan: UlasanDummy[]
 ): Map<string, string> {
+  type TotalBintangPerApk = {
+    jumlahUlasan: number;
+    totalBintang: number;
+  };
+
+  const totalPerApk = new Map<string, TotalBintangPerApk>();
+  for (const ulasan of daftarUlasan) {
+    const totalLama = totalPerApk.get(ulasan.idApk);
+    const totalBaru: TotalBintangPerApk =
+      totalLama === undefined
+        ? { jumlahUlasan: 1, totalBintang: ulasan.bintang }
+        : {
+            jumlahUlasan: totalLama.jumlahUlasan + 1,
+            totalBintang: totalLama.totalBintang + ulasan.bintang,
+          };
+    totalPerApk.set(ulasan.idApk, totalBaru);
+  }
+
   const hasil = new Map<string, string>();
   for (const apk of daftarApk) {
-    const ulasanApk = daftarUlasan.filter((item) => item.idApk === apk.id);
-    const jumlahUlasan = ulasanApk.length;
-    const totalBintang = ulasanApk.reduce(
-      (total, item) => total + item.bintang,
-      0
-    );
+    const totalApk = totalPerApk.get(apk.id);
+    const jumlahUlasan = totalApk?.jumlahUlasan ?? 0;
+    const totalBintang = totalApk?.totalBintang ?? 0;
     const rataRataBintang =
       jumlahUlasan === 0 ? 0 : totalBintang / jumlahUlasan;
     const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
