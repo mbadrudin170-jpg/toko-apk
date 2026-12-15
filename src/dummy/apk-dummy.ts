@@ -6,6 +6,7 @@ export enum TipeUkuran {
 
 export interface ApkDummy {
   id: string;
+  applicationId: string;
   nama: string;
   subnama: string;
   logo: string;
@@ -16,6 +17,7 @@ export interface ApkDummy {
 export const daftarApkDummy: ApkDummy[] = [
   {
     id: '1',
+    applicationId: 'com.toko.aplikasisatu',
     nama: 'Aplikasi Satu',
     subnama: 'Sosial',
     logo: 'https://picsum.photos/seed/aplikasi-satu/200/200',
@@ -24,6 +26,7 @@ export const daftarApkDummy: ApkDummy[] = [
   },
   {
     id: '2',
+    applicationId: 'com.toko.aplikasidua',
     nama: 'Aplikasi Dua',
     subnama: 'Hiburan',
     logo: 'https://picsum.photos/seed/aplikasi-dua/200/200',
@@ -32,6 +35,7 @@ export const daftarApkDummy: ApkDummy[] = [
   },
   {
     id: '3',
+    applicationId: 'com.toko.aplikasitiga',
     nama: 'Aplikasi Tiga',
     subnama: 'Produktivitas',
     logo: 'https://picsum.photos/seed/aplikasi-tiga/200/200',
