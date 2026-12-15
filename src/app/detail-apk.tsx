@@ -4,10 +4,12 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
 import {
+  Modal,
   StyleSheet,
   TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   AppBar,
@@ -94,23 +96,24 @@ const BagianMengunduh = memo(function BagianMengunduh({
 
 const BarisKoleksi = memo(function BarisKoleksi({
   koleksi,
+  ontap,
 }: {
   koleksi: KoleksiDummy;
+  ontap: () => void;
 }) {
   const { height: tinggiLayar } = useWindowDimensions();
-  const tinggiGambar = tinggiLayar / 2;
+  const tinggiGambar = tinggiLayar / 3;
   const { gambar, nomor } = koleksi;
   log.info({ nomor, tinggiGambar });
 
   return (
-    <Column>
+    <TouchableOpacity onPress={ontap}>
       <Image
         source={gambar}
         style={[styles.gambar, { height: tinggiGambar }]}
         contentFit="cover"
       />
-      <ThemedText>{nomor}</ThemedText>
-    </Column>
+    </TouchableOpacity>
   );
 });
 
@@ -121,8 +124,11 @@ export default function DetailApk() {
   const perkiraanLebarItem = lebarGambar;
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [mengunduh, setmengunduh] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [koleksiDipilih, setKoleksiDipilih] = useState<KoleksiDummy>();
   const { ambilApkBerdasarkanId } = useApkStore();
   const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
+  const insetModal = useSafeAreaInsets();
 
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
@@ -167,10 +173,33 @@ export default function DetailApk() {
           keyExtractor={(item) => item.id}
           recycleItems
           estimatedItemSize={perkiraanLebarItem}
-          renderItem={({ item }) => <BarisKoleksi koleksi={item} />}
+          renderItem={({ item }) => (
+            <BarisKoleksi
+              koleksi={item}
+              ontap={() => {
+                setModalVisible(true);
+                setKoleksiDipilih(item);
+              }}
+            />
+          )}
           ItemSeparatorComponent={() => <SizedBox width={Spacing.one} />}
         />
       </Column>
+
+      <Modal visible={modalVisible}>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            paddingTop: insetModal.top,
+            paddingBottom: insetModal.bottom,
+            paddingLeft: insetModal.left,
+            paddingRight: insetModal.right,
+          }}
+          onPress={() => setModalVisible(false)}
+        >
+          <Image source={koleksiDipilih?.gambar} style={{ flex: 1 }} />
+        </TouchableOpacity>
+      </Modal>
     </SafeArea>
   );
 }
