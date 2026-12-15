@@ -41,6 +41,7 @@ export default function Login() {
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const tambahPengguna = usePenggunaStore((state) => state.tambahPengguna);
   const masuk = useSesiStore((state) => state.masuk);
+  const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
   const [sedangLoginGoogle, setSedangLoginGoogle] = useState(false);
   const [sedangLoginSupabase, setSedangLoginSupabase] = useState(false);
@@ -214,6 +215,7 @@ export default function Login() {
         penggunaGoogle.photo,
         penggunaGoogle.email
       );
+      tampilkanSukses('Berhasil masuk dengan Google');
       tanganiMasuk(idPenggunaSupabase);
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);

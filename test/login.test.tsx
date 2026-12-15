@@ -12,6 +12,9 @@ const mockMasuk = jest.fn((idPengguna: string): void => {
 const mockReplace = jest.fn((rute: string): void => {
   void rute;
 });
+const mockTampilkanSukses = jest.fn((pesan: string): void => {
+  void pesan;
+});
 const mockTampilkanGagal = jest.fn((pesan: string): void => {
   void pesan;
 });
@@ -130,9 +133,13 @@ jest.mock('../shared_react_native/src/componen', () => ({
   SafeArea: () => null,
   ThemedText: () => null,
   useToastStore: (
-    pemilih: (keadaan: { tampilkanGagal: (pesan: string) => void }) => unknown
+    pemilih: (keadaan: {
+      tampilkanSukses: (pesan: string) => void;
+      tampilkanGagal: (pesan: string) => void;
+    }) => unknown
   ) =>
     pemilih({
+      tampilkanSukses: mockTampilkanSukses,
       tampilkanGagal: mockTampilkanGagal,
     }),
 }));
