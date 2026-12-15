@@ -99,12 +99,6 @@ const BagianDetailApk = memo(function BagianDetailApk({
             {jumlahUnduhanTeks}
           </ThemedText>
         </Column>
-        <Column style={styles.kolomStatistik}>
-          <ThemedText>{jumlahUnduhanTeks}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Download
-          </ThemedText>
-        </Column>
       </Row>
       <TouchableOpacity
         accessibilityLabel={`Install ${nama}`}

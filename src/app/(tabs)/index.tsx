@@ -1,10 +1,12 @@
 import { LegendList } from '@legendapp/list/react-native';
 import { useMemo } from 'react';
+import { StyleSheet } from 'react-native';
 
 import {
   Column,
   SafeArea,
   SizedBox,
+  ThemedText,
 } from '../../../shared_react_native/src/componen';
 import { log } from '../../../shared_react_native/src/log/logger';
 import { Spacing } from '../../../shared_react_native/src/tema/theme';
@@ -39,8 +41,30 @@ export default function Index() {
             />
           )}
           ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
+          ListEmptyComponent={
+            <Column style={styles.kontainerKosong}>
+              <ThemedText type="subtitle" style={styles.teksKosong}>
+                Belum ada APK
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                APK yang ditambahkan akan muncul di sini.
+              </ThemedText>
+            </Column>
+          }
         />
       </Column>
     </SafeArea>
   );
 }
+
+const styles = StyleSheet.create({
+  kontainerKosong: {
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    paddingTop: Spacing.six,
+  },
+  teksKosong: {
+    textAlign: 'center',
+  },
+});

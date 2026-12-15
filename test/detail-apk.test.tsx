@@ -1,0 +1,399 @@
+/// <reference types="jest" />
+
+import DetailApk from '../src/app/detail-apk';
+import { TipeUkuran, type ApkDummy } from '../src/dummy/apk-dummy';
+import type { KoleksiDummy } from '../src/dummy/koleksi-dummy';
+import type { UlasanDummy } from '../src/dummy/ulasan-dummy';
+
+let mockParamId: string | string[] | undefined;
+const mockCanGoBack = jest.fn((): boolean => true);
+const mockBack = jest.fn((): void => undefined);
+const mockReplace = jest.fn((rute: string): void => {
+  void rute;
+});
+let mockDaftarApkLet: ApkDummy[] = [];
+let mockSemuaKoleksiLet: KoleksiDummy[] = [];
+let mockDaftarUlasanLet: UlasanDummy[] = [];
+
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: () => null,
+}));
+
+jest.mock('expo-image', () => ({
+  Image: () => null,
+}));
+
+jest.mock('expo-router', () => ({
+  router: {
+    canGoBack: () => mockCanGoBack(),
+    back: () => mockBack(),
+    replace: (rute: string) => {
+      mockReplace(rute);
+    },
+  },
+  useLocalSearchParams: () => ({ id: mockParamId }),
+}));
+
+jest.mock('react-native', () => ({
+  Modal: () => null,
+  StyleSheet: {
+    create: (gaya: Record<string, unknown>) => gaya,
+  },
+  TouchableOpacity: () => null,
+  View: () => null,
+  useWindowDimensions: () => ({ width: 390, height: 840 }),
+}));
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
+jest.mock('react-native-svg', () => ({
+  __esModule: true,
+  default: () => null,
+  Circle: () => null,
+}));
+
+jest.mock('../shared_react_native/src/componen', () => ({
+  AppBar: () => null,
+  Column: () => null,
+  Row: () => null,
+  SafeArea: () => null,
+  SizedBox: () => null,
+  ThemedText: () => null,
+}));
+
+jest.mock('../shared_react_native/src/tema/theme', () => ({
+  Spacing: {
+    half: 2,
+    one: 4,
+    two: 8,
+    three: 16,
+    four: 24,
+    five: 32,
+    six: 64,
+  },
+}));
+
+jest.mock('../shared_react_native/src/tema/use-theme', () => ({
+  useTheme: () => ({
+    text: '#000000',
+    background: '#ffffff',
+    backgroundElement: '#F0F0F3',
+    backgroundSelected: '#E0E1E6',
+    textSecondary: '#60646C',
+  }),
+}));
+
+jest.mock('../shared_react_native/src/log/logger', () => ({
+  log: {
+    debug: jest.fn(),
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  },
+  ambilPesanKesalahan: (kesalahan: unknown) => String(kesalahan),
+}));
+
+jest.mock('@legendapp/list/react-native', () => ({
+  LegendList: () => null,
+}));
+
+jest.mock('../src/store/apk-store', () => ({
+  useApkStore: (pemilih: (keadaan: { daftarApk: ApkDummy[] }) => ApkDummy[]) =>
+    pemilih({ daftarApk: mockDaftarApkLet }),
+}));
+
+jest.mock('../src/store/koleksi-store', () => ({
+  useKoleksiStore: (
+    pemilih: (keadaan: { daftarKoleksi: KoleksiDummy[] }) => KoleksiDummy[]
+  ) => pemilih({ daftarKoleksi: mockSemuaKoleksiLet }),
+}));
+
+jest.mock('../src/store/ulasan-store', () => ({
+  useUlasanStore: (
+    pemilih: (keadaan: { daftarUlasan: UlasanDummy[] }) => UlasanDummy[]
+  ) => pemilih({ daftarUlasan: mockDaftarUlasanLet }),
+}));
+
+jest.mock('react', () => {
+  const aktual: Record<string, unknown> = jest.requireActual('react');
+  const hasilMock: Record<string, unknown> = { ...aktual };
+  hasilMock.useState = <T,>(nilaiAwal: T): [T, (nilai: T) => void] => [
+    nilaiAwal,
+    () => undefined,
+  ];
+  hasilMock.useMemo = <T,>(fabrik: () => T): T => fabrik();
+  hasilMock.useCallback = <T,>(fungsi: T): T => fungsi;
+  hasilMock.useEffect = (): void => undefined;
+  return hasilMock;
+});
+
+const apkSatu: ApkDummy = {
+  id: 'apk-satu',
+  applicationId: 'com.uji.aplikasi-satu',
+  nama: 'Aplikasi Satu',
+  subnama: 'Sosial',
+  logo: 'https://example.invalid/logo-satu.png',
+  ukuran: 12,
+  tipeUkuran: TipeUkuran.MB,
+};
+
+const koleksiSatu: KoleksiDummy = {
+  id: 'koleksi-1',
+  idApk: apkSatu.id,
+  gambar: 'https://example.invalid/koleksi-satu.png',
+  nomor: 1,
+};
+
+const koleksiLain: KoleksiDummy = {
+  id: 'koleksi-2',
+  idApk: 'apk-lain',
+  gambar: 'https://example.invalid/koleksi-lain.png',
+  nomor: 1,
+};
+
+type PohonElemen = {
+  props?: Record<string, unknown>;
+};
+
+function adalahPohonElemen(nilai: unknown): nilai is PohonElemen {
+  return (
+    typeof nilai === 'object' &&
+    nilai !== null &&
+    'props' in nilai &&
+    typeof nilai.props === 'object' &&
+    nilai.props !== null
+  );
+}
+
+type ObjekBerid = {
+  id: string;
+};
+
+function adalahObjekBerid(nilai: unknown): nilai is ObjekBerid {
+  return (
+    typeof nilai === 'object' &&
+    nilai !== null &&
+    'id' in nilai &&
+    typeof Reflect.get(nilai, 'id') === 'string'
+  );
+}
+
+function kumpulkanElemen(nilai: unknown, hasil: PohonElemen[]): void {
+  if (Array.isArray(nilai)) {
+    for (const anak of nilai) {
+      kumpulkanElemen(anak, hasil);
+    }
+    return;
+  }
+  if (adalahPohonElemen(nilai)) {
+    hasil.push(nilai);
+    kumpulkanElemen(nilai.props?.children, hasil);
+  }
+}
+
+type FungsiKomponenUi = (props: Record<string, unknown>) => unknown;
+
+const NAMA_SUBKOMPONEN_INTERNAL = new Set([
+  'BagianDetailApk',
+  'BagianMengunduh',
+  'BarisKoleksi',
+]);
+
+function adalahFungsiKomponenUi(nilai: unknown): nilai is FungsiKomponenUi {
+  return typeof nilai === 'function';
+}
+
+function adalahObjekRekam(nilai: unknown): nilai is Record<string, unknown> {
+  return typeof nilai === 'object' && nilai !== null;
+}
+
+function ambilFungsiRender(nilai: unknown): FungsiKomponenUi | undefined {
+  if (adalahFungsiKomponenUi(nilai)) {
+    const namaFungsi: unknown = Reflect.get(nilai, 'name');
+    if (
+      typeof namaFungsi === 'string' &&
+      NAMA_SUBKOMPONEN_INTERNAL.has(namaFungsi)
+    ) {
+      return nilai;
+    }
+    return undefined;
+  }
+  if (typeof nilai === 'object' && nilai !== null) {
+    const tipeDalam: unknown = Reflect.get(nilai, 'type');
+    if (adalahFungsiKomponenUi(tipeDalam)) {
+      return ambilFungsiRender(tipeDalam);
+    }
+  }
+  return undefined;
+}
+
+function renderKomponenUi(nilai: unknown): unknown {
+  if (!adalahPohonElemen(nilai)) {
+    return undefined;
+  }
+  const tipeMentah: unknown = Reflect.get(nilai, 'type');
+  const fungsiRender = ambilFungsiRender(tipeMentah);
+  if (fungsiRender === undefined) {
+    return undefined;
+  }
+  const propsMentah: unknown = nilai.props;
+  if (!adalahObjekRekam(propsMentah)) {
+    return undefined;
+  }
+  return fungsiRender(propsMentah);
+}
+
+function kembangkanKomponenUi(nilai: unknown): unknown {
+  let hasilRender: unknown = renderKomponenUi(nilai);
+  let iterasi = 0;
+  while (hasilRender !== undefined && iterasi < 5) {
+    const hasilBerikut: unknown = renderKomponenUi(hasilRender);
+    if (hasilBerikut === undefined) {
+      break;
+    }
+    hasilRender = hasilBerikut;
+    iterasi += 1;
+  }
+  return hasilRender;
+}
+
+function kumpulkanTeks(nilai: unknown, hasil: string[]): void {
+  if (typeof nilai === 'string') {
+    hasil.push(nilai);
+    return;
+  }
+  if (Array.isArray(nilai)) {
+    for (const anak of nilai) {
+      kumpulkanTeks(anak, hasil);
+    }
+    return;
+  }
+  if (adalahPohonElemen(nilai)) {
+    const hasilRender = kembangkanKomponenUi(nilai);
+    if (hasilRender !== undefined) {
+      kumpulkanTeks(hasilRender, hasil);
+      return;
+    }
+    kumpulkanTeks(nilai.props?.children, hasil);
+  }
+}
+
+function kumpulkanElemenTerluas(nilai: unknown): PohonElemen[] {
+  const hasil: PohonElemen[] = [];
+  const kumpulkan = (target: unknown, batas: number): void => {
+    if (batas <= 0) {
+      return;
+    }
+    if (Array.isArray(target)) {
+      for (const anak of target) {
+        kumpulkan(anak, batas);
+      }
+      return;
+    }
+    if (!adalahPohonElemen(target)) {
+      return;
+    }
+    hasil.push(target);
+    const hasilRender = kembangkanKomponenUi(target);
+    if (hasilRender !== undefined) {
+      kumpulkan(hasilRender, batas - 1);
+      return;
+    }
+    kumpulkan(target.props?.children, batas);
+  };
+  kumpulkan(nilai, 6);
+  return hasil;
+}
+
+function cariPropsDaftar(pohon: unknown): Record<string, unknown> {
+  const semuaElemen: PohonElemen[] = [];
+  kumpulkanElemen(pohon, semuaElemen);
+  const ditemukan = semuaElemen.find((elemen) => {
+    const props = elemen.props;
+    return props !== undefined && 'data' in props && 'renderItem' in props;
+  });
+  const propsDitemukan = ditemukan?.props;
+  if (propsDitemukan === undefined) {
+    throw new Error('Daftar koleksi tidak ditemukan');
+  }
+  return propsDitemukan;
+}
+
+function ambilIdHasil(propsDaftar: Record<string, unknown>): string[] {
+  const data: unknown = propsDaftar.data;
+  if (!Array.isArray(data)) {
+    throw new Error('Data daftar koleksi bukan array');
+  }
+  const hasil: string[] = [];
+  for (const item of data) {
+    if (adalahObjekBerid(item)) {
+      hasil.push(item.id);
+    }
+  }
+  return hasil;
+}
+
+describe('DetailApk', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParamId = apkSatu.id;
+    mockDaftarApkLet = [apkSatu];
+    mockSemuaKoleksiLet = [koleksiSatu, koleksiLain];
+    mockDaftarUlasanLet = [];
+  });
+
+  test('id tidak ditemukan menampilkan keadaan tidak ditemukan', () => {
+    mockParamId = 'tidak-ada';
+
+    const teks: string[] = [];
+    kumpulkanTeks(DetailApk(), teks);
+
+    expect(teks).toContain('APK tidak ditemukan');
+  });
+
+  test('id kosong menampilkan keadaan tidak ditemukan', () => {
+    mockParamId = undefined;
+
+    const teks: string[] = [];
+    kumpulkanTeks(DetailApk(), teks);
+
+    expect(teks).toContain('APK tidak ditemukan');
+  });
+
+  test('menampilkan hanya koleksi milik APK yang dipilih', () => {
+    const propsDaftar = cariPropsDaftar(DetailApk());
+
+    expect(ambilIdHasil(propsDaftar)).toEqual([koleksiSatu.id]);
+  });
+
+  test('tombol Install mempunyai handler tekan', () => {
+    const pohon = DetailApk();
+    const teks: string[] = [];
+    kumpulkanTeks(pohon, teks);
+    const elemenTerluasPoHon = kumpulkanElemenTerluas(pohon);
+    const tombolInstall = elemenTerluasPoHon.find(
+      (elemen) => elemen.props?.accessibilityLabel === `Install ${apkSatu.nama}`
+    );
+    const padaTekanMentah: unknown = tombolInstall?.props?.onPress;
+
+    expect(teks).toContain('Install');
+    expect(typeof padaTekanMentah).toBe('function');
+  });
+
+  test('statistik unduhan tidak ganda: angka unduhan satu kali dan tanpa label Download', () => {
+    const teks: string[] = [];
+    kumpulkanTeks(DetailApk(), teks);
+
+    const jumlahAngkaUnduhan = teks.filter(
+      (barisTeks) => barisTeks === '100'
+    ).length;
+    const jumlahLabelDownload = teks.filter(
+      (barisTeks) => barisTeks === 'Download'
+    ).length;
+
+    expect(jumlahAngkaUnduhan).toBe(1);
+    expect(jumlahLabelDownload).toBe(0);
+  });
+});

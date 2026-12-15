@@ -2,7 +2,7 @@
 
 Kerangka awal aplikasi mobile `toko-apk` yang dibangun dengan Expo (React Native) dan Expo Router. Aplikasi memakai tema, komponen, dan logger bersama dari submodule `shared_react_native`, serta aturan kerja AI dari submodule `docs`.
 
-Pada tahap ini aplikasi masih berupa kerangka: dua tab (`index` dan `cari`) masih menampilkan teks contoh, dan data APK masih berupa data dummy di `src/dummy/apk-dummy.ts`.
+Aplikasi sudah mempunyai tiga tab (beranda, cari, dan profil) dengan daftar dan pencarian APK yang bekerja dari state lokal, login pengguna lokal dan Google Sign-In, detail APK dengan galeri koleksi, form tambah APK, ubah profil, dan pengaturan tema. Data awal masih berupa data dummy untuk pengembangan di `src/dummy/`; belum ada backend, sehingga penambahan data hanya tersimpan di memori aplikasi dan hilang saat aplikasi ditutup, kecuali sesi login dan tema yang disimpan ke penyimpanan lokal.
 
 ## Prasyarat
 
@@ -24,34 +24,35 @@ Submodule perlu diinisialisasi karena konfigurasi dan kode aplikasi bergantung p
 
 Perintah yang tersedia di `package.json`:
 
-| Perintah        | Fungsi                     |
-| --------------- | -------------------------- |
-| `npm start`     | Menjalankan Metro (`expo start`) |
+| Perintah          | Fungsi                                               |
+| ----------------- | ---------------------------------------------------- |
+| `npm start`       | Menjalankan Metro (`expo start`)                     |
 | `npm run android` | Metro dengan target Android (`expo start --android`) |
-| `npm run ios`   | Metro dengan target iOS (`expo start --ios`) |
-| `npm run web`   | Metro dengan target web (`expo start --web`) |
-| `npm run lint`  | ESLint lewat `expo lint`   |
+| `npm run ios`     | Metro dengan target iOS (`expo start --ios`)         |
+| `npm run web`     | Metro dengan target web (`expo start --web`)         |
+| `npm run lint`    | ESLint lewat `expo lint`                             |
 
 Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tunnel atau development build sesuai aturan pada `AGENTS.md`.
 
 ## Struktur aplikasi
 
-| Path                 | Fungsi                                                                 |
-| -------------------- | ---------------------------------------------------------------------- |
-| `src/app/`           | Layar dengan file-based routing Expo Router (`_layout.tsx`, `index.tsx`, `cari.tsx`) |
-| `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`) dan `AnimatedSplashOverlay` |
-| `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts` |
-| `src/dummy/`         | Data dummy untuk pengembangan (`apk-dummy.ts`: `id`, `nama`, dan `gambar`) |
-| `src/store/`         | State global aplikasi (berkas `apk-store.ts` masih kosong) |
-| `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release |
-| `scripts/`           | Skrip aplikasi, misalnya `reset-project.js` |
-| `.github/workflows/` | Workflow GitHub Actions: CI, build APK debug, dan release APK |
+| Path                 | Fungsi                                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/`           | Layar dengan file-based routing Expo Router: tab beranda, cari, dan profil di `src/app/(tabs)/`, serta `login`, `detail-apk`, `detail-profil`, `form-apk`, `pengaturan`, dan `ubah-profil` |
+| `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`), `BarisApk`, `LabelBintang`, dan `AnimatedSplashOverlay`                                                                    |
+| `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts`                                                                                                                                                    |
+| `src/dummy/`         | Data dummy untuk pengembangan: APK, pengguna, koleksi, ulasan, dan kategori                                                                                                                |
+| `src/store/`         | State global Zustand: `apk-store`, `pengguna-store`, `koleksi-store`, `ulasan-store`, dan `sesi-store`; sesi login disimpan ke AsyncStorage, empat store lain masih di memori              |
+| `test/`              | Tes Jest untuk komponen dan store (`baris-apk`, `cari`, `index`, `login`, `sesi-store`, `detail-apk`, `form-apk`, `profil`, `detail-profil`, dan `pengaturan`)                             |
+| `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release                                                                                                                  |
+| `scripts/`           | Skrip aplikasi, misalnya `reset-project.js`                                                                                                                                                |
+| `.github/workflows/` | Workflow GitHub Actions: CI, build APK debug, dan release APK                                                                                                                              |
 
 ## Submodule
 
-| Path                  | Repository                                             | Fungsi                                                        |
-| --------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
-| `docs/`               | `https://github.com/mbadrudin170-jpg/docs.git`        | Aturan kerja, skill, command, `AGENTS.md`, dan `MEMORI.md`   |
+| Path                   | Repository                                                    | Fungsi                                                     |
+| ---------------------- | ------------------------------------------------------------- | ---------------------------------------------------------- |
+| `docs/`                | `https://github.com/mbadrudin170-jpg/docs.git`                | Aturan kerja, skill, command, `AGENTS.md`, dan `MEMORI.md` |
 | `shared_react_native/` | `https://github.com/mbadrudin170-jpg/shared_react_native.git` | Komponen UI, tema, store tema, dan logger bersama          |
 
 Keduanya terpasang pada branch `main`, sebagaimana tercatat di `.gitmodules`.
@@ -63,6 +64,7 @@ Perintah pemeriksaan statis yang tersedia di repository ini:
 ```bash
 npx eslint
 npx tsc --noEmit
+npx jest
 ```
 
 ## Build APK

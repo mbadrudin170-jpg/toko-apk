@@ -73,6 +73,7 @@ export default function FormApk() {
     logoDipilih &&
     ukuranValid;
   const labelSimpan = 'Simpan APK baru';
+  const teksSimpan = 'Simpan';
   const labelSatuan = 'Satuan ukuran';
   const labelPilihLogo = 'Pilih Logo';
   const labelGantiLogo = 'Ganti Logo';
@@ -350,7 +351,7 @@ export default function FormApk() {
               bisaSimpan ? undefined : styles.tombolSimpanNonaktif,
             ]}
           >
-            <ThemedText type="smallBold">Form APK</ThemedText>
+            <ThemedText type="smallBold">{teksSimpan}</ThemedText>
           </Pressable>
         </ScrollView>
       ) : (
