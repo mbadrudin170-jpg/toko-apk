@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Column,
+  DialogKonfirmasi,
   SafeArea,
   ThemedText,
 } from '../../../shared_react_native/src/componen';
@@ -32,6 +34,8 @@ function IkonLanjut() {
 }
 
 export default function Profil() {
+  const [konfirmasiKeluarTerlihat, setKonfirmasiKeluarTerlihat] =
+    useState(false);
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
@@ -50,6 +54,8 @@ export default function Profil() {
   const labelProfil = sudahMasuk ? `Ubah profil ${nama}` : 'Masuk';
   const labelKeluar = 'Keluar';
   const labelPengaturan = 'Pengaturan';
+  const judulKonfirmasiKeluar = 'Keluar dari aplikasi?';
+  const pesanKonfirmasiKeluar = 'Anda akan keluar dari akun ini.';
 
   const tanganiTekan = () => {
     const punyaPenggunaMasuk = pengguna !== undefined;
@@ -67,7 +73,18 @@ export default function Profil() {
 
   const tanganiKeluar = () => {
     log.info({ idPenggunaMasuk });
+    setKonfirmasiKeluarTerlihat(true);
+  };
+
+  const tanganiKonfirmasiKeluar = () => {
+    log.info({ idPenggunaMasuk });
+    setKonfirmasiKeluarTerlihat(false);
     keluar();
+  };
+
+  const tanganiTutupKonfirmasiKeluar = () => {
+    log.info({ idPenggunaMasuk });
+    setKonfirmasiKeluarTerlihat(false);
   };
 
   const tanganiTekanPengaturan = () => {
@@ -112,6 +129,21 @@ export default function Profil() {
           </Column>
           <IkonLanjut />
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={labelPengaturan}
+          onPress={tanganiTekanPengaturan}
+          style={({ pressed }) => [
+            styles.barPengaturan,
+            pressed ? styles.barPengaturanDitekan : undefined,
+          ]}
+        >
+          <Ionicons name="settings" size={24} color={tema.textSecondary} />
+          <ThemedText style={styles.teksPengaturan}>
+            {labelPengaturan}
+          </ThemedText>
+          <IkonLanjut />
+        </Pressable>
         {sudahMasuk ? (
           <Pressable
             accessibilityRole="button"
@@ -130,21 +162,21 @@ export default function Profil() {
             <ThemedText style={styles.teksPengaturan}>{labelKeluar}</ThemedText>
           </Pressable>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={labelPengaturan}
-          onPress={tanganiTekanPengaturan}
-          style={({ pressed }) => [
-            styles.barPengaturan,
-            pressed ? styles.barPengaturanDitekan : undefined,
-          ]}
-        >
-          <Ionicons name="settings" size={24} color={tema.textSecondary} />
-          <ThemedText style={styles.teksPengaturan}>
-            {labelPengaturan}
-          </ThemedText>
-          <IkonLanjut />
-        </Pressable>
+        <DialogKonfirmasi
+          terlihat={konfirmasiKeluarTerlihat}
+          judul={judulKonfirmasiKeluar}
+          pesan={pesanKonfirmasiKeluar}
+          tombolBatal={{
+            teks: 'Batal',
+            padaTekan: tanganiTutupKonfirmasiKeluar,
+          }}
+          tombolBaik={{
+            teks: labelKeluar,
+            padaTekan: tanganiKonfirmasiKeluar,
+            gaya: 'destructive',
+          }}
+          padaTutup={tanganiTutupKonfirmasiKeluar}
+        />
       </Column>
     </SafeArea>
   );

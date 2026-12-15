@@ -1,4 +1,11 @@
+import {
+  GoogleSignin,
+  GoogleSigninButton,
+  isErrorWithCode,
+  statusCodes,
+} from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import {
@@ -7,25 +14,111 @@ import {
   SafeArea,
   ThemedText,
 } from '../../shared_react_native/src/componen';
-import { log } from '../../shared_react_native/src/log/logger';
+import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
+const webClientIdGoogle = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
+const PESAN_GOOGLE_BELUM_DIKONFIGURASI =
+  'Login Google belum dikonfigurasi. Isi EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID lalu build ulang aplikasi.';
+const PESAN_GOOGLE_GAGAL = 'Login Google gagal. Coba lagi nanti.';
+
 export default function Login() {
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const masuk = useSesiStore((state) => state.masuk);
+  const [sedangLoginGoogle, setSedangLoginGoogle] = useState(false);
+  const [pesanGoogle, setPesanGoogle] = useState('');
+  const googleSudahDikonfigurasi = useRef(false);
 
   const jumlahPengguna = daftarPengguna.length;
-  log.info({ jumlahPengguna });
+  const googleClientIdTerisi = webClientIdGoogle.trim().length > 0;
+  const labelMasukGoogle = 'Masuk dengan Google';
+  log.info({ jumlahPengguna, googleClientIdTerisi });
+
+  useEffect(() => {
+    if (googleSudahDikonfigurasi.current) {
+      return;
+    }
+    googleSudahDikonfigurasi.current = true;
+    const webClientId = webClientIdGoogle.trim();
+    GoogleSignin.configure(webClientId ? { webClientId } : undefined);
+    log.info({ googleClientIdTerisi });
+  }, [googleClientIdTerisi]);
 
   const tanganiMasuk = (idPengguna: string) => {
     log.info({ idPengguna });
     masuk(idPengguna);
     router.replace('/(tabs)/profil');
+  };
+
+  const tanganiMasukGoogle = async () => {
+    if (sedangLoginGoogle) {
+      return;
+    }
+    const punyaWebClientId = webClientIdGoogle.trim().length > 0;
+    log.info({ punyaWebClientId });
+    if (!punyaWebClientId) {
+      setPesanGoogle(PESAN_GOOGLE_BELUM_DIKONFIGURASI);
+      log.error({ punyaWebClientId });
+      return;
+    }
+    setSedangLoginGoogle(true);
+    setPesanGoogle('');
+    try {
+      const punyaPlayServices = await GoogleSignin.hasPlayServices({
+        showPlayServicesUpdateDialog: true,
+      });
+      log.info({ punyaPlayServices });
+      if (!punyaPlayServices) {
+        setPesanGoogle(PESAN_GOOGLE_GAGAL);
+        log.error({ punyaPlayServices });
+        return;
+      }
+      const respons = await GoogleSignin.signIn();
+      const berhasil = respons.type === 'success';
+      log.info({ berhasil });
+      if (!berhasil) {
+        return;
+      }
+      const penggunaGoogle = respons.data.user;
+      const emailGoogle = penggunaGoogle.email;
+      const namaGoogle = penggunaGoogle.name;
+      const punyaNamaGoogle = namaGoogle !== null && namaGoogle.trim() !== '';
+      const punyaEmailGoogle = emailGoogle.trim() !== '';
+      const idGoogle = penggunaGoogle.id;
+      const punyaFotoGoogle = penggunaGoogle.photo !== null;
+      log.info({
+        emailGoogle,
+        idGoogle,
+        punyaEmailGoogle,
+        punyaFotoGoogle,
+        punyaNamaGoogle,
+      });
+      const penggunaPertama = daftarPengguna[0];
+      const idPenggunaSementara = penggunaPertama?.id;
+      const adaPenggunaLokal = idPenggunaSementara !== undefined;
+      log.info({ adaPenggunaLokal, idPenggunaSementara });
+      if (!adaPenggunaLokal) {
+        setPesanGoogle(PESAN_GOOGLE_GAGAL);
+        log.error({ adaPenggunaLokal });
+        return;
+      }
+      tanganiMasuk(idPenggunaSementara);
+    } catch (e) {
+      const kodeKesalahan = isErrorWithCode(e) ? e.code : undefined;
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ kodeKesalahan, pesanKesalahan });
+      const dibatalkan = kodeKesalahan === statusCodes.SIGN_IN_CANCELLED;
+      if (!dibatalkan) {
+        setPesanGoogle(PESAN_GOOGLE_GAGAL);
+      }
+    } finally {
+      setSedangLoginGoogle(false);
+    }
   };
 
   return (
