@@ -105,8 +105,6 @@ export default function DetailProfil() {
         aksiKanan={
           pengguna ? (
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={labelUbahProfil}
               onPress={tanganiEdit}
               style={styles.tombolUbah}
             >
@@ -122,7 +120,6 @@ export default function DetailProfil() {
               source={gambar}
               style={styles.avatar}
               contentFit="cover"
-              accessibilityLabel={labelGambar}
             />
           ) : (
             <View
@@ -143,8 +140,6 @@ export default function DetailProfil() {
             <>
               <ThemedText type="smallBold">{labelKelolaAplikasi}</ThemedText>
               <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={labelFormApk}
                 onPress={tanganiFormApk}
                 style={({ pressed }) => [
                   styles.tombolTambahApk,

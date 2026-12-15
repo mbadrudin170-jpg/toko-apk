@@ -26,18 +26,12 @@ import { useSesiStore } from '@/store/sesi-store';
 const WARNA_BERISIKO = '#FF3B30';
 
 // Ikon dekoratif untuk baris yang dapat ditekan; label aksesibilitasnya
-// sudah disampaikan oleh Pressable induk, jadi ikon disembunyikan dari
-// pembaca layar agar tidak diumumkan dua kali.
+// sudah disampaikan oleh Pressable induk.
 function IkonLanjut() {
   const tema = useTheme();
 
   return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Ionicons name="chevron-forward" size={24} color={tema.textSecondary} />
-    </View>
+    <Ionicons name="chevron-forward" size={24} color={tema.textSecondary} />
   );
 }
 
@@ -170,7 +164,6 @@ export default function Profil() {
           <IkonLanjut />
         </Pressable>
         <Pressable
-          accessibilityRole="button"
           onPress={tanganiTekanPengaturan}
           style={({ pressed }) => [
             styles.barAksi,
@@ -186,8 +179,6 @@ export default function Profil() {
         </Pressable>
         {sudahMasuk ? (
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={labelKeluar}
             onPress={tanganiKeluar}
             style={({ pressed }) => [
               styles.barAksi,
@@ -200,7 +191,6 @@ export default function Profil() {
           </Pressable>
         ) : null}
         <Pressable
-          accessibilityRole="button"
           onPress={tanganiTekanDummy}
           style={({ pressed }) => [
             styles.barAksi,

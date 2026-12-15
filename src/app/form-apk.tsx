@@ -245,8 +245,6 @@ export default function FormApk() {
             placeholder="Kategori aplikasi"
           />
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={labelTombolLogo}
             onPress={() => {
               void tanganiPilihLogo();
             }}
@@ -279,8 +277,6 @@ export default function FormApk() {
               return (
                 <Pressable
                   key={satuan}
-                  accessibilityRole="button"
-                  accessibilityLabel={satuan}
                   accessibilityState={{ selected: terpilih }}
                   onPress={() => setTipeUkuran(satuan)}
                   style={({ pressed }) => [
@@ -301,8 +297,6 @@ export default function FormApk() {
             {jumlahFotoTeks}
           </ThemedText>
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={labelTambahFoto}
             accessibilityState={{ disabled: kuotaFotoPenuh }}
             disabled={kuotaFotoPenuh}
             onPress={() => {
@@ -328,8 +322,6 @@ export default function FormApk() {
                     contentFit="cover"
                   />
                   <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Hapus foto ${nomorFoto}`}
                     onPress={() => tanganiHapusFoto(indeks)}
                     style={styles.tombolHapusFoto}
                   >
@@ -342,8 +334,6 @@ export default function FormApk() {
           </View>
           {galat.length > 0 ? <ThemedText>{galat}</ThemedText> : null}
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={labelSimpan}
             accessibilityState={{ disabled: !bisaSimpan }}
             disabled={!bisaSimpan}
             onPress={() => {

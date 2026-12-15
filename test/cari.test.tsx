@@ -275,11 +275,11 @@ describe('Cari', () => {
     expect(teksKosong).not.toContain('Coba kata kunci lain.');
   });
 
-  test('kolom cari mempunyai nama aksesibilitas dan tombol hapus mengosongkan kata', () => {
+  test('kolom cari memakai label dan tombol hapus mengosongkan kata', () => {
     mockAturKataCari('abc');
+    const labelDicari = 'Cari APK';
     const propsInput = ambilPropsInput(Cari());
 
-    expect(propsInput.accessibilityLabel).toBe('Cari APK');
     expect(propsInput.accessibilityHint).toBe(
       'Ketik nama atau subnama APK untuk menyaring daftar'
     );

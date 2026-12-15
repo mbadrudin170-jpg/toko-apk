@@ -73,8 +73,6 @@ export const BarisApk = memo(function BarisApk({
     <TouchableOpacity
       onPress={tanganiTekan}
       style={styles.tombol}
-      accessibilityRole="button"
-      accessibilityLabel={`Lihat detail ${nama}`}
     >
       <Image source={logo} style={styles.logo} />
       <Column style={{ gap: Spacing.half }}>

@@ -234,7 +234,6 @@ export default function Login() {
         </ThemedText>
         <InputTeks
           label="Email"
-          accessibilityLabel="Email"
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -245,7 +244,6 @@ export default function Login() {
         />
         <InputTeks
           label="Kata sandi"
-          accessibilityLabel="Kata sandi"
           autoCapitalize="none"
           autoCorrect={false}
           secureTextEntry
@@ -255,12 +253,6 @@ export default function Login() {
           editable={!sedangLoginSupabase}
         />
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            modeDaftarSupabase
-              ? 'Daftar dengan Supabase'
-              : 'Masuk dengan Supabase'
-          }
           disabled={sedangLoginSupabase}
           onPress={() => {
             void tanganiMasukSupabase();
@@ -278,12 +270,6 @@ export default function Login() {
           </ThemedText>
         </Pressable>
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            modeDaftarSupabase
-              ? 'Sudah punya akun, beralih ke masuk'
-              : 'Belum punya akun, beralih ke daftar'
-          }
           disabled={sedangLoginSupabase}
           onPress={() => {
             const modeBerikutnya = !modeDaftarSupabase;
@@ -302,8 +288,6 @@ export default function Login() {
           </ThemedText>
         </Pressable>
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={labelMasukGoogle}
           disabled={sedangLoginGoogle}
           onPress={() => {
             void tanganiMasukGoogle();

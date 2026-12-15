@@ -372,9 +372,11 @@ describe('DetailApk', () => {
     const pohon = DetailApk();
     const teks: string[] = [];
     kumpulkanTeks(pohon, teks);
-    const elemenTerluasPoHon = kumpulkanElemenTerluas(pohon);
-    const tombolInstall = elemenTerluasPoHon.find(
-      (elemen) => elemen.props?.accessibilityLabel === `Install ${apkSatu.nama}`
+    const elemenTerluas = kumpulkanElemenTerluas(pohon);
+    const tombolInstall = elemenTerluas.find(
+      (elemen) =>
+        adalahFungsiTekan(elemen.props?.onPress) &&
+        anakMengandungTeks(elemen.props.children, 'Install')
     );
     const padaTekanMentah: unknown = tombolInstall?.props?.onPress;
 

@@ -81,8 +81,6 @@ export default function UbahProfil() {
             keyboardType="url"
           />
           <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={labelSimpan}
             accessibilityState={{ disabled: !bisaSimpan }}
             disabled={!bisaSimpan}
             onPress={() => {

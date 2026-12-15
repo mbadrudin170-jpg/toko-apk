@@ -62,7 +62,6 @@ export default function Cari() {
       <Row style={styles.barCari}>
         <InputTeks
           label="Cari APK"
-          accessibilityLabel="Cari APK"
           accessibilityHint="Ketik nama atau subnama APK untuk menyaring daftar"
           kontainerStyle={styles.kontainerInput}
           placeholder="Cari"
@@ -102,8 +101,6 @@ export default function Cari() {
               ) : null}
               {punyaKataCari ? (
                 <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Hapus kata cari dan tampilkan semua APK"
                   onPress={kosongkanKataCari}
                   style={({ pressed }) => [
                     styles.tombolKosongkan,

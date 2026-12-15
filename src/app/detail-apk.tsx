@@ -80,7 +80,6 @@ const BagianDetailApk = memo(function BagianDetailApk({
     <Column>
       <Row>
         <Image
-          accessibilityLabel={`Logo ${nama}`}
           contentFit="cover"
           source={logo}
           style={styles.logo}
@@ -115,8 +114,6 @@ const BagianDetailApk = memo(function BagianDetailApk({
         </Column>
       </Row>
       <TouchableOpacity
-        accessibilityLabel={`Install ${nama}`}
-        accessibilityRole="button"
         onPress={unduh}
         style={[
           styles.tombolInstall,
@@ -159,8 +156,6 @@ const BagianMengunduh = memo(function BagianMengunduh({
   return (
     <Row style={styles.barMengunduh}>
       <View
-        accessibilityLabel={`Mengunduh ${persenTerjepit}%`}
-        accessibilityRole="progressbar"
         accessibilityValue={{
           max: 100,
           min: 0,
@@ -202,7 +197,6 @@ const BagianMengunduh = memo(function BagianMengunduh({
           />
         </Svg>
         <Image
-          accessibilityLabel={`Logo ${nama}`}
           contentFit="cover"
           source={logo}
           style={styles.logoProgres}
@@ -215,8 +209,6 @@ const BagianMengunduh = memo(function BagianMengunduh({
         </ThemedText>
       </Column>
       <TouchableOpacity
-        accessibilityLabel={`Batalkan unduhan ${nama}`}
-        accessibilityRole="button"
         onPress={batal}
         style={[
           styles.tombolBatal,
@@ -458,8 +450,6 @@ export default function DetailApk() {
         onRequestClose={tutupModal}
       >
         <TouchableOpacity
-          accessibilityLabel="Tutup gambar"
-          accessibilityRole="button"
           onPress={tutupModal}
           style={[
             styles.wadahModal,
@@ -473,7 +463,6 @@ export default function DetailApk() {
         >
           {koleksiDipilih ? (
             <Image
-              accessibilityLabel={`Gambar koleksi nomor ${koleksiDipilih.nomor}`}
               contentFit="contain"
               source={koleksiDipilih.gambar}
               style={styles.gambarModal}
