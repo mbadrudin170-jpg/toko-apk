@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
+  Pressable,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -250,11 +251,7 @@ const BarisKoleksi = memo(function BarisKoleksi({
     rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : rasioGambarAwal;
 
   return (
-    <TouchableOpacity
-      accessibilityLabel={`Lihat gambar koleksi nomor ${nomor}`}
-      accessibilityRole="button"
-      onPress={() => padaPilih(koleksi)}
-    >
+    <Pressable onPress={() => padaPilih(koleksi)}>
       <Image
         source={gambar}
         style={[
@@ -275,7 +272,7 @@ const BarisKoleksi = memo(function BarisKoleksi({
           }
         }}
       />
-    </TouchableOpacity>
+    </Pressable>
   );
 });
 
