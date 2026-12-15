@@ -68,9 +68,6 @@ export default function DetailProfil() {
   const teksIzin = bolehTambahApk
     ? 'Boleh menambah APK'
     : 'Tidak boleh menambah APK';
-  const labelKelolaAplikasi = 'Kelola Aplikasi';
-  const labelFormApk = 'Form APK';
-  const labelBelumAdaApk = 'Belum ada APK yang diunggah';
   const idPenggunaProfil = pengguna?.id;
   const daftarAplikasiPengguna =
     idPenggunaProfil === undefined
@@ -131,7 +128,7 @@ export default function DetailProfil() {
           </ThemedText>
           {bolehTambahApk ? (
             <>
-              <ThemedText type="smallBold">{labelKelolaAplikasi}</ThemedText>
+              <ThemedText type="smallBold">Kelola Aplikasi</ThemedText>
               <Pressable
                 onPress={tanganiFormApk}
                 style={({ pressed }) => [
@@ -141,7 +138,7 @@ export default function DetailProfil() {
                 ]}
               >
                 <Ionicons name="add" size={20} color={tema.text} />
-                <ThemedText type="smallBold">{labelFormApk}</ThemedText>
+                <ThemedText type="smallBold">Form APK</ThemedText>
               </Pressable>
               <LegendList
                 style={styles.daftarAplikasi}
@@ -153,7 +150,7 @@ export default function DetailProfil() {
                 ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
                 ListEmptyComponent={
                   <ThemedText type="small" themeColor="textSecondary">
-                    {labelBelumAdaApk}
+                    Belum ada APK yang diunggah
                   </ThemedText>
                 }
               />
