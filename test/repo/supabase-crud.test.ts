@@ -39,8 +39,12 @@ const nilaiMasuk: unknown[] = [];
 const nilaiUbah: unknown[] = [];
 
 class PembangunUji implements PromiseLike<HasilUji> {
-  select(): PembangunUji {
-    panggilanRantai.push('select');
+  select(kolom?: string): PembangunUji {
+    if (kolom === undefined) {
+      panggilanRantai.push('select');
+    } else {
+      panggilanRantai.push(`select:${kolom}`);
+    }
     return this;
   }
 
@@ -180,6 +184,10 @@ describe('ambil daftar', () => {
     expect(hasil[0]?.tipeUkuran).toBe(TipeUkuran.MB);
     expect(hasil[0]?.idPenambah).toBe('pengguna-1');
     expect(panggilanRantai).toContain('from:apk');
+    expect(panggilanRantai).toContain(
+      'select:id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
+    );
+    expect(panggilanRantai).not.toContain('select:*');
     expect(panggilanRantai).toContain('order:created_at');
   });
 
@@ -195,6 +203,10 @@ describe('ambil daftar', () => {
 
     expect(hasil[0]?.gambar).toBeUndefined();
     expect(hasil[0]?.bolehTambahApk).toBe(false);
+    expect(panggilanRantai).toContain(
+      'select:id, nama, gambar, boleh_tambah_apk'
+    );
+    expect(panggilanRantai).not.toContain('select:*');
   });
 
   test('daftar koleksi terurut nomor lewat rantai eq dan order', async () => {
@@ -203,6 +215,7 @@ describe('ambil daftar', () => {
     const hasil = await ambilKoleksiBerdasarkanIdApk('apk-1');
 
     expect(hasil[0]?.nomor).toBe(1);
+    expect(panggilanRantai).toContain('select:id, id_apk, gambar, nomor');
     expect(panggilanRantai).toContain('eq:id_apk:apk-1');
     expect(panggilanRantai).toContain('order:nomor');
   });
@@ -214,6 +227,9 @@ describe('ambil daftar', () => {
 
     expect(hasil[0]?.bintang).toBe(5);
     expect(hasil[0]?.ulasan).toBe('Bagus sekali.');
+    expect(panggilanRantai).toContain(
+      'select:id, id_pengguna, id_apk, ulasan, bintang'
+    );
   });
 });
 

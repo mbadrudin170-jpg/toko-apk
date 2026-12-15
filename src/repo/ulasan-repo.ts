@@ -1,7 +1,10 @@
 // Repository (lapisan akses data) Supabase untuk entitas ulasan:
 // create, read, update, dan delete tabel ulasan. Skema Zod, tipe baris,
 // dan helper bersama ada di baris-supabase.ts; pemetaan baris ulasan ke
-// model aplikasi tinggal di berkas ini.
+// model aplikasi tinggal di berkas ini. Pembacaan memilih kolom secara
+// eksplisit sesuai skemaBarisUlasan; hasil tulis tetap memakai select()
+// bawaan setelah insert/update agar baris masukan yang dikirim tidak
+// berubah.
 
 import { log } from '../../shared_react_native/src/log/logger';
 import type { UlasanDummy } from '../dummy/ulasan-dummy';
@@ -46,7 +49,7 @@ export async function ambilUlasanBerdasarkanIdApk(
   const klien = ambilKlienDatabase('ambilUlasanBerdasarkanIdApk');
   const hasil = await klien
     .from('ulasan')
-    .select('*')
+    .select('id, id_pengguna, id_apk, ulasan, bintang')
     .eq('id_apk', idApk)
     .order('created_at');
   tanganiGalatSupabase(hasil.error, 'ambilUlasanBerdasarkanIdApk', 'ulasan');

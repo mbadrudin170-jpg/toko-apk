@@ -1,7 +1,10 @@
 // Repository (lapisan akses data) Supabase untuk entitas pengguna:
 // create, read, update, dan delete tabel pengguna. Skema Zod, tipe baris,
 // dan helper bersama ada di baris-supabase.ts; pemetaan baris pengguna ke
-// model aplikasi tinggal di berkas ini.
+// model aplikasi tinggal di berkas ini. Pembacaan memilih kolom secara
+// eksplisit sesuai skemaBarisPengguna; hasil tulis tetap memakai select()
+// bawaan setelah insert/update agar baris masukan yang dikirim tidak
+// berubah.
 
 import { log } from '../../shared_react_native/src/log/logger';
 import type { PenggunaDummy } from '../dummy/pengguna-dummy';
@@ -29,7 +32,10 @@ export function petakanBarisPengguna(baris: BarisPengguna): PenggunaDummy {
 
 export async function ambilSemuaPengguna(): Promise<PenggunaDummy[]> {
   const klien = ambilKlienDatabase('ambilSemuaPengguna');
-  const hasil = await klien.from('pengguna').select('*').order('created_at');
+  const hasil = await klien
+    .from('pengguna')
+    .select('id, nama, gambar, boleh_tambah_apk')
+    .order('created_at');
   tanganiGalatSupabase(hasil.error, 'ambilSemuaPengguna', 'pengguna');
   const dataMentah: unknown = hasil.data;
   const daftarBaris = saringBarisTervalidasi<BarisPengguna>(
@@ -49,7 +55,7 @@ export async function ambilPenggunaBerdasarkanId(
   const klien = ambilKlienDatabase('ambilPenggunaBerdasarkanId');
   const hasil = await klien
     .from('pengguna')
-    .select('*')
+    .select('id, nama, gambar, boleh_tambah_apk')
     .eq('id', id)
     .maybeSingle();
   tanganiGalatSupabase(hasil.error, 'ambilPenggunaBerdasarkanId', 'pengguna');

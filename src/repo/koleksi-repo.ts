@@ -1,7 +1,10 @@
 // Repository (lapisan akses data) Supabase untuk entitas koleksi:
 // create, read, update, dan delete tabel koleksi. Skema Zod, tipe baris,
 // dan helper bersama ada di baris-supabase.ts; pemetaan baris koleksi ke
-// model aplikasi tinggal di berkas ini.
+// model aplikasi tinggal di berkas ini. Pembacaan memilih kolom secara
+// eksplisit sesuai skemaBarisKoleksi; hasil tulis tetap memakai select()
+// bawaan setelah insert/update agar baris masukan yang dikirim tidak
+// berubah.
 
 import { log } from '../../shared_react_native/src/log/logger';
 import type { KoleksiDummy } from '../dummy/koleksi-dummy';
@@ -46,7 +49,7 @@ export async function ambilKoleksiBerdasarkanIdApk(
   const klien = ambilKlienDatabase('ambilKoleksiBerdasarkanIdApk');
   const hasil = await klien
     .from('koleksi')
-    .select('*')
+    .select('id, id_apk, gambar, nomor')
     .eq('id_apk', idApk)
     .order('nomor');
   tanganiGalatSupabase(hasil.error, 'ambilKoleksiBerdasarkanIdApk', 'koleksi');

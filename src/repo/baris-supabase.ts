@@ -11,38 +11,9 @@ import { log } from '../../shared_react_native/src/log/logger';
 import { TipeUkuran } from '../dummy/apk-dummy';
 import { klienSupabase } from '../lib/supabase';
 
-export type BarisPengguna = {
-  id: string;
-  nama: string;
-  gambar: string | null;
-  boleh_tambah_apk: boolean;
-};
-
-export type BarisApk = {
-  id: string;
-  id_penambah: string | null;
-  application_id: string;
-  nama: string;
-  subnama: string;
-  logo: string;
-  ukuran: number;
-  tipe_ukuran: TipeUkuran;
-};
-
-export type BarisKoleksi = {
-  id: string;
-  id_apk: string;
-  gambar: string;
-  nomor: number;
-};
-
-export type BarisUlasan = {
-  id: string;
-  id_pengguna: string;
-  id_apk: string;
-  ulasan: string;
-  bintang: number;
-};
+// Tipe baris diturunkan dari skema Zod lewat z.infer di bagian skema
+// berkas ini, agar bentuk baris database hanya mempunyai satu sumber
+// kebenaran yaitu skema validasinya.
 
 export type TabelPengguna = {
   Row: BarisPengguna;
@@ -178,6 +149,14 @@ export const skemaBarisUlasan = z.object({
   ulasan: z.string(),
   bintang: z.number(),
 });
+
+export type BarisPengguna = z.infer<typeof skemaBarisPengguna>;
+
+export type BarisApk = z.infer<typeof skemaBarisApk>;
+
+export type BarisKoleksi = z.infer<typeof skemaBarisKoleksi>;
+
+export type BarisUlasan = z.infer<typeof skemaBarisUlasan>;
 
 export function validasiBarisPengguna(
   nilai: unknown

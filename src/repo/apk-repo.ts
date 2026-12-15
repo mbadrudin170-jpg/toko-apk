@@ -1,7 +1,10 @@
 // Repository (lapisan akses data) Supabase untuk entitas APK:
 // create, read, update, dan delete tabel apk. Skema Zod, tipe baris,
 // dan helper bersama ada di baris-supabase.ts; pemetaan baris APK ke
-// model aplikasi tinggal di berkas ini.
+// model aplikasi tinggal di berkas ini. Pembacaan memilih kolom secara
+// eksplisit sesuai skemaBarisApk; hasil tulis tetap memakai select()
+// bawaan setelah insert/update agar baris masukan yang dikirim tidak
+// berubah.
 
 import { log } from '../../shared_react_native/src/log/logger';
 import type { ApkDummy } from '../dummy/apk-dummy';
@@ -42,7 +45,12 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
 
 export async function ambilSemuaApk(): Promise<ApkDummy[]> {
   const klien = ambilKlienDatabase('ambilSemuaApk');
-  const hasil = await klien.from('apk').select('*').order('created_at');
+  const hasil = await klien
+    .from('apk')
+    .select(
+      'id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
+    )
+    .order('created_at');
   tanganiGalatSupabase(hasil.error, 'ambilSemuaApk', 'apk');
   const dataMentah: unknown = hasil.data;
   const daftarBaris = saringBarisTervalidasi<BarisApk>(
@@ -58,7 +66,13 @@ export async function ambilSemuaApk(): Promise<ApkDummy[]> {
 
 export async function ambilApkBerdasarkanId(id: string): Promise<ApkDummy> {
   const klien = ambilKlienDatabase('ambilApkBerdasarkanId');
-  const hasil = await klien.from('apk').select('*').eq('id', id).maybeSingle();
+  const hasil = await klien
+    .from('apk')
+    .select(
+      'id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
+    )
+    .eq('id', id)
+    .maybeSingle();
   tanganiGalatSupabase(hasil.error, 'ambilApkBerdasarkanId', 'apk');
   const dataMentah: unknown = hasil.data;
   const baris = ambilBarisTunggal<BarisApk>(
