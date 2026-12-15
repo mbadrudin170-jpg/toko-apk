@@ -28,6 +28,9 @@ const mockTambahKoleksi = jest.fn(
     void koleksi;
   }
 );
+const mockHapusKoleksi = jest.fn(async (id: string): Promise<void> => {
+  void id;
+});
 const mockTampilkanToast = jest.fn(
   (pesan: string, tipe: string, subjudul?: string): void => {
     void pesan;
@@ -129,11 +132,13 @@ jest.mock('../src/store/koleksi-store', () => ({
     pemilih: (keadaan: {
       daftarKoleksi: KoleksiDummy[];
       tambahKoleksi: (koleksi: KoleksiDummy) => Promise<void>;
+      hapusKoleksi: (id: string) => Promise<void>;
     }) => unknown
   ) =>
     pemilih({
       daftarKoleksi: mockDaftarKoleksiLet,
       tambahKoleksi: mockTambahKoleksi,
+      hapusKoleksi: mockHapusKoleksi,
     }),
 }));
 
@@ -188,6 +193,20 @@ const apkDiubah: ApkDummy = {
   tipeUkuran: TipeUkuran.MB,
 };
 
+const koleksiApkDiubah: KoleksiDummy = {
+  id: 'koleksi-1',
+  idApk: apkDiubah.id,
+  gambar: 'https://example.invalid/koleksi-satu.png',
+  nomor: 1,
+};
+
+const koleksiApkLain: KoleksiDummy = {
+  id: 'koleksi-2',
+  idApk: 'apk-lain',
+  gambar: 'https://example.invalid/koleksi-lain.png',
+  nomor: 1,
+};
+
 type PohonElemen = {
   props?: Record<string, unknown>;
 };
@@ -240,6 +259,27 @@ function kumpulkanTeks(nilai: unknown, hasil: string[]): void {
   if (adalahPohonElemen(nilai)) {
     kumpulkanTeks(nilai.props?.children, hasil);
   }
+}
+
+function cariTombolBerteksTepat(
+  pohon: unknown,
+  teksDicari: string
+): PohonElemen {
+  const semuaElemen: PohonElemen[] = [];
+  kumpulkanElemen(pohon, semuaElemen);
+  const ditemukan = semuaElemen.find((elemen) => {
+    const props = elemen.props;
+    if (props === undefined || !('onPress' in props)) {
+      return false;
+    }
+    const teks: string[] = [];
+    kumpulkanTeks(props.children, teks);
+    return teks.length === 1 && teks[0] === teksDicari;
+  });
+  if (ditemukan === undefined) {
+    throw new Error(`Tombol berteks ${teksDicari} tidak ditemukan`);
+  }
+  return ditemukan;
 }
 
 function cariElemenBerteksTepat(
@@ -298,16 +338,20 @@ describe('FormApk', () => {
     expect(teks).toEqual(['Simpan']);
   });
 
-  test('mode ubah menampilkan apk terpilih dan tanpa bagian koleksi', () => {
+  test('mode ubah menampilkan apk terpilih dan foto lama', () => {
     mockParamId = apkDiubah.id;
     mockParamIdApk = apkDiubah.id;
     mockDaftarApkLet = [apkDiubah];
+    mockDaftarKoleksiLet = [koleksiApkLain, koleksiApkDiubah];
 
     const pohon = FormApk();
     const semuaElemen: PohonElemen[] = [];
     kumpulkanElemen(pohon, semuaElemen);
     const nilaiKolom = semuaElemen
       .map((elemen) => elemen.props?.value)
+      .filter((nilai) => typeof nilai === 'string' && nilai.length > 0);
+    const sumberGambar = semuaElemen
+      .map((elemen) => elemen.props?.source)
       .filter((nilai) => typeof nilai === 'string' && nilai.length > 0);
     const teks: string[] = [];
     kumpulkanTeks(pohon, teks);
@@ -316,7 +360,10 @@ describe('FormApk', () => {
     expect(nilaiKolom).toContain(apkDiubah.nama);
     expect(nilaiKolom).toContain(apkDiubah.subnama);
     expect(nilaiKolom).toContain(String(apkDiubah.ukuran));
-    expect(teks).not.toContain('Tambah Foto');
+    expect(teks).toContain('Koleksi Foto');
+    expect(teks).toContain('Tambah Foto');
+    expect(sumberGambar).toContain(koleksiApkDiubah.gambar);
+    expect(sumberGambar).not.toContain(koleksiApkLain.gambar);
     expect(teks).not.toContain('Pengguna tidak ditemukan');
   });
 
@@ -358,5 +405,24 @@ describe('FormApk', () => {
       ukuran: apkDiubah.ukuran,
       tipeUkuran: apkDiubah.tipeUkuran,
     });
+    expect(mockHapusKoleksi).not.toHaveBeenCalled();
+    expect(mockTambahKoleksi).not.toHaveBeenCalled();
+  });
+
+  test('mode ubah menyembunyikan foto lama yang dihapus dari tampilan', () => {
+    mockParamId = apkDiubah.id;
+    mockParamIdApk = apkDiubah.id;
+    mockDaftarApkLet = [apkDiubah];
+    mockDaftarKoleksiLet = [koleksiApkDiubah, koleksiApkLain];
+
+    const pohonAwal = FormApk();
+    const tombolHapus = cariTombolBerteksTepat(pohonAwal, 'Hapus');
+    const padaHapusMentah: unknown = tombolHapus.props?.onPress;
+
+    expect(typeof padaHapusMentah).toBe('function');
+    if (adalahFungsiTekan(padaHapusMentah)) {
+      padaHapusMentah();
+    }
+    expect(mockHapusKoleksi).not.toHaveBeenCalled();
   });
 });

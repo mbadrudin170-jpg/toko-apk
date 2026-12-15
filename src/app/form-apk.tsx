@@ -22,6 +22,7 @@ import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import { TipeUkuran } from '@/dummy/apk-dummy';
+import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { usePenggunaStore } from '@/store/pengguna-store';
@@ -40,7 +41,9 @@ export default function FormApk() {
   const daftarApk = useApkStore((state) => state.daftarApk);
   const tambahApk = useApkStore((state) => state.tambahApk);
   const ubahApk = useApkStore((state) => state.ubahApk);
+  const daftarKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
   const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
+  const hapusKoleksi = useKoleksiStore((state) => state.hapusKoleksi);
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
@@ -54,6 +57,18 @@ export default function FormApk() {
       ? undefined
       : daftarApk.find((item) => item.id === idApk);
   const punyaApkDiubah = apkDiubah !== undefined;
+  const koleksiAsliApk =
+    idApk === undefined
+      ? []
+      : [...daftarKoleksi.filter((item) => item.idApk === idApk)].sort(
+          (pertama, kedua) => pertama.nomor - kedua.nomor
+        );
+  const jumlahKoleksiAsli = koleksiAsliApk.length;
+  const nomorKoleksiTerakhir = koleksiAsliApk.reduce(
+    (terbesar, item) => Math.max(terbesar, item.nomor),
+    0
+  );
+  log.info({ idApk, jumlahKoleksiAsli, nomorKoleksiTerakhir });
   const idPenggunaAcuan = modeUbahApk ? idPenggunaMasuk : id;
   const pengguna =
     idPenggunaAcuan === undefined
@@ -84,6 +99,9 @@ export default function FormApk() {
     () => apkDiubah?.tipeUkuran ?? TipeUkuran.MB
   );
   const [daftarFoto, setDaftarFoto] = useState<string[]>([]);
+  const [daftarFotoLama, setDaftarFotoLama] = useState<KoleksiDummy[]>(
+    () => koleksiAsliApk
+  );
 
   const applicationIdBaru = applicationId.trim();
   const namaBaru = nama.trim();
@@ -98,7 +116,8 @@ export default function FormApk() {
     subnamaBaru.length > 0 &&
     logoDipilih &&
     ukuranValid;
-  const kuotaFotoPenuh = daftarFoto.length >= MAKS_FOTO_KOLEKSI;
+  const jumlahFotoTampil = daftarFotoLama.length + daftarFoto.length;
+  const kuotaFotoPenuh = jumlahFotoTampil >= MAKS_FOTO_KOLEKSI;
   const teksIzinDitolak = modeUbahApk
     ? 'Tidak memiliki izin mengubah APK'
     : 'Tidak memiliki izin menambah APK';
@@ -155,7 +174,7 @@ export default function FormApk() {
   };
 
   const tanganiTambahFoto = async () => {
-    const sisaKuota = MAKS_FOTO_KOLEKSI - daftarFoto.length;
+    const sisaKuota = MAKS_FOTO_KOLEKSI - jumlahFotoTampil;
     const daftarUriBaru = await pilihUriGambar(sisaKuota);
     if (daftarUriBaru.length === 0) {
       return;
@@ -165,7 +184,7 @@ export default function FormApk() {
       MAKS_FOTO_KOLEKSI
     );
     const jumlahFoto = daftarFotoBaru.length;
-    log.info({ jumlahFoto });
+    log.info({ jumlahFoto, jumlahFotoTampil });
     setDaftarFoto(daftarFotoBaru);
   };
 
@@ -175,6 +194,24 @@ export default function FormApk() {
     const jumlahFotoSesudahHapus = daftarFotoBaru.length;
     log.info({ indeksFoto, jumlahFotoSesudahHapus });
     setDaftarFoto(daftarFotoBaru);
+  };
+
+  const [idKoleksiYangDihapus, setIdKoleksiYangDihapus] = useState<string[]>(
+    []
+  );
+
+  const tanganiHapusFotoLama = (idKoleksi: string) => {
+    const daftarFotoLamaBaru = daftarFotoLama.filter(
+      (item) => item.id !== idKoleksi
+    );
+    const daftarIdDihapusBaru = idKoleksiYangDihapus.includes(idKoleksi)
+      ? idKoleksiYangDihapus
+      : [...idKoleksiYangDihapus, idKoleksi];
+    const jumlahFotoLamaSesudahHapus = daftarFotoLamaBaru.length;
+    const jumlahIdDihapus = daftarIdDihapusBaru.length;
+    log.info({ idKoleksi, jumlahFotoLamaSesudahHapus, jumlahIdDihapus });
+    setDaftarFotoLama(daftarFotoLamaBaru);
+    setIdKoleksiYangDihapus(daftarIdDihapusBaru);
   };
 
   const tanganiSimpan = async () => {
@@ -223,6 +260,41 @@ export default function FormApk() {
         return;
       }
       log.info({ idApk, applicationIdBaru });
+      const idKoleksiTetap = new Set(daftarFotoLama.map((item) => item.id));
+      const idKoleksiDihapusDariTampil = koleksiAsliApk
+        .filter((item) => !idKoleksiTetap.has(item.id))
+        .map((item) => item.id);
+      const idKoleksiDihapus = [
+        ...new Set([...idKoleksiDihapusDariTampil, ...idKoleksiYangDihapus]),
+      ];
+      const jumlahKoleksiDihapus = idKoleksiDihapus.length;
+      const jumlahFotoBaru = daftarFoto.length;
+      log.info({ idKoleksiDihapus, jumlahKoleksiDihapus, jumlahFotoBaru });
+      try {
+        for (const idKoleksi of idKoleksiDihapus) {
+          await hapusKoleksi(idKoleksi);
+        }
+        for (const [indeks, gambar] of daftarFoto.entries()) {
+          const idKoleksiBaru = Crypto.randomUUID();
+          const nomor = nomorKoleksiTerakhir + indeks + 1;
+          await tambahKoleksi({
+            gambar,
+            id: idKoleksiBaru,
+            idApk,
+            nomor,
+          });
+        }
+      } catch (e) {
+        const pesanKesalahan = ambilPesanKesalahan(e);
+        log.error({
+          idApk,
+          jumlahKoleksiDihapus,
+          jumlahFotoBaru,
+          pesanKesalahan,
+        });
+        tampilkanGagal('Gagal menyimpan koleksi foto. Silakan coba lagi.');
+        return;
+      }
       tampilkanSukses('APK berhasil diubah');
       router.back();
       return;
@@ -354,52 +426,65 @@ export default function FormApk() {
               );
             })}
           </View>
-          {modeUbahApk ? null : (
-            <>
-              <ThemedText type="smallBold">Koleksi Foto</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {daftarFoto.length} dari {MAKS_FOTO_KOLEKSI}
-              </ThemedText>
-              <Pressable
-                disabled={kuotaFotoPenuh}
-                onPress={() => {
-                  void tanganiTambahFoto();
-                }}
-                style={({ pressed }) => [
-                  styles.tombolPemilih,
-                  { backgroundColor: tema.backgroundElement },
-                  pressed ? styles.tombolPemilihDitekan : undefined,
-                  kuotaFotoPenuh ? styles.tombolPemilihNonaktif : undefined,
-                ]}
-              >
-                <ThemedText type="smallBold">Tambah Foto</ThemedText>
-              </Pressable>
-              <View style={styles.wadahThumbnail}>
-                {daftarFoto.map((gambar, indeks) => {
-                  const nomorFoto = indeks + 1;
-                  return (
-                    <View
-                      key={`${gambar}-${nomorFoto}`}
-                      style={styles.itemFoto}
-                    >
-                      <Image
-                        source={gambar}
-                        style={styles.thumbnail}
-                        contentFit="cover"
-                      />
-                      <Pressable
-                        onPress={() => tanganiHapusFoto(indeks)}
-                        style={styles.tombolHapusFoto}
-                      >
-                        <Ionicons name="close" size={20} color={tema.text} />
-                        <ThemedText type="smallBold">Hapus</ThemedText>
-                      </Pressable>
-                    </View>
-                  );
-                })}
-              </View>
-            </>
-          )}
+          <ThemedText type="smallBold">Koleksi Foto</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {jumlahFotoTampil} dari {MAKS_FOTO_KOLEKSI}
+          </ThemedText>
+          <Pressable
+            disabled={kuotaFotoPenuh}
+            onPress={() => {
+              void tanganiTambahFoto();
+            }}
+            style={({ pressed }) => [
+              styles.tombolPemilih,
+              { backgroundColor: tema.backgroundElement },
+              pressed ? styles.tombolPemilihDitekan : undefined,
+              kuotaFotoPenuh ? styles.tombolPemilihNonaktif : undefined,
+            ]}
+          >
+            <ThemedText type="smallBold">Tambah Foto</ThemedText>
+          </Pressable>
+          <View style={styles.wadahThumbnail}>
+            {daftarFotoLama.map((koleksi) => {
+              const idKoleksi = koleksi.id;
+              log.info({ idKoleksi });
+              return (
+                <View key={idKoleksi} style={styles.itemFoto}>
+                  <Image
+                    source={koleksi.gambar}
+                    style={styles.thumbnail}
+                    contentFit="cover"
+                  />
+                  <Pressable
+                    onPress={() => tanganiHapusFotoLama(idKoleksi)}
+                    style={styles.tombolHapusFoto}
+                  >
+                    <Ionicons name="close" size={20} color={tema.text} />
+                    <ThemedText type="smallBold">Hapus</ThemedText>
+                  </Pressable>
+                </View>
+              );
+            })}
+            {daftarFoto.map((gambar, indeks) => {
+              const nomorFoto = indeks + 1;
+              return (
+                <View key={`${gambar}-${nomorFoto}`} style={styles.itemFoto}>
+                  <Image
+                    source={gambar}
+                    style={styles.thumbnail}
+                    contentFit="cover"
+                  />
+                  <Pressable
+                    onPress={() => tanganiHapusFoto(indeks)}
+                    style={styles.tombolHapusFoto}
+                  >
+                    <Ionicons name="close" size={20} color={tema.text} />
+                    <ThemedText type="smallBold">Hapus</ThemedText>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
           <Pressable
             disabled={!bisaSimpan}
             onPress={() => {

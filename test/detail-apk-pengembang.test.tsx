@@ -23,6 +23,10 @@ const mockPush = jest.fn(
 );
 
 jest.mock('react-native', () => ({
+  Platform: {
+    select: (pilihan: Record<string, unknown>) =>
+      pilihan.default ?? Object.values(pilihan)[0],
+  },
   Pressable: () => null,
   ScrollView: () => null,
   StyleSheet: {
@@ -191,10 +195,23 @@ function kumpulkanElemen(nilai: unknown, hasil: PohonElemen[]): void {
 function cariTombolUbah(pohon: unknown): PohonElemen | undefined {
   const semuaElemen: PohonElemen[] = [];
   kumpulkanElemen(pohon, semuaElemen);
-  return semuaElemen.find((elemen) => {
+  for (const elemen of semuaElemen) {
     const props = elemen.props;
-    return props !== undefined && 'onPress' in props;
-  });
+    if (props === undefined || !('aksiKanan' in props)) {
+      continue;
+    }
+    const aksiKanan: unknown = props.aksiKanan;
+    const elemenAksi: PohonElemen[] = [];
+    kumpulkanElemen(aksiKanan, elemenAksi);
+    const tombol = elemenAksi.find((elemenDalam) => {
+      const propsDalam = elemenDalam.props;
+      return propsDalam !== undefined && 'onPress' in propsDalam;
+    });
+    if (tombol !== undefined) {
+      return tombol;
+    }
+  }
+  return undefined;
 }
 
 function kumpulkanSumberGambar(pohon: unknown): unknown[] {
