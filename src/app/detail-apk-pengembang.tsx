@@ -35,12 +35,11 @@ export default function DetailApkPengembang() {
   const ukuranApkTeks =
     apk === undefined ? undefined : `${apk.ukuran} ${apk.tipeUkuran}`;
   log.info({ namaApk, punyaSubnama, applicationIdApk, ukuranApkTeks });
-  const daftarKoleksiApk =
-    apk === undefined
-      ? []
-      : ambilDaftarKoleksiBerdasarkanIdApk(apk.id).toSorted(
-          (pertama, kedua) => pertama.nomor - kedua.nomor
-        );
+  const daftarKoleksiMentah =
+    apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
+  const daftarKoleksiApk = [...daftarKoleksiMentah].sort(
+    (pertama, kedua) => pertama.nomor - kedua.nomor
+  );
   const jumlahKoleksiApk = daftarKoleksiApk.length;
   const punyaKoleksi = jumlahKoleksiApk > 0;
   log.info({ id, jumlahKoleksiApk, punyaKoleksi });
@@ -51,7 +50,7 @@ export default function DetailApkPengembang() {
     if (idApk === undefined) {
       return;
     }
-    router.push({ pathname: '/form-apk', params: { id: idApk } });
+    router.push({ pathname: '/form-apk', params: { idApk } });
   };
 
   return (

@@ -32,10 +32,14 @@ const MAKS_FOTO_KOLEKSI = 10;
 
 export default function FormApk() {
   const tema = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, idApk: idApkDariParam } = useLocalSearchParams<{
+    id?: string;
+    idApk?: string;
+  }>();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const daftarApk = useApkStore((state) => state.daftarApk);
   const tambahApk = useApkStore((state) => state.tambahApk);
+  const ubahApk = useApkStore((state) => state.ubahApk);
   const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
@@ -43,20 +47,42 @@ export default function FormApk() {
   const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
   const sudahMasuk = idPenggunaMasuk !== undefined;
 
-  const pengguna =
-    id === undefined
+  const modeUbahApk = idApkDariParam !== undefined;
+  const idApk = idApkDariParam;
+  const apkDiubah =
+    idApk === undefined
       ? undefined
-      : daftarPengguna.find((item) => item.id === id);
+      : daftarApk.find((item) => item.id === idApk);
+  const punyaApkDiubah = apkDiubah !== undefined;
+  const idPenggunaAcuan = modeUbahApk ? idPenggunaMasuk : id;
+  const pengguna =
+    idPenggunaAcuan === undefined
+      ? undefined
+      : daftarPengguna.find((item) => item.id === idPenggunaAcuan);
   const punyaPengguna = pengguna !== undefined;
   const bolehTambahApk = pengguna?.bolehTambahApk === true;
-  log.info({ id, punyaPengguna, bolehTambahApk });
+  log.info({
+    id,
+    idApk,
+    modeUbahApk,
+    punyaApkDiubah,
+    idPenggunaAcuan,
+    punyaPengguna,
+    bolehTambahApk,
+  });
 
-  const [applicationId, setApplicationId] = useState('');
-  const [nama, setNama] = useState('');
-  const [subnama, setSubnama] = useState('');
-  const [logoTerpilih, setLogoTerpilih] = useState('');
-  const [ukuranTeks, setUkuranTeks] = useState('');
-  const [tipeUkuran, setTipeUkuran] = useState<TipeUkuran>(TipeUkuran.MB);
+  const [applicationId, setApplicationId] = useState(
+    () => apkDiubah?.applicationId ?? ''
+  );
+  const [nama, setNama] = useState(() => apkDiubah?.nama ?? '');
+  const [subnama, setSubnama] = useState(() => apkDiubah?.subnama ?? '');
+  const [logoTerpilih, setLogoTerpilih] = useState(() => apkDiubah?.logo ?? '');
+  const [ukuranTeks, setUkuranTeks] = useState(() =>
+    apkDiubah === undefined ? '' : String(apkDiubah.ukuran)
+  );
+  const [tipeUkuran, setTipeUkuran] = useState<TipeUkuran>(
+    () => apkDiubah?.tipeUkuran ?? TipeUkuran.MB
+  );
   const [daftarFoto, setDaftarFoto] = useState<string[]>([]);
 
   const applicationIdBaru = applicationId.trim();
@@ -73,6 +99,15 @@ export default function FormApk() {
     logoDipilih &&
     ukuranValid;
   const kuotaFotoPenuh = daftarFoto.length >= MAKS_FOTO_KOLEKSI;
+  const teksIzinDitolak = modeUbahApk
+    ? 'Tidak memiliki izin mengubah APK'
+    : 'Tidak memiliki izin menambah APK';
+  const teksKeadaanTidakTersedia =
+    modeUbahApk && apkDiubah === undefined
+      ? 'APK tidak ditemukan'
+      : !modeUbahApk && pengguna === undefined
+        ? 'Pengguna tidak ditemukan'
+        : undefined;
 
   const pilihUriGambar = async (kuotaPilih: number): Promise<string[]> => {
     try {
@@ -150,14 +185,49 @@ export default function FormApk() {
       return;
     }
     const idSudahDipakai = daftarApk.some(
-      (item) => item.applicationId === applicationIdBaru
+      (item) => item.applicationId === applicationIdBaru && item.id !== idApk
     );
-    log.info({ id, applicationIdBaru, idSudahDipakai });
-    if (id === undefined || !bolehTambahApk || !bisaSimpan) {
+    log.info({ id, idApk, applicationIdBaru, idSudahDipakai });
+    const tanpaIdPenggunaTambah = !modeUbahApk && id === undefined;
+    const tanpaIdApkUbah = modeUbahApk && idApk === undefined;
+    if (
+      tanpaIdPenggunaTambah ||
+      tanpaIdApkUbah ||
+      !bolehTambahApk ||
+      !bisaSimpan
+    ) {
       return;
     }
     if (idSudahDipakai) {
       tampilkanGagal('Application ID sudah dipakai.');
+      return;
+    }
+    if (modeUbahApk) {
+      if (idApk === undefined) {
+        return;
+      }
+      log.info({ idApk, applicationIdBaru });
+      try {
+        await ubahApk(idApk, {
+          applicationId: applicationIdBaru,
+          nama: namaBaru,
+          subnama: subnamaBaru,
+          logo: logoTerpilih,
+          ukuran: ukuranAngka,
+          tipeUkuran,
+        });
+      } catch (e) {
+        const pesanKesalahan = ambilPesanKesalahan(e);
+        log.error({ idApk, pesanKesalahan });
+        tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
+        return;
+      }
+      log.info({ idApk, applicationIdBaru });
+      tampilkanSukses('APK berhasil diubah');
+      router.back();
+      return;
+    }
+    if (id === undefined) {
       return;
     }
     const idApkBaru = Crypto.randomUUID();
@@ -205,10 +275,13 @@ export default function FormApk() {
 
   return (
     <SafeArea edgesTop={false}>
-      <AppBar onKembali={() => router.back()} judul="Form APK" />
-      {pengguna === undefined ? (
+      <AppBar
+        onKembali={() => router.back()}
+        judul={modeUbahApk ? 'Ubah APK' : 'Form APK'}
+      />
+      {teksKeadaanTidakTersedia !== undefined ? (
         <Column style={styles.wadah}>
-          <ThemedText>Pengguna tidak ditemukan</ThemedText>
+          <ThemedText>{teksKeadaanTidakTersedia}</ThemedText>
         </Column>
       ) : bolehTambahApk ? (
         <ScrollView contentContainerStyle={styles.wadah} style={styles.guliran}>
@@ -281,45 +354,52 @@ export default function FormApk() {
               );
             })}
           </View>
-          <ThemedText type="smallBold">Koleksi Foto</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {daftarFoto.length} dari {MAKS_FOTO_KOLEKSI}
-          </ThemedText>
-          <Pressable
-            disabled={kuotaFotoPenuh}
-            onPress={() => {
-              void tanganiTambahFoto();
-            }}
-            style={({ pressed }) => [
-              styles.tombolPemilih,
-              { backgroundColor: tema.backgroundElement },
-              pressed ? styles.tombolPemilihDitekan : undefined,
-              kuotaFotoPenuh ? styles.tombolPemilihNonaktif : undefined,
-            ]}
-          >
-            <ThemedText type="smallBold">Tambah Foto</ThemedText>
-          </Pressable>
-          <View style={styles.wadahThumbnail}>
-            {daftarFoto.map((gambar, indeks) => {
-              const nomorFoto = indeks + 1;
-              return (
-                <View key={`${gambar}-${nomorFoto}`} style={styles.itemFoto}>
-                  <Image
-                    source={gambar}
-                    style={styles.thumbnail}
-                    contentFit="cover"
-                  />
-                  <Pressable
-                    onPress={() => tanganiHapusFoto(indeks)}
-                    style={styles.tombolHapusFoto}
-                  >
-                    <Ionicons name="close" size={20} color={tema.text} />
-                    <ThemedText type="smallBold">Hapus</ThemedText>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
+          {modeUbahApk ? null : (
+            <>
+              <ThemedText type="smallBold">Koleksi Foto</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {daftarFoto.length} dari {MAKS_FOTO_KOLEKSI}
+              </ThemedText>
+              <Pressable
+                disabled={kuotaFotoPenuh}
+                onPress={() => {
+                  void tanganiTambahFoto();
+                }}
+                style={({ pressed }) => [
+                  styles.tombolPemilih,
+                  { backgroundColor: tema.backgroundElement },
+                  pressed ? styles.tombolPemilihDitekan : undefined,
+                  kuotaFotoPenuh ? styles.tombolPemilihNonaktif : undefined,
+                ]}
+              >
+                <ThemedText type="smallBold">Tambah Foto</ThemedText>
+              </Pressable>
+              <View style={styles.wadahThumbnail}>
+                {daftarFoto.map((gambar, indeks) => {
+                  const nomorFoto = indeks + 1;
+                  return (
+                    <View
+                      key={`${gambar}-${nomorFoto}`}
+                      style={styles.itemFoto}
+                    >
+                      <Image
+                        source={gambar}
+                        style={styles.thumbnail}
+                        contentFit="cover"
+                      />
+                      <Pressable
+                        onPress={() => tanganiHapusFoto(indeks)}
+                        style={styles.tombolHapusFoto}
+                      >
+                        <Ionicons name="close" size={20} color={tema.text} />
+                        <ThemedText type="smallBold">Hapus</ThemedText>
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          )}
           <Pressable
             disabled={!bisaSimpan}
             onPress={() => {
@@ -337,7 +417,7 @@ export default function FormApk() {
         </ScrollView>
       ) : (
         <Column style={styles.wadah}>
-          <ThemedText>Tidak memiliki izin menambah APK</ThemedText>
+          <ThemedText>{teksIzinDitolak}</ThemedText>
         </Column>
       )}
     </SafeArea>

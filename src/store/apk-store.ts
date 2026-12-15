@@ -8,6 +8,7 @@ import {
   ambilSemuaApk as ambilSemuaApkDiRepo,
   hapusApk as hapusApkDiRepo,
   tambahApk as tambahApkDiRepo,
+  ubahApk as ubahApkDiRepo,
 } from '../repo/apk-repo';
 
 import type { ApkDummy } from '@/dummy/apk-dummy';
@@ -18,6 +19,7 @@ interface ApkState {
   ambilSemuaApk: () => Promise<void>;
   muatApk: () => Promise<void>;
   tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
+  ubahApk: (id: string, perubahan: Partial<ApkDummy>) => Promise<void>;
   hapusApk: (id: string) => Promise<void>;
   ambilApkBerdasarkanId: (id: string) => ApkDummy | undefined;
 }
@@ -57,6 +59,15 @@ export const useApkStore = create<ApkState>()((set, get) => ({
     const daftarBaru = [...get().daftarApk, apkTersimpan];
     const jumlahDaftarApk = daftarBaru.length;
     log.info({ idApk, idPenambah, jumlahDaftarApk });
+    set({ daftarApk: daftarBaru });
+  },
+  ubahApk: async (id, perubahan) => {
+    const apkTersimpan = await ubahApkDiRepo(id, perubahan);
+    const daftarBaru = get().daftarApk.map((item) =>
+      item.id === id ? apkTersimpan : item
+    );
+    const jumlahDaftarApk = daftarBaru.length;
+    log.info({ id, jumlahDaftarApk });
     set({ daftarApk: daftarBaru });
   },
   hapusApk: async (id) => {

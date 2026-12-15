@@ -6,6 +6,7 @@ import type { KoleksiDummy } from '../src/dummy/koleksi-dummy';
 import type { PenggunaDummy } from '../src/dummy/pengguna-dummy';
 
 let mockParamId: string | string[] | undefined;
+let mockParamIdApk: string | string[] | undefined;
 const mockPush = jest.fn((rute: string): void => {
   void rute;
 });
@@ -14,6 +15,12 @@ const mockTambahApk = jest.fn(
   async (apk: ApkDummy, idPenambah: string): Promise<void> => {
     void apk;
     void idPenambah;
+  }
+);
+const mockUbahApk = jest.fn(
+  async (id: string, perubahan: Partial<ApkDummy>): Promise<void> => {
+    void id;
+    void perubahan;
   }
 );
 const mockTambahKoleksi = jest.fn(
@@ -57,7 +64,7 @@ jest.mock('expo-router', () => ({
     },
     back: () => mockBack(),
   },
-  useLocalSearchParams: () => ({ id: mockParamId }),
+  useLocalSearchParams: () => ({ id: mockParamId, idApk: mockParamIdApk }),
 }));
 
 jest.mock('../shared_react_native/src/componen', () => ({
@@ -70,11 +77,15 @@ jest.mock('../shared_react_native/src/componen', () => ({
     pemilih: (keadaan: {
       tampilkanToast: (pesan: string, tipe: string, subjudul?: string) => void;
       tampilkanSukses: (pesan: string) => void;
+      tampilkanGagal: (pesan: string) => void;
     }) => unknown
   ) =>
     pemilih({
       tampilkanToast: mockTampilkanToast,
       tampilkanSukses: mockTampilkanSukses,
+      tampilkanGagal: jest.fn((pesan: string): void => {
+        void pesan;
+      }),
     }),
 }));
 
@@ -103,11 +114,13 @@ jest.mock('../src/store/apk-store', () => ({
     pemilih: (keadaan: {
       daftarApk: ApkDummy[];
       tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
+      ubahApk: (id: string, perubahan: Partial<ApkDummy>) => Promise<void>;
     }) => unknown
   ) =>
     pemilih({
       daftarApk: mockDaftarApkLet,
       tambahApk: mockTambahApk,
+      ubahApk: mockUbahApk,
     }),
 }));
 
@@ -141,10 +154,15 @@ jest.mock('../src/store/sesi-store', () => ({
 jest.mock('react', () => {
   const aktual: Record<string, unknown> = jest.requireActual('react');
   const hasilMock: Record<string, unknown> = { ...aktual };
-  hasilMock.useState = <T,>(nilaiAwal: T): [T, (nilai: T) => void] => [
-    nilaiAwal,
-    () => undefined,
-  ];
+  hasilMock.useState = <T,>(
+    nilaiAwal: T | (() => T)
+  ): [T, (nilai: T) => void] => {
+    const adalahPengisi = (
+      kandidatNilai: T | (() => T)
+    ): kandidatNilai is () => T => typeof kandidatNilai === 'function';
+    const nilaiSaatIni = adalahPengisi(nilaiAwal) ? nilaiAwal() : nilaiAwal;
+    return [nilaiSaatIni, () => undefined];
+  };
   return hasilMock;
 });
 const penggunaBolehTambah: PenggunaDummy = {
@@ -159,9 +177,31 @@ const penggunaTidakBoleh: PenggunaDummy = {
   bolehTambahApk: false,
 };
 
+const apkDiubah: ApkDummy = {
+  id: 'apk-1',
+  idPenambah: penggunaBolehTambah.id,
+  applicationId: 'com.uji.aplikasi-satu',
+  nama: 'Aplikasi Satu',
+  subnama: 'Sosial',
+  logo: 'https://example.invalid/logo-satu.png',
+  ukuran: 12,
+  tipeUkuran: TipeUkuran.MB,
+};
+
 type PohonElemen = {
   props?: Record<string, unknown>;
 };
+
+type FungsiTekan = () => void;
+type FungsiTekanAsync = () => Promise<void>;
+
+function adalahFungsiTekan(nilai: unknown): nilai is FungsiTekan {
+  return typeof nilai === 'function';
+}
+
+function adalahFungsiTekanAsync(nilai: unknown): nilai is FungsiTekanAsync {
+  return typeof nilai === 'function';
+}
 
 function adalahPohonElemen(nilai: unknown): nilai is PohonElemen {
   return (
@@ -223,6 +263,7 @@ describe('FormApk', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParamId = penggunaBolehTambah.id;
+    mockParamIdApk = undefined;
     mockDaftarPenggunaLet = [penggunaBolehTambah, penggunaTidakBoleh];
     mockDaftarApkLet = [];
     mockDaftarKoleksiLet = [];
@@ -255,5 +296,67 @@ describe('FormApk', () => {
 
     expect(tombolSimpan.props?.disabled).toBe(true);
     expect(teks).toEqual(['Simpan']);
+  });
+
+  test('mode ubah menampilkan apk terpilih dan tanpa bagian koleksi', () => {
+    mockParamId = apkDiubah.id;
+    mockParamIdApk = apkDiubah.id;
+    mockDaftarApkLet = [apkDiubah];
+
+    const pohon = FormApk();
+    const semuaElemen: PohonElemen[] = [];
+    kumpulkanElemen(pohon, semuaElemen);
+    const nilaiKolom = semuaElemen
+      .map((elemen) => elemen.props?.value)
+      .filter((nilai) => typeof nilai === 'string' && nilai.length > 0);
+    const teks: string[] = [];
+    kumpulkanTeks(pohon, teks);
+
+    expect(nilaiKolom).toContain(apkDiubah.applicationId);
+    expect(nilaiKolom).toContain(apkDiubah.nama);
+    expect(nilaiKolom).toContain(apkDiubah.subnama);
+    expect(nilaiKolom).toContain(String(apkDiubah.ukuran));
+    expect(teks).not.toContain('Tambah Foto');
+    expect(teks).not.toContain('Pengguna tidak ditemukan');
+  });
+
+  test('mode ubah tanpa apk menampilkan apk tidak ditemukan', () => {
+    mockParamId = apkDiubah.id;
+    mockParamIdApk = 'tidak-ada';
+    mockDaftarApkLet = [apkDiubah];
+
+    const teks: string[] = [];
+    kumpulkanTeks(FormApk(), teks);
+
+    expect(teks).toContain('APK tidak ditemukan');
+    expect(teks).not.toContain(apkDiubah.applicationId);
+  });
+
+  test('mode ubah menyimpan lewat ubahApk tanpa menambah apk baru', async () => {
+    mockParamId = apkDiubah.id;
+    mockParamIdApk = apkDiubah.id;
+    mockDaftarApkLet = [apkDiubah];
+
+    const pohon = FormApk();
+    const tombolSimpan = cariElemenBerteksTepat(pohon, 'Simpan');
+    const padaTekanMentah: unknown = tombolSimpan.props?.onPress;
+
+    expect(typeof padaTekanMentah).toBe('function');
+    if (adalahFungsiTekanAsync(padaTekanMentah)) {
+      await padaTekanMentah();
+    } else if (adalahFungsiTekan(padaTekanMentah)) {
+      padaTekanMentah();
+    }
+
+    expect(mockUbahApk).toHaveBeenCalledTimes(1);
+    expect(mockTambahApk).not.toHaveBeenCalled();
+    expect(mockUbahApk).toHaveBeenCalledWith(apkDiubah.id, {
+      applicationId: apkDiubah.applicationId,
+      nama: apkDiubah.nama,
+      subnama: apkDiubah.subnama,
+      logo: apkDiubah.logo,
+      ukuran: apkDiubah.ukuran,
+      tipeUkuran: apkDiubah.tipeUkuran,
+    });
   });
 });

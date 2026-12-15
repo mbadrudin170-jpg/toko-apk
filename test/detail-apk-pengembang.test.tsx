@@ -16,10 +16,27 @@ jest.mock('expo-image', () => ({
   Image: () => null,
 }));
 
+const mockPush = jest.fn(
+  (rute: { pathname: string; params?: Record<string, string> }): void => {
+    void rute;
+  }
+);
+
+jest.mock('react-native', () => ({
+  Pressable: () => null,
+  ScrollView: () => null,
+  StyleSheet: {
+    create: (gaya: Record<string, unknown>) => gaya,
+  },
+  View: () => null,
+}));
+
 jest.mock('expo-router', () => ({
   router: {
     back: jest.fn(),
-    push: jest.fn(),
+    push: (rute: { pathname: string; params?: Record<string, string> }) => {
+      mockPush(rute);
+    },
   },
   useLocalSearchParams: () => ({ id: mockParamId }),
 }));
@@ -120,6 +137,12 @@ type PohonElemen = {
   props?: Record<string, unknown>;
 };
 
+type FungsiTekan = () => void;
+
+function adalahFungsiTekan(nilai: unknown): nilai is FungsiTekan {
+  return typeof nilai === 'function';
+}
+
 function adalahPohonElemen(nilai: unknown): nilai is PohonElemen {
   return (
     typeof nilai === 'object' &&
@@ -163,6 +186,15 @@ function kumpulkanElemen(nilai: unknown, hasil: PohonElemen[]): void {
     hasil.push(nilai);
     kumpulkanElemen(nilai.props?.children, hasil);
   }
+}
+
+function cariTombolUbah(pohon: unknown): PohonElemen | undefined {
+  const semuaElemen: PohonElemen[] = [];
+  kumpulkanElemen(pohon, semuaElemen);
+  return semuaElemen.find((elemen) => {
+    const props = elemen.props;
+    return props !== undefined && 'onPress' in props;
+  });
 }
 
 function kumpulkanSumberGambar(pohon: unknown): unknown[] {
@@ -246,6 +278,22 @@ describe('DetailApkPengembang', () => {
     expect(teks).toContain('APK tidak ditemukan');
     expect(teks).not.toContain(apkSatu.nama);
     expect(teks).not.toContain('Koleksi');
+  });
+
+  test('tombol ubah membuka form dengan parameter idApk', () => {
+    const pohon = DetailApkPengembang();
+    const tombolUbah = cariTombolUbah(pohon);
+
+    const padaTekanMentah: unknown = tombolUbah?.props?.onPress;
+    expect(typeof padaTekanMentah).toBe('function');
+    if (adalahFungsiTekan(padaTekanMentah)) {
+      padaTekanMentah();
+    }
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/form-apk',
+      params: { idApk: apkSatu.id },
+    });
   });
 
   test('id kosong menampilkan keadaan tidak ditemukan', () => {
