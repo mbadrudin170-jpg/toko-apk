@@ -46,7 +46,7 @@ Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tun
 | `src/dummy/`         | Data dummy untuk pengembangan: APK, pengguna, koleksi, ulasan, dan kategori                                                                                                                                        |
 | `src/store/`         | State global Zustand: `apk-store`, `pengguna-store`, `koleksi-store`, `ulasan-store`, dan `sesi-store`; sesi login disimpan ke AsyncStorage, empat store lain masih di memori                                      |
 | `test/`              | Tes Jest untuk komponen dan store (`baris-apk`, `cari`, `index`, `login`, `sesi-store`, `detail-apk`, `form-apk`, `profil`, `detail-profil`, dan `pengaturan`)                                                     |
-| `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release                                                                                                                                          |
+| `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release dan `withSigningKeystore.js` untuk penandatanganan keystore tetap                                                                        |
 | `supabase/`          | Skema SQL database Supabase (`schema.sql`): empat tabel, RLS, dan trigger `updated_at`; jalankan sekali di SQL Editor dashboard                                                                                    |
 | `scripts/`           | Skrip aplikasi, misalnya `reset-project.js`                                                                                                                                                                        |
 | `.github/workflows/` | Workflow GitHub Actions: CI, build APK debug, dan release APK                                                                                                                                                      |
@@ -77,6 +77,8 @@ Build APK hanya dimulai sendiri oleh pengguna secara manual melalui halaman GitH
 - Workflow `Build APK Debug Android` (`.github/workflows/android-debug.yml`) menghasilkan artefak `apk-debug-arm64`.
 - Workflow `Release APK Android` (`.github/workflows/release.yml`) menghasilkan artefak `apk-release-arm64`.
 - Workflow `CI` (`.github/workflows/ci.yml`) berjalan pada push dan pull request ke branch `main`.
+
+Penandatanganan APK memakai keystore tetap dari GitHub Secrets (variabel rahasia pada pengaturan repositori GitHub Actions) agar sidik jari SHA-1 untuk login Google stabil antar-build. Buat tiga secret berikut: `ANDROID_KEYSTORE_BASE64` (isi berkas keystore dalam bentuk base64, yaitu hasil encoding teks), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_PASSWORD`, dengan alias kunci `tokoapk`. Bila secret belum dibuat, build tetap berjalan dengan penandatanganan debug bawaan dan SHA-1 dapat berubah pada setiap build.
 
 Jangan menjalankan build aplikasi secara lokal.
 

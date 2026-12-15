@@ -79,6 +79,16 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
 
+      # Keystore penandatanganan tetap dari Secrets, didekode ke folder
+      # temporer runner (di luar workspace). Dilewati bila secret belum
+      # dibuat; plugin withSigningKeystore kemudian tidak menyuntikkan
+      # signing config dan build memakai penandatanganan debug bawaan.
+      - name: Siapkan keystore penandatanganan
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/toko-apk.keystore"
+
       # Proyek CNG: folder android/ dihasilkan dari app.json.
       # --no-install memakai node_modules dari npm ci di atas (didukung
       # Expo CLI proyek ini) agar dependency tidak terinstall dua kali.
@@ -87,6 +97,10 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+          ANDROID_SIGNING_STORE_FILE: ${{ runner.temp }}/toko-apk.keystore
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: tokoapk
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: CI=1 npx expo prebuild --platform android --no-install
 
       # Cache hanya ~/.gradle/caches dan ~/.gradle/wrapper.
@@ -98,7 +112,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-debug-${{ hashFiles('package-lock.json', 'app.json', 'plugins/withProguardR8.js', 'android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'android/gradle.properties', 'android/app/proguard-rules.pro') }}
+          key: ${{ runner.os }}-gradle-debug-${{ hashFiles('package-lock.json', 'app.json', 'plugins/withProguardR8.js', 'plugins/withSigningKeystore.js', 'android/**/*.gradle*', 'android/**/gradle-wrapper.properties', 'android/gradle.properties', 'android/app/proguard-rules.pro') }}
           restore-keys: |
             ${{ runner.os }}-gradle-debug-
 
@@ -109,6 +123,10 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+          ANDROID_SIGNING_STORE_FILE: ${{ runner.temp }}/toko-apk.keystore
+          ANDROID_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_SIGNING_KEY_ALIAS: tokoapk
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
 
       # Kegagalan build harus terlihat jelas sebelum upload.

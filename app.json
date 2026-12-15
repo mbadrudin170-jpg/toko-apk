@@ -36,6 +36,7 @@
       ],
       "expo-image-picker",
       "./plugins/withProguardR8",
+      "./plugins/withSigningKeystore",
       "expo-secure-store"
     ],
     "experiments": {
