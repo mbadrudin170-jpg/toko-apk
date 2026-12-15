@@ -198,7 +198,9 @@ export default function Profil() {
           }}
           tombolBaik={{
             teks: labelKeluar,
-            padaTekan: tanganiKonfirmasiKeluar,
+            padaTekan: () => {
+              void tanganiKonfirmasiKeluar();
+            },
             gaya: 'destructive',
           }}
           padaTutup={tanganiTutupKonfirmasiKeluar}
