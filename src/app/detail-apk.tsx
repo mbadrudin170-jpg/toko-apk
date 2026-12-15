@@ -59,6 +59,7 @@ export default function DetailApk() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [mengunduh, setmengunduh] = useState(false);
   const { ambilApkBerdasarkanId } = useApkStore();
+  const tema = useTheme();
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
   log.info({ id, apk });
@@ -70,6 +71,8 @@ export default function DetailApk() {
   const batal = useCallback(() => {
     setmengunduh(false);
   }, []);
+
+
   if (!apk) return <ThemedText>Apk tidak ditemukan</ThemedText>;
 
   return (
@@ -80,11 +83,20 @@ export default function DetailApk() {
       />
       <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
         {mengunduh ? (
-          <Row>
+          <Row style={{ justifyContent: 'space-between' }}>
             <Image source={apk.logo} style={styles.logo} />
-            <Column>
+            <Column style={{ flex: 1 }}>
               <ThemedText>{apk.nama}</ThemedText>
             </Column>
+            <TouchableOpacity
+            onPress={batal}
+              style={[
+                styles.tombolBatal,
+                { backgroundColor: tema.backgroundElement },
+              ]}
+            >
+              <ThemedText themeColor="textSecondary">Batal</ThemedText>
+            </TouchableOpacity>
           </Row>
         ) : (
           <BagianDetailApk
@@ -113,5 +125,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.five,
     paddingVertical: Spacing.three,
+  },
+  tombolBatal: {
+    alignItems: 'center',
+    borderRadius: Spacing.four,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two,
   },
 });
