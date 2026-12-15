@@ -18,6 +18,19 @@ jest.mock('expo-image', () => ({
   Image: () => null,
 }));
 
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: jest.fn(async () => ({ type: 'cancelled', data: null })),
+    signOut: jest.fn(async () => null),
+  },
+}));
+
+jest.mock('../src/lib/supabase', () => ({
+  klienSupabase: null,
+}));
+
 jest.mock('expo-router', () => ({
   router: {
     push: (

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -10,10 +11,14 @@ import {
   SafeArea,
   ThemedText,
 } from '../../../shared_react_native/src/componen';
-import { log } from '../../../shared_react_native/src/log/logger';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../../shared_react_native/src/log/logger';
 import { Spacing } from '../../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../../shared_react_native/src/tema/use-theme';
 
+import { klienSupabase } from '@/lib/supabase';
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
@@ -86,9 +91,24 @@ export default function Profil() {
     setKonfirmasiKeluarTerlihat(true);
   };
 
-  const tanganiKonfirmasiKeluar = () => {
+  const tanganiKonfirmasiKeluar = async () => {
     log.info({ idPenggunaMasuk });
     setKonfirmasiKeluarTerlihat(false);
+    try {
+      await GoogleSignin.signOut();
+    } catch (kesalahan) {
+      const pesanKesalahan = ambilPesanKesalahan(kesalahan);
+      log.error({ pesanKesalahan });
+    }
+    if (klienSupabase !== null) {
+      const hasilKeluar = await klienSupabase.auth.signOut();
+      const adaGalatKeluar = hasilKeluar.error !== null;
+      log.info({ adaGalatKeluar });
+      if (adaGalatKeluar) {
+        const pesanKesalahan = ambilPesanKesalahan(hasilKeluar.error);
+        log.error({ pesanKesalahan });
+      }
+    }
     keluar();
   };
 

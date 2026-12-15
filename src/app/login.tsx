@@ -1,8 +1,6 @@
-import * as Application from 'expo-application';
-import { useAuthRequest } from 'expo-auth-session/providers/google';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import {
@@ -31,24 +29,17 @@ const PESAN_GOOGLE_GAGAL = 'Login Google gagal. Coba lagi nanti.';
 const PESAN_SUPABASE_BELUM_DIKONFIGURASI =
   'Supabase belum dikonfigurasi. Isi EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_ANON_KEY lalu build ulang aplikasi.';
 const PESAN_EMAIL_KOSONG = 'Isi email dan kata sandi dulu.';
-// Redirect URI hasil login Google peramban berbentuk Application ID
-// native + :/oauthredirect, bentuk yang diterima Google Console.
-const REDIRECT_URI_GOOGLE = `${Application.applicationId ?? 'com.toko.apk'}:/oauthredirect`;
+// Login Google memakai modul native Google Sign-In, bukan alur peramban,
+// sehingga tidak ada alamat balik peramban yang perlu didaftarkan.
 
 function ambilWebClientIdGoogle(): string {
   return process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? '';
 }
 
-interface PenggunaGooglePeramban {
-  id: string;
-  email: string;
-  nama: string | null;
-  punyaFoto: boolean;
-}
-
 export default function Login() {
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
+  const tambahPengguna = usePenggunaStore((state) => state.tambahPengguna);
   const masuk = useSesiStore((state) => state.masuk);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
   const [sedangLoginGoogle, setSedangLoginGoogle] = useState(false);
@@ -56,50 +47,43 @@ export default function Login() {
   const [emailSupabase, setEmailSupabase] = useState('');
   const [kataSandiSupabase, setKataSandiSupabase] = useState('');
   const [modeDaftarSupabase, setModeDaftarSupabase] = useState(false);
-  const googleSudahDipicu = useRef(false);
 
   const jumlahPengguna = daftarPengguna.length;
-  const webClientIdGoogle = ambilWebClientIdGoogle();
-  const googleClientIdTerisi = webClientIdGoogle.length > 0;
   const labelMasukGoogle = 'Masuk dengan Google';
-  log.info({ jumlahPengguna, googleClientIdTerisi });
-
-  // ID klien web diteruskan sebagai clientId umum agar hook memakai nilai
-  // itu di Android; tanpa itu hook mencari androidClientId (native).
-  const [, responsGoogle, promptGoogle] = useAuthRequest(
-    googleClientIdTerisi
-      ? { clientId: webClientIdGoogle, redirectUri: REDIRECT_URI_GOOGLE }
-      : undefined
-  );
-
-  useEffect(() => {
-    WebBrowser.maybeCompleteAuthSession();
-  }, []);
-
-  useEffect(() => {
-    if (responsGoogle === null) {
-      return;
-    }
-    const tipeRespons = responsGoogle.type;
-    log.info({ tipeRespons });
-    if (
-      tipeRespons === 'success' ||
-      tipeRespons === 'cancel' ||
-      tipeRespons === 'dismiss'
-    ) {
-      return;
-    }
-    if (tipeRespons === 'error') {
-      const pesanRespons = ambilPesanKesalahan(responsGoogle.error);
-      log.error({ tipeRespons, pesanRespons });
-      tampilkanGagal(PESAN_GOOGLE_GAGAL);
-    }
-  }, [responsGoogle, tampilkanGagal]);
+  log.info({ jumlahPengguna });
 
   const tanganiMasuk = (idPengguna: string) => {
     log.info({ idPengguna });
     masuk(idPengguna);
     router.replace('/(tabs)/profil');
+  };
+
+  const buatAtauAmbilProfilLokal = (
+    idProfil: string,
+    namaMentah: string | null,
+    gambarMentah: string | null,
+    emailMentah: string
+  ): void => {
+    const profilAda = daftarPengguna.some((item) => item.id === idProfil);
+    const namaRapi = namaMentah?.trim() ?? '';
+    const emailRapiProfil = emailMentah.trim();
+    const namaProfil =
+      namaRapi.length > 0
+        ? namaRapi
+        : emailRapiProfil.length > 0
+          ? emailRapiProfil
+          : 'Pengguna';
+    const gambarRapi = gambarMentah?.trim() ?? '';
+    const punyaGambarProfil = gambarRapi.length > 0;
+    log.info({ idProfil, profilAda, namaProfil, punyaGambarProfil });
+    if (!profilAda) {
+      tambahPengguna({
+        id: idProfil,
+        nama: namaProfil,
+        gambar: punyaGambarProfil ? gambarRapi : undefined,
+        bolehTambahApk: true,
+      });
+    }
   };
 
   const tanganiMasukSupabase = async () => {
@@ -150,6 +134,7 @@ export default function Login() {
         );
         return;
       }
+      buatAtauAmbilProfilLokal(idPenggunaSupabase, null, null, emailRapi);
       tanganiMasuk(idPenggunaSupabase);
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);
@@ -161,110 +146,80 @@ export default function Login() {
   };
 
   const tanganiMasukGoogle = async () => {
-    if (sedangLoginGoogle || googleSudahDipicu.current) {
+    if (sedangLoginGoogle) {
       return;
     }
-    const punyaWebClientId = ambilWebClientIdGoogle().length > 0;
+    const webClientIdGoogle = ambilWebClientIdGoogle();
+    const punyaWebClientId = webClientIdGoogle.length > 0;
     log.info({ punyaWebClientId });
     if (!punyaWebClientId) {
-      tampilkanGagal(PESAN_GOOGLE_BELUM_DIKONFIGURASI);
       log.error({ punyaWebClientId });
+      tampilkanGagal(PESAN_GOOGLE_BELUM_DIKONFIGURASI);
       return;
     }
-    googleSudahDipicu.current = true;
+    if (klienSupabase === null) {
+      log.error({ punyaWebClientId });
+      tampilkanGagal(PESAN_SUPABASE_BELUM_DIKONFIGURASI);
+      return;
+    }
     setSedangLoginGoogle(true);
-    log.info({ punyaWebClientId });
     try {
-      const respons = await promptGoogle();
-      const tipeRespons = respons.type;
-      log.info({ tipeRespons });
-      if (tipeRespons === 'cancel' || tipeRespons === 'dismiss') {
-        log.info({ tipeRespons });
-        return;
-      }
-      if (tipeRespons === 'error') {
-        const pesanRespons = ambilPesanKesalahan(respons.error);
-        log.error({ tipeRespons, pesanRespons });
-        tampilkanGagal(PESAN_GOOGLE_GAGAL);
-        return;
-      }
-      if (tipeRespons !== 'success') {
-        log.info({ tipeRespons });
-        return;
-      }
-      const tokenAkses = respons.authentication?.accessToken;
-      const punyaTokenAkses = tokenAkses !== undefined && tokenAkses.length > 0;
-      log.info({ punyaTokenAkses });
-      if (!punyaTokenAkses) {
-        log.error({ punyaTokenAkses });
-        tampilkanGagal(PESAN_GOOGLE_GAGAL);
-        return;
-      }
-      const responsProfil = await fetch(
-        'https://openidconnect.googleapis.com/v1/userinfo',
-        {
-          headers: { Authorization: `Bearer ${tokenAkses}` },
-        }
-      );
-      const statusProfil = responsProfil.status;
-      log.info({ statusProfil });
-      if (!responsProfil.ok) {
-        log.error({ statusProfil });
-        tampilkanGagal(PESAN_GOOGLE_GAGAL);
-        return;
-      }
-      const profilMentah: unknown = await responsProfil.json();
-      const adalahRekaman = (
-        nilai: unknown
-      ): nilai is Record<string, unknown> =>
-        typeof nilai === 'object' && nilai !== null && !Array.isArray(nilai);
-      const rekamanProfil: Record<string, unknown> = adalahRekaman(profilMentah)
-        ? profilMentah
-        : {};
-      const emailMentah: unknown = Reflect.get(rekamanProfil, 'email');
-      const emailGoogle = typeof emailMentah === 'string' ? emailMentah : '';
-      const namaMentah: unknown = Reflect.get(rekamanProfil, 'name');
-      const namaGoogle = typeof namaMentah === 'string' ? namaMentah : null;
-      const idMentah: unknown = Reflect.get(rekamanProfil, 'sub');
-      const idGoogle = typeof idMentah === 'string' ? idMentah : '';
-      const fotoMentah: unknown = Reflect.get(rekamanProfil, 'picture');
-      const punyaFotoGoogle = typeof fotoMentah === 'string';
-      const penggunaGoogle: PenggunaGooglePeramban = {
-        id: idGoogle,
-        email: emailGoogle,
-        nama: namaGoogle,
-        punyaFoto: punyaFotoGoogle,
-      };
-      const punyaNamaGoogle = namaGoogle !== null && namaGoogle.trim() !== '';
-      const punyaEmailGoogle = emailGoogle.trim() !== '';
-      log.info({
-        emailGoogle,
-        idGoogle,
-        punyaEmailGoogle,
-        punyaFotoGoogle,
-        punyaNamaGoogle,
-        penggunaGoogle,
+      GoogleSignin.configure({ webClientId: webClientIdGoogle });
+      const layananGoogleSiap = await GoogleSignin.hasPlayServices({
+        showPlayServicesUpdateDialog: true,
       });
-      const ambilPenggunaPertama = (
-        pengguna: PenggunaDummy
-      ): PenggunaDummy | undefined => pengguna;
-      const penggunaPertama: PenggunaDummy | undefined =
-        daftarPengguna.map(ambilPenggunaPertama)[0];
-      const idPenggunaSementara = penggunaPertama?.id;
-      const adaPenggunaLokal = idPenggunaSementara !== undefined;
-      log.info({ adaPenggunaLokal, idPenggunaSementara });
-      if (!adaPenggunaLokal) {
+      log.info({ layananGoogleSiap });
+      if (!layananGoogleSiap) {
+        log.error({ layananGoogleSiap });
         tampilkanGagal(PESAN_GOOGLE_GAGAL);
-        log.error({ adaPenggunaLokal });
         return;
       }
-      tanganiMasuk(idPenggunaSementara);
+      const responsGoogle = await GoogleSignin.signIn();
+      const tipeRespons = responsGoogle.type;
+      log.info({ tipeRespons });
+      if (tipeRespons === 'cancelled') {
+        return;
+      }
+      const idToken = responsGoogle.data.idToken;
+      const punyaIdToken = idToken !== null && idToken.length > 0;
+      log.info({ punyaIdToken });
+      if (idToken === null || idToken.length === 0) {
+        log.error({ punyaIdToken });
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
+        return;
+      }
+      const hasil = await klienSupabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: idToken,
+      });
+      const adaGalat = hasil.error !== null;
+      const idPenggunaSupabase = hasil.data.user?.id;
+      const punyaIdPengguna = idPenggunaSupabase !== undefined;
+      log.info({ adaGalat, punyaIdPengguna });
+      if (adaGalat) {
+        const pesanKesalahan = ambilPesanKesalahan(hasil.error);
+        log.error({ pesanKesalahan });
+        tampilkanGagal(pesanKesalahan);
+        return;
+      }
+      if (!punyaIdPengguna) {
+        log.error({ punyaIdPengguna });
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
+        return;
+      }
+      const penggunaGoogle = responsGoogle.data.user;
+      buatAtauAmbilProfilLokal(
+        idPenggunaSupabase,
+        penggunaGoogle.name,
+        penggunaGoogle.photo,
+        penggunaGoogle.email
+      );
+      tanganiMasuk(idPenggunaSupabase);
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);
       log.error({ pesanKesalahan });
       tampilkanGagal(PESAN_GOOGLE_GAGAL);
     } finally {
-      googleSudahDipicu.current = false;
       setSedangLoginGoogle(false);
     }
   };
