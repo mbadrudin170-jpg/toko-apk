@@ -33,9 +33,11 @@ const mockSignInWithIdToken = jest.fn(
     };
   }
 );
-const mockTambahPengguna = jest.fn((pengguna: PenggunaDummy): void => {
-  void pengguna;
-});
+const mockTambahPengguna = jest.fn(
+  async (pengguna: PenggunaDummy): Promise<void> => {
+    void pengguna;
+  }
+);
 const mockConfigureGoogle = jest.fn((opsi: { webClientId: string }): void => {
   void opsi;
 });
@@ -159,7 +161,7 @@ jest.mock('../src/store/pengguna-store', () => ({
   usePenggunaStore: (
     pemilih: (keadaan: {
       daftarPengguna: PenggunaDummy[];
-      tambahPengguna: (pengguna: PenggunaDummy) => void;
+      tambahPengguna: (pengguna: PenggunaDummy) => Promise<void>;
     }) => unknown
   ) =>
     pemilih({

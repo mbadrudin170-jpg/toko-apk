@@ -1,41 +1,57 @@
 import { create } from 'zustand';
 
 import { log } from '../../shared_react_native/src/log/logger';
+import {
+  ambilSemuaPengguna,
+  hapusPengguna as hapusPenggunaDiRepo,
+  tambahPengguna as tambahPenggunaDiRepo,
+  ubahPengguna as ubahPenggunaDiRepo,
+} from '../repo/pengguna-repo';
 
-import { daftarPenggunaDummy } from '@/dummy/pengguna-dummy';
 import type { PenggunaDummy } from '@/dummy/pengguna-dummy';
+import { daftarPenggunaDummy } from '@/dummy/pengguna-dummy';
 
 interface PenggunaState {
   daftarPengguna: PenggunaDummy[];
-  tambahPengguna: (pengguna: PenggunaDummy) => void;
+  ambilSemuaPengguna: () => Promise<void>;
+  tambahPengguna: (pengguna: PenggunaDummy) => Promise<void>;
   ubahPengguna: (
     id: string,
     perubahan: { nama: string; gambar?: string }
-  ) => void;
-  hapusPengguna: (id: string) => void;
+  ) => Promise<void>;
+  hapusPengguna: (id: string) => Promise<void>;
   ambilPenggunaBerdasarkanId: (id: string) => PenggunaDummy | undefined;
 }
 
 export const usePenggunaStore = create<PenggunaState>()((set, get) => ({
   daftarPengguna: daftarPenggunaDummy,
-  tambahPengguna: (pengguna) => {
-    const daftarBaru = [...get().daftarPengguna, pengguna];
-    const idPengguna = pengguna.id;
+  ambilSemuaPengguna: async () => {
+    const hasil = await ambilSemuaPengguna();
+    const jumlahPengguna = hasil.length;
+    log.info({ jumlahPengguna });
+    set({ daftarPengguna: hasil });
+  },
+  tambahPengguna: async (pengguna) => {
+    const penggunaTersimpan = await tambahPenggunaDiRepo(pengguna);
+    const daftarBaru = [...get().daftarPengguna, penggunaTersimpan];
+    const idPengguna = penggunaTersimpan.id;
     const jumlahDaftarPengguna = daftarBaru.length;
     log.info({ idPengguna, jumlahDaftarPengguna });
     set({ daftarPengguna: daftarBaru });
   },
-  ubahPengguna: (id, perubahan) => {
+  ubahPengguna: async (id, perubahan) => {
     const namaBaru = perubahan.nama;
     const gambarBaru = perubahan.gambar;
     const punyaGambar = gambarBaru !== undefined;
+    const penggunaTersimpan = await ubahPenggunaDiRepo(id, perubahan);
     const daftarBaru = get().daftarPengguna.map((item) =>
-      item.id === id ? { ...item, nama: namaBaru, gambar: gambarBaru } : item
+      item.id === id ? penggunaTersimpan : item
     );
     log.info({ id, namaBaru, punyaGambar });
     set({ daftarPengguna: daftarBaru });
   },
-  hapusPengguna: (id) => {
+  hapusPengguna: async (id) => {
+    await hapusPenggunaDiRepo(id);
     const daftarBaru = get().daftarPengguna.filter((item) => item.id !== id);
     const jumlahDaftarPengguna = daftarBaru.length;
     log.info({ id, jumlahDaftarPengguna });

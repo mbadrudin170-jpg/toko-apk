@@ -84,12 +84,12 @@ export default function Login() {
     router.replace('/(tabs)/profil');
   };
 
-  const buatAtauAmbilProfilLokal = (
+  const buatAtauAmbilProfilLokal = async (
     idProfil: string,
     namaMentah: string | null,
     gambarMentah: string | null,
     emailMentah: string
-  ): void => {
+  ): Promise<void> => {
     const profilAda = daftarPengguna.some((item) => item.id === idProfil);
     const namaRapi = namaMentah?.trim() ?? '';
     const emailRapiProfil = emailMentah.trim();
@@ -103,7 +103,7 @@ export default function Login() {
     const punyaGambarProfil = gambarRapi.length > 0;
     log.info({ idProfil, profilAda, namaProfil, punyaGambarProfil });
     if (!profilAda) {
-      tambahPengguna({
+      await tambahPengguna({
         id: idProfil,
         nama: namaProfil,
         gambar: punyaGambarProfil ? gambarRapi : undefined,
@@ -160,7 +160,7 @@ export default function Login() {
         );
         return;
       }
-      buatAtauAmbilProfilLokal(idPenggunaSupabase, null, null, emailRapi);
+      await buatAtauAmbilProfilLokal(idPenggunaSupabase, null, null, emailRapi);
       tanganiMasuk(idPenggunaSupabase);
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);
@@ -234,7 +234,7 @@ export default function Login() {
         return;
       }
       const penggunaGoogle = responsGoogle.data.user;
-      buatAtauAmbilProfilLokal(
+      await buatAtauAmbilProfilLokal(
         idPenggunaSupabase,
         penggunaGoogle.name,
         penggunaGoogle.photo,

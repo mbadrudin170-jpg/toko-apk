@@ -8,8 +8,12 @@ import {
   InputTeks,
   SafeArea,
   ThemedText,
+  useToastStore,
 } from '../../shared_react_native/src/componen';
-import { log } from '../../shared_react_native/src/log/logger';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -20,6 +24,7 @@ export default function UbahProfil() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const ubahPengguna = usePenggunaStore((state) => state.ubahPengguna);
+  const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
 
   const pengguna =
     id === undefined
@@ -34,17 +39,24 @@ export default function UbahProfil() {
   const bisaSimpan = punyaPengguna && namaBaru.length > 0;
   const labelSimpan = 'Simpan perubahan profil';
 
-  const tanganiSimpan = () => {
+  const tanganiSimpan = async () => {
     const gambarBaru = gambar.trim();
     const punyaGambar = gambarBaru.length > 0;
     log.info({ id, namaBaru, punyaGambar });
     if (id === undefined || !punyaPengguna || namaBaru.length === 0) {
       return;
     }
-    ubahPengguna(id, {
-      nama: namaBaru,
-      gambar: punyaGambar ? gambarBaru : undefined,
-    });
+    try {
+      await ubahPengguna(id, {
+        nama: namaBaru,
+        gambar: punyaGambar ? gambarBaru : undefined,
+      });
+    } catch (kesalahan) {
+      const pesanKesalahan = ambilPesanKesalahan(kesalahan);
+      log.error({ id, pesanKesalahan });
+      tampilkanGagal('Gagal menyimpan profil. Silakan coba lagi.');
+      return;
+    }
     router.back();
   };
 
@@ -73,7 +85,9 @@ export default function UbahProfil() {
             accessibilityLabel={labelSimpan}
             accessibilityState={{ disabled: !bisaSimpan }}
             disabled={!bisaSimpan}
-            onPress={tanganiSimpan}
+            onPress={() => {
+              void tanganiSimpan();
+            }}
             style={({ pressed }) => [
               styles.tombolSimpan,
               { backgroundColor: tema.backgroundElement },

@@ -81,6 +81,8 @@ export default function Cari() {
           keyExtractor={(apk) => apk.id}
           recycleItems
           estimatedItemSize={80}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           renderItem={({ item }) => (
             <BarisApk
               item={item}

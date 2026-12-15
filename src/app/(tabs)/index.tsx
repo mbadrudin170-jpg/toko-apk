@@ -27,9 +27,9 @@ export default function Index() {
 
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>
-      <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
+      <Column style={styles.kontainerDaftar}>
         <LegendList
-          style={{ flex: 1 }}
+          style={styles.daftar}
           data={daftarApk}
           keyExtractor={(apk) => apk.id}
           recycleItems
@@ -58,6 +58,13 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
+  kontainerDaftar: {
+    flex: 1,
+    paddingHorizontal: Spacing.one,
+  },
+  daftar: {
+    flex: 1,
+  },
   kontainerKosong: {
     alignItems: 'center',
     gap: Spacing.two,
