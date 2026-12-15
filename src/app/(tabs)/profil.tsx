@@ -51,9 +51,6 @@ export default function Profil() {
     ? daftarPengguna.find((item) => item.id === idPenggunaMasuk)
     : undefined;
 
-  const judul = 'Profil';
-  log.info({ judul });
-
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
@@ -133,7 +130,7 @@ export default function Profil() {
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>
       <Column style={styles.wadah}>
-        <ThemedText type="subtitle">{judul}</ThemedText>
+        <ThemedText type="subtitle">Profil</ThemedText>
         <Pressable
           onPress={tanganiTekan}
           style={({ pressed }) => [
