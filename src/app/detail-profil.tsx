@@ -69,7 +69,7 @@ export default function DetailProfil() {
     ? 'Boleh menambah APK'
     : 'Tidak boleh menambah APK';
   const labelKelolaAplikasi = 'Kelola Aplikasi';
-  const labelTambahApk = 'Tambah APK';
+  const labelFormApk = 'Form APK';
   const labelBelumAdaApk = 'Belum ada APK yang diunggah';
   const idPenggunaProfil = pengguna?.id;
   const daftarAplikasiPengguna =
@@ -88,13 +88,13 @@ export default function DetailProfil() {
     router.push({ pathname: '/ubah-profil', params: { id: idPengguna } });
   };
 
-  const tanganiTambahApk = () => {
+  const tanganiFormApk = () => {
     const idPengguna = pengguna?.id;
     log.info({ idPengguna, bolehTambahApk });
     if (idPengguna === undefined || !bolehTambahApk) {
       return;
     }
-    router.push({ pathname: '/tambah-apk', params: { id: idPengguna } });
+    router.push({ pathname: '/form-apk', params: { id: idPengguna } });
   };
 
   return (
@@ -144,8 +144,8 @@ export default function DetailProfil() {
               <ThemedText type="smallBold">{labelKelolaAplikasi}</ThemedText>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={labelTambahApk}
-                onPress={tanganiTambahApk}
+                accessibilityLabel={labelFormApk}
+                onPress={tanganiFormApk}
                 style={({ pressed }) => [
                   styles.tombolTambahApk,
                   { backgroundColor: tema.backgroundElement },
@@ -153,7 +153,7 @@ export default function DetailProfil() {
                 ]}
               >
                 <Ionicons name="add" size={20} color={tema.text} />
-                <ThemedText type="smallBold">{labelTambahApk}</ThemedText>
+                <ThemedText type="smallBold">{labelFormApk}</ThemedText>
               </Pressable>
               <LegendList
                 style={styles.daftarAplikasi}

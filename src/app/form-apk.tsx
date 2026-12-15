@@ -11,8 +11,12 @@ import {
   InputTeks,
   SafeArea,
   ThemedText,
+  useToastStore,
 } from '../../shared_react_native/src/componen';
-import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -24,7 +28,7 @@ import { usePenggunaStore } from '@/store/pengguna-store';
 const daftarSatuan = [TipeUkuran.KB, TipeUkuran.MB, TipeUkuran.GB];
 const MAKS_FOTO_KOLEKSI = 10;
 
-export default function TambahApk() {
+export default function FormApk() {
   const tema = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
@@ -32,6 +36,8 @@ export default function TambahApk() {
   const tambahApk = useApkStore((state) => state.tambahApk);
   const daftarKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
   const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
+  const tampilkanToast = useToastStore((state) => state.tampilkanToast);
+  const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
 
   const pengguna =
     id === undefined
@@ -77,10 +83,16 @@ export default function TambahApk() {
     try {
       const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
       const izinGaleri = izin.granted;
-      log.info({ izinGaleri, kuotaPilih });
       if (!izinGaleri) {
+        log.error({ izinGaleri, kuotaPilih });
+        tampilkanToast(
+          'Izin galeri ditolak',
+          'error',
+          'Beri izin akses foto lalu coba lagi.'
+        );
         return [];
       }
+      log.info({ izinGaleri, kuotaPilih });
       const hasil = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
         allowsMultipleSelection: kuotaPilih > 1,
@@ -97,6 +109,7 @@ export default function TambahApk() {
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ pesanKesalahan });
+      tampilkanToast('Foto tidak dapat dipilih', 'error', 'Coba lagi.');
       return [];
     }
   };
@@ -120,7 +133,7 @@ export default function TambahApk() {
     }
     const daftarFotoBaru = [...daftarFoto, ...daftarUriBaru].slice(
       0,
-      MAKS_FOTO_KOLEKSI,
+      MAKS_FOTO_KOLEKSI
     );
     const jumlahFoto = daftarFotoBaru.length;
     log.info({ jumlahFoto });
@@ -185,21 +198,19 @@ export default function TambahApk() {
     });
     const jumlahFotoKoleksi = daftarFoto.length;
     log.info({ idApkBaru, jumlahFotoKoleksi });
+    tampilkanSukses('APK berhasil ditambahkan');
     router.back();
   };
 
   return (
     <SafeArea edgesTop={false}>
-      <AppBar onKembali={() => router.back()} judul="Tambah APK" />
+      <AppBar onKembali={() => router.back()} judul="Form APK" />
       {pengguna === undefined ? (
         <Column style={styles.wadah}>
           <ThemedText>Pengguna tidak ditemukan</ThemedText>
         </Column>
       ) : bolehTambahApk ? (
-        <ScrollView
-          contentContainerStyle={styles.wadah}
-          style={styles.guliran}
-        >
+        <ScrollView contentContainerStyle={styles.wadah} style={styles.guliran}>
           <InputTeks
             label="Application ID"
             value={applicationId}
@@ -272,6 +283,50 @@ export default function TambahApk() {
               );
             })}
           </View>
+          <ThemedText type="smallBold">{labelKoleksiFoto}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {jumlahFotoTeks}
+          </ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={labelTambahFoto}
+            accessibilityState={{ disabled: kuotaFotoPenuh }}
+            disabled={kuotaFotoPenuh}
+            onPress={() => {
+              void tanganiTambahFoto();
+            }}
+            style={({ pressed }) => [
+              styles.tombolPemilih,
+              { backgroundColor: tema.backgroundElement },
+              pressed ? styles.tombolPemilihDitekan : undefined,
+              kuotaFotoPenuh ? styles.tombolPemilihNonaktif : undefined,
+            ]}
+          >
+            <ThemedText type="smallBold">{labelTambahFoto}</ThemedText>
+          </Pressable>
+          <View style={styles.wadahThumbnail}>
+            {daftarFoto.map((gambar, indeks) => {
+              const nomorFoto = indeks + 1;
+              return (
+                <View key={`${gambar}-${nomorFoto}`} style={styles.itemFoto}>
+                  <Image
+                    source={gambar}
+                    style={styles.thumbnail}
+                    contentFit="cover"
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus foto ${nomorFoto}`}
+                    onPress={() => tanganiHapusFoto(indeks)}
+                    style={styles.tombolHapusFoto}
+                  >
+                    <Ionicons name="close" size={20} color={tema.text} />
+                    <ThemedText type="smallBold">Hapus</ThemedText>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
           {galat.length > 0 ? <ThemedText>{galat}</ThemedText> : null}
           <Pressable
             accessibilityRole="button"
@@ -286,9 +341,9 @@ export default function TambahApk() {
               bisaSimpan ? undefined : styles.tombolSimpanNonaktif,
             ]}
           >
-            <ThemedText type="smallBold">Tambah APK</ThemedText>
+            <ThemedText type="smallBold">Form APK</ThemedText>
           </Pressable>
-        </Column>
+        </ScrollView>
       ) : (
         <Column style={styles.wadah}>
           <ThemedText>Tidak memiliki izin menambah APK</ThemedText>
@@ -303,6 +358,42 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
+  },
+  guliran: {
+    flex: 1,
+  },
+  tombolPemilih: {
+    alignItems: 'center',
+    borderRadius: Spacing.four,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+  },
+  tombolPemilihDitekan: {
+    opacity: 0.7,
+  },
+  tombolPemilihNonaktif: {
+    opacity: 0.5,
+  },
+  thumbnail: {
+    borderRadius: Spacing.two,
+    height: 80,
+    width: 80,
+  },
+  wadahThumbnail: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  itemFoto: {
+    gap: Spacing.one,
+  },
+  tombolHapusFoto: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.half,
+    minHeight: 44,
+    paddingHorizontal: Spacing.two,
   },
   barSatuan: {
     flexDirection: 'row',

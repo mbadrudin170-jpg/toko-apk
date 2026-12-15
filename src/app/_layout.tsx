@@ -6,7 +6,11 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { ambilPesanKesalahan, log } from '../../shared_react_native/src/log/logger';
+import { Toast } from '../../shared_react_native/src/componen';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
 import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
 
 import TabLayout from './(tabs)/_layout';
@@ -18,7 +22,8 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const { mode, loadMode } = useTemaStore();
-  const temaEfektifGelap = mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
+  const temaEfektifGelap =
+    mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
 
   useEffect(() => {
     void loadMode();
@@ -27,7 +32,9 @@ export default function RootLayout() {
   useEffect(() => {
     const sinkronkanBarSistem = async () => {
       try {
-        await SystemUI.setBackgroundColorAsync(temaEfektifGelap ? '#000000' : '#ffffff');
+        await SystemUI.setBackgroundColorAsync(
+          temaEfektifGelap ? '#000000' : '#ffffff'
+        );
         log.info({ temaEfektifGelap });
       } catch (e) {
         const pesanKesalahan = ambilPesanKesalahan(e);
@@ -45,6 +52,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <TabLayout />
       </Stack>
+      <Toast />
     </ThemeProvider>
   );
 }
