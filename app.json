@@ -11,6 +11,7 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.toko.apk",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -34,7 +35,8 @@
         }
       ],
       "expo-image-picker",
-      "./plugins/withProguardR8"
+      "./plugins/withProguardR8",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

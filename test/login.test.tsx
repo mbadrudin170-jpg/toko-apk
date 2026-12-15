@@ -19,6 +19,15 @@ const mockReplace = jest.fn((rute: string): void => {
 const mockTampilkanGagal = jest.fn((pesan: string): void => {
   void pesan;
 });
+const mockSignInSupabase = jest.fn(
+  async (_kredensial: { email: string; password: string }) => {
+    void _kredensial;
+    return {
+      data: { user: { id: 'supabase-uji' } },
+      error: null,
+    };
+  }
+);
 function adalahMock<Fungsi extends (...args: never[]) => unknown>(
   nilai: Fungsi
 ): nilai is Fungsi & jest.Mock<ReturnType<Fungsi>, Parameters<Fungsi>> {
@@ -72,9 +81,21 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 
+jest.mock('../src/lib/supabase', () => ({
+  klienSupabase: {
+    auth: {
+      signInWithPassword: (kredensial: { email: string; password: string }) =>
+        mockSignInSupabase(kredensial),
+      signUp: (kredensial: { email: string; password: string }) =>
+        mockSignInSupabase(kredensial),
+    },
+  },
+}));
+
 jest.mock('../shared_react_native/src/componen', () => ({
   AppBar: () => null,
   Column: () => null,
+  InputTeks: () => null,
   SafeArea: () => null,
   ThemedText: () => null,
   useToastStore: (
@@ -287,5 +308,19 @@ describe('Login', () => {
     expect(mockTampilkanGagal).toHaveBeenCalledWith(
       'Login Google gagal. Coba lagi nanti.'
     );
+  });
+
+  test('tombol Supabase tampil dan tertekan tanpa email menampilkan pesan isi dulu', async () => {
+    const pohon = renderLogin();
+    const tombolSupabase = cariElemenBerlabel(pohon, 'Masuk dengan Supabase');
+
+    expect(tombolSupabase.props?.accessibilityRole).toBe('button');
+    ambilFungsiTekan(tombolSupabase)();
+    await Promise.resolve();
+
+    expect(mockTampilkanGagal).toHaveBeenCalledWith(
+      'Isi email dan kata sandi dulu.'
+    );
+    expect(mockSignInSupabase).not.toHaveBeenCalled();
   });
 });
