@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, TouchableOpacity } from 'react-native';
@@ -14,7 +15,6 @@ import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import { useApkStore } from '@/store/apk-store';
-import { Ionicons } from '@expo/vector-icons';
 
 export default function DetailApk() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -44,7 +44,7 @@ export default function DetailApk() {
             { backgroundColor: tema.backgroundSelected },
           ]}
         >
-          <Ionicons name='in'/>
+          <Ionicons name="download-outline" size={20} color={tema.text} />
           <ThemedText>Install</ThemedText>
         </TouchableOpacity>
       </Column>
@@ -60,6 +60,8 @@ const styles = StyleSheet.create({
   tombolInstall: {
     alignItems: 'center',
     borderRadius: Spacing.four,
+    flexDirection: 'row',
+    gap: Spacing.two,
     justifyContent: 'center',
     paddingHorizontal: Spacing.five,
     paddingVertical: Spacing.three,
