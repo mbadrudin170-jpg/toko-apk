@@ -30,7 +30,7 @@ index cbe9b97..36a08a4 100644
          // Font color
          // Defaults from spec: https://m3.material.io/components/navigation-bar/specs
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
-index 1ed5fcf..ad4f7bc 100644
+index 1ed5fcf..ebcaafa 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
 +++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/gamma/tabs/container/CustomBottomNavigationView.kt
 @@ -2,10 +2,18 @@ package com.swmansion.rnscreens.gamma.tabs.container
@@ -52,7 +52,7 @@ index 1ed5fcf..ad4f7bc 100644
  
  @SuppressLint("ViewConstructor") // Should not be restored & should only be constructed by us.
  class CustomBottomNavigationView(
-@@ -15,6 +23,75 @@ class CustomBottomNavigationView(
+@@ -15,6 +23,87 @@ class CustomBottomNavigationView(
      ReactPointerEventsView {
      private var actionOrigin: TabsActionOrigin? = null
  
@@ -83,13 +83,25 @@ index 1ed5fcf..ad4f7bc 100644
 +        dividerPaint.strokeWidth = lineHeight
 +        if (background is MaterialShapeDrawable) {
 +            val radiusPx = topCornerRadiusPx()
++            // Jalur digeser masuk setengah tebal garis agar goresan 1dp penuh berada di dalam bilah.
++            val halfLine = lineHeight / 2
 +            val topPath =
 +                Path().apply {
-+                    moveTo(0f, radiusPx)
-+                    arcTo(RectF(0f, 0f, radiusPx * 2, radiusPx * 2), 180f, 90f, false)
-+                    lineTo(width.toFloat() - radiusPx, 0f)
++                    moveTo(halfLine, radiusPx)
 +                    arcTo(
-+                        RectF(width.toFloat() - radiusPx * 2, 0f, width.toFloat(), radiusPx * 2),
++                        RectF(halfLine, halfLine, radiusPx * 2 - halfLine, radiusPx * 2 - halfLine),
++                        180f,
++                        90f,
++                        false,
++                    )
++                    lineTo(width.toFloat() - radiusPx, halfLine)
++                    arcTo(
++                        RectF(
++                            width.toFloat() - radiusPx * 2 + halfLine,
++                            halfLine,
++                            width.toFloat() - halfLine,
++                            radiusPx * 2 - halfLine,
++                        ),
 +                        270f,
 +                        90f,
 +                        false,

@@ -23,6 +23,9 @@ on:
       - 'app.json'
       - 'package.json'
       - 'package-lock.json'
+      # Tambalan patch-package: diterapkan postinstall saat npm ci
+      # sehingga mengubah kode native pada hasil instalasi dependency
+      - 'patches/**'
       # Plugin config Expo (mis. plugins/withProguardR8.js) yang
       # menulis konfigurasi Gradle/ProGuard pada hasil prebuild
       - 'plugins/**'
