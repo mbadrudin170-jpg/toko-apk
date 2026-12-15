@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -35,8 +36,7 @@ export default function Profil() {
   const pengguna = daftarPengguna.find((item) => item.id === '1');
 
   const judul = 'Profil';
-  const subjudul = 'Halaman profil masih kosong.';
-  log.info({ judul, subjudul });
+  log.info({ judul });
 
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
@@ -46,6 +46,11 @@ export default function Profil() {
 
   const tanganiTekan = () => {
     log.info({ nama });
+    const idPengguna = pengguna?.id;
+    if (idPengguna === undefined) {
+      return;
+    }
+    router.push({ pathname: '/detail-profil', params: { id: idPengguna } });
   };
 
   const tanganiTekanPengaturan = () => {
@@ -56,16 +61,13 @@ export default function Profil() {
     <SafeArea edgesBottom={false} edgesTop={true}>
       <Column style={styles.wadah}>
         <ThemedText type="subtitle">{judul}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {subjudul}
-        </ThemedText>
-
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={labelProfil}
           onPress={tanganiTekan}
           style={({ pressed }) => [
             styles.barProfil,
+            { backgroundColor: tema.backgroundElement },
             pressed ? styles.barProfilDitekan : undefined,
           ]}
         >
@@ -76,7 +78,7 @@ export default function Profil() {
               style={[
                 styles.avatar,
                 styles.avatarKosong,
-                { backgroundColor: tema.backgroundElement },
+                { backgroundColor: tema.backgroundSelected },
               ]}
             >
               <ThemedText type="smallBold">{inisial}</ThemedText>
@@ -116,8 +118,11 @@ const styles = StyleSheet.create({
   },
   barProfil: {
     alignItems: 'center',
+    borderRadius: Spacing.four,
     flexDirection: 'row',
     gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
   },
   barProfilDitekan: {
     opacity: 0.7,
