@@ -11,6 +11,7 @@ interface UlasanState {
   hapusUlasan: (id: string) => void;
   ambilUlasanBerdasarkanId: (id: string) => UlasanDummy | undefined;
   ambilDaftarUlasanBerdasarkanIdApk: (idApk: string) => UlasanDummy[];
+  hitungRataRataBintangBerdasarkanIdApk: (idApk: string) => number;
 }
 
 export const useUlasanStore = create<UlasanState>()((set, get) => ({
@@ -42,5 +43,18 @@ export const useUlasanStore = create<UlasanState>()((set, get) => ({
     const jumlahHasil = daftarHasil.length;
     log.info({ idApk, jumlahHasil });
     return daftarHasil;
+  },
+  hitungRataRataBintangBerdasarkanIdApk: (idApk) => {
+    const daftarHasil = get().daftarUlasan.filter(
+      (item) => item.idApk === idApk
+    );
+    const jumlahHasil = daftarHasil.length;
+    const totalBintang = daftarHasil.reduce(
+      (total, item) => total + item.bintang,
+      0
+    );
+    const rataRataBintang = jumlahHasil === 0 ? 0 : totalBintang / jumlahHasil;
+    log.info({ idApk, jumlahHasil, rataRataBintang });
+    return rataRataBintang;
   },
 }));

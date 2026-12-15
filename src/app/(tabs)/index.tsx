@@ -15,6 +15,7 @@ import { Spacing } from '../../../shared_react_native/src/tema/theme';
 
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
+import { useUlasanStore } from '@/store/ulasan-store';
 
 const BarisApk = memo(function BarisApk({
   item,
@@ -24,7 +25,12 @@ const BarisApk = memo(function BarisApk({
   padaTekan?: () => void;
 }) {
   const { id, logo, nama, subnama, ukuran } = item;
-  log.info({ nama });
+  const hitungRataRataBintangBerdasarkanIdApk = useUlasanStore(
+    (state) => state.hitungRataRataBintangBerdasarkanIdApk
+  );
+  const rataRataBintang = hitungRataRataBintangBerdasarkanIdApk(id);
+  const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
+  log.info({ nama, rataRataBintangTeks });
 
   const tanganiTekan = () => {
     log.info({ nama });
@@ -42,7 +48,7 @@ const BarisApk = memo(function BarisApk({
           {subnama}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {ukuran}
+          {rataRataBintangTeks} {ukuran}
         </ThemedText>
       </Column>
     </TouchableOpacity>
