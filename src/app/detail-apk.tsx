@@ -189,16 +189,38 @@ const BarisKoleksi = memo(function BarisKoleksi({
   ontap: () => void;
 }) {
   const { height: tinggiLayar } = useWindowDimensions();
+  const [rasioDimuat, setRasioDimuat] = useState<{
+    alamat: string;
+    rasio: number;
+  } | null>(null);
   const tinggiGambar = tinggiLayar / 3;
   const { gambar, nomor } = koleksi;
   log.info({ nomor, tinggiGambar });
+
+  const rasioGambar =
+    rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : 9 / 16;
 
   return (
     <TouchableOpacity onPress={ontap}>
       <Image
         source={gambar}
-        style={[styles.gambar, { height: tinggiGambar }]}
+        style={[
+          styles.gambar,
+          { height: tinggiGambar, aspectRatio: rasioGambar },
+        ]}
         contentFit="cover"
+        onLoad={(event) => {
+          const lebarAsli = event.source.width;
+          const tinggiAsli = event.source.height;
+          const alamatDimuat = event.source.url;
+          log.info({ nomor, alamatDimuat, lebarAsli, tinggiAsli });
+          if (alamatDimuat === gambar && lebarAsli > 0 && tinggiAsli > 0) {
+            setRasioDimuat({
+              alamat: alamatDimuat,
+              rasio: lebarAsli / tinggiAsli,
+            });
+          }
+        }}
       />
     </TouchableOpacity>
   );
@@ -324,6 +346,7 @@ export default function DetailApk() {
 
       <Modal
         visible={modalVisible}
+        animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
         <TouchableOpacity
@@ -336,7 +359,11 @@ export default function DetailApk() {
           }}
           onPress={() => setModalVisible(false)}
         >
-          <Image source={koleksiDipilih?.gambar} style={{ flex: 1 }} />
+          <Image
+            source={koleksiDipilih?.gambar}
+            style={{ flex: 1 }}
+            contentFit="contain"
+          />
         </TouchableOpacity>
       </Modal>
     </SafeArea>
@@ -362,7 +389,6 @@ const styles = StyleSheet.create({
     width: 48,
   },
   gambar: {
-    aspectRatio: 9 / 16,
     borderRadius: Spacing.two,
   },
   tombolInstall: {
