@@ -4,11 +4,10 @@ import { log } from '../../shared_react_native/src/log/logger';
 
 import { daftarApkDummy } from '@/dummy/apk-dummy';
 import type { ApkDummy } from '@/dummy/apk-dummy';
-import { usePenggunaStore } from '@/store/pengguna-store';
 
 interface ApkState {
   daftarApk: ApkDummy[];
-  tambahApk: (apk: ApkDummy, idPenambah: string) => boolean;
+  tambahApk: (apk: ApkDummy, idPenambah: string) => void;
   hapusApk: (id: string) => void;
   ambilApkBerdasarkanId: (id: string) => ApkDummy | undefined;
 }
@@ -16,21 +15,12 @@ interface ApkState {
 export const useApkStore = create<ApkState>()((set, get) => ({
   daftarApk: daftarApkDummy,
   tambahApk: (apk, idPenambah) => {
-    const penambah = usePenggunaStore
-      .getState()
-      .ambilPenggunaBerdasarkanId(idPenambah);
-    const bolehMenambah = penambah?.bolehTambahApk === true;
     const idApk = apk.id;
-    if (!bolehMenambah) {
-      log.error({ idApk, idPenambah, bolehMenambah });
-      return false;
-    }
     const apkTersimpan: ApkDummy = { ...apk, idPenambah };
     const daftarBaru = [...get().daftarApk, apkTersimpan];
     const jumlahDaftarApk = daftarBaru.length;
-    log.info({ idApk, idPenambah, bolehMenambah, jumlahDaftarApk });
+    log.info({ idApk, idPenambah, jumlahDaftarApk });
     set({ daftarApk: daftarBaru });
-    return true;
   },
   hapusApk: (id) => {
     const daftarBaru = get().daftarApk.filter((item) => item.id !== id);

@@ -176,7 +176,7 @@ export default function FormApk() {
       return Number.isFinite(nomorId) && nomorId > maks ? nomorId : maks;
     }, 0);
     const idApkBaru = String(idTerbesar + 1);
-    const berhasilDitambah = tambahApk(
+    tambahApk(
       {
         id: idApkBaru,
         applicationId: applicationIdBaru,
@@ -188,10 +188,6 @@ export default function FormApk() {
       },
       id
     );
-    if (!berhasilDitambah) {
-      setGalat('APK tidak dapat ditambahkan.');
-      return;
-    }
     const idKoleksiTerbesar = daftarKoleksi.reduce((maksimum, item) => {
       const nomorId = Number(item.id);
       return Number.isFinite(nomorId) && nomorId > maksimum

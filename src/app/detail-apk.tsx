@@ -144,7 +144,6 @@ const BagianMengunduh = memo(function BagianMengunduh({
     ((sudutAwalProgres + nilaiProgres * 360) * Math.PI) / 180;
   const posisiTombolX = titikPusat + jariJari * Math.cos(sudutProgres);
   const posisiTombolY = titikPusat + jariJari * Math.sin(sudutProgres);
-
   return (
     <Row style={styles.barMengunduh}>
       <View
