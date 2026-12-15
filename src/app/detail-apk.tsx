@@ -72,7 +72,6 @@ export default function DetailApk() {
     setmengunduh(false);
   }, []);
 
-
   if (!apk) return <ThemedText>Apk tidak ditemukan</ThemedText>;
 
   return (
@@ -89,7 +88,7 @@ export default function DetailApk() {
               <ThemedText>{apk.nama}</ThemedText>
             </Column>
             <TouchableOpacity
-            onPress={batal}
+              onPress={batal}
               style={[
                 styles.tombolBatal,
                 { backgroundColor: tema.backgroundElement },
