@@ -33,6 +33,7 @@
           "imageWidth": 76
         }
       ],
+      "expo-image-picker",
       "./plugins/withProguardR8"
     ],
     "experiments": {
