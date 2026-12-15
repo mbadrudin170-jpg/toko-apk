@@ -3,7 +3,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { log } from '../../shared_react_native/src/log/logger';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
-export default function AppTabs() {
+export function AppTabs() {
   const colors = useTheme();
   log.info({ colors });
 
@@ -29,7 +29,10 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="explore">
         <NativeTabs.Trigger.Label>Cari</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: 'magnifyingglass', selected: 'magnifyingglass.circle.fill' }}
+          sf={{
+            default: 'magnifyingglass',
+            selected: 'magnifyingglass.circle.fill',
+          }}
           md="search"
           renderingMode="template"
         />

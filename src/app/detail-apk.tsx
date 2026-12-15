@@ -25,7 +25,7 @@ import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
-import LabelBintang from '@/components/label-bintang';
+import { LabelBintang } from '@/components/label-bintang';
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 import { useApkStore } from '@/store/apk-store';

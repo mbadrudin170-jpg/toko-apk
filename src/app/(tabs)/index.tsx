@@ -14,7 +14,7 @@ import {
 import { log } from '../../../shared_react_native/src/log/logger';
 import { Spacing } from '../../../shared_react_native/src/tema/theme';
 
-import LabelBintang from '@/components/label-bintang';
+import { LabelBintang } from '@/components/label-bintang';
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useUlasanStore } from '@/store/ulasan-store';

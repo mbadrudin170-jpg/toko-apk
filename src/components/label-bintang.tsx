@@ -10,7 +10,7 @@ interface LabelBintangProps {
   rataRataBintangTeks: string;
 }
 
-const LabelBintang = memo(function LabelBintang({
+export const LabelBintang = memo(function LabelBintang({
   rataRataBintangTeks,
 }: LabelBintangProps) {
   const tema = useTheme();
@@ -33,5 +33,3 @@ const LabelBintang = memo(function LabelBintang({
     </Row>
   );
 });
-
-export default LabelBintang;
