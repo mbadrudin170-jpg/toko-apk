@@ -1,14 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  StyleSheet,
+  TouchableOpacity,
+  useWindowDimensions,
+} from 'react-native';
 
 import {
   AppBar,
   Column,
   Row,
   SafeArea,
+  SizedBox,
   ThemedText,
 } from '../../shared_react_native/src/componen';
 import { log } from '../../shared_react_native/src/log/logger';
@@ -16,6 +22,7 @@ import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import type { ApkDummy } from '@/dummy/apk-dummy';
+import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 
@@ -85,7 +92,33 @@ const BagianMengunduh = memo(function BagianMengunduh({
   );
 });
 
+const BarisKoleksi = memo(function BarisKoleksi({
+  koleksi,
+}: {
+  koleksi: KoleksiDummy;
+}) {
+  const { height: tinggiLayar } = useWindowDimensions();
+  const tinggiGambar = tinggiLayar / 2;
+  const { gambar, nomor } = koleksi;
+  log.info({ nomor, tinggiGambar });
+
+  return (
+    <Column>
+      <Image
+        source={gambar}
+        style={[styles.gambar, { height: tinggiGambar }]}
+        contentFit="cover"
+      />
+      <ThemedText>{nomor}</ThemedText>
+    </Column>
+  );
+});
+
 export default function DetailApk() {
+  const { height: tinggiLayar } = useWindowDimensions();
+  const tinggiGambar = tinggiLayar / 2;
+  const lebarGambar = (tinggiGambar * 9) / 16;
+  const perkiraanLebarItem = lebarGambar;
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [mengunduh, setmengunduh] = useState(false);
   const { ambilApkBerdasarkanId } = useApkStore();
@@ -102,11 +135,17 @@ export default function DetailApk() {
   const batal = useCallback(() => {
     setmengunduh(false);
   }, []);
-  const daftarKoleksi = useCallback(() => {
-    if (!id) return [];
-    return ambilApkBerdasarkanId(id);
-  }, [ambilApkBerdasarkanId, id]);
-  
+  const daftarKoleksi = useCallback((): KoleksiDummy[] => {
+    if (!id) {
+      log.info({ id });
+      return [];
+    }
+    const hasil = ambilDaftarKoleksiBerdasarkanIdApk(id);
+    const jumlahHasil = hasil.length;
+    log.info({ id, jumlahHasil });
+    return hasil;
+  }, [ambilDaftarKoleksiBerdasarkanIdApk, id]);
+
   if (!apk) return <ThemedText>Apk tidak ditemukan</ThemedText>;
 
   return (
@@ -121,6 +160,16 @@ export default function DetailApk() {
         ) : (
           <BagianDetailApk apk={apk} unduh={unduh} />
         )}
+        <LegendList
+          horizontal
+          style={{ height: tinggiGambar + 24 }}
+          data={daftarKoleksi()}
+          keyExtractor={(item) => item.id}
+          recycleItems
+          estimatedItemSize={perkiraanLebarItem}
+          renderItem={({ item }) => <BarisKoleksi koleksi={item} />}
+          ItemSeparatorComponent={() => <SizedBox width={Spacing.one} />}
+        />
       </Column>
     </SafeArea>
   );
@@ -130,6 +179,10 @@ const styles = StyleSheet.create({
   logo: {
     width: 48,
     height: 48,
+    borderRadius: Spacing.two,
+  },
+  gambar: {
+    aspectRatio: 9 / 16,
     borderRadius: Spacing.two,
   },
   tombolInstall: {
