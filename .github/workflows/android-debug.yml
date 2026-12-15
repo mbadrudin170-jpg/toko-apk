@@ -85,12 +85,17 @@ jobs:
       # bila secret belum dibuat langkah dilewati secara efektif dan
       # plugin withSigningKeystore kemudian tidak menyuntikkan signing
       # config sehingga build memakai penandatanganan debug bawaan.
+      # Whitespace hasil tempelan (spasi, tab, carriage return) dibuang
+      # lebih dulu karena base64 GNU menolak karakter di luar alfabetnya.
       - name: Siapkan keystore penandatanganan
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
-            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/toko-apk.keystore"
+            if ! printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > "${RUNNER_TEMP}/toko-apk.keystore"; then
+              echo "Isi secret ANDROID_KEYSTORE_BASE64 bukan base64 yang valid; buat ulang nilainya dengan base64 -w 0 lalu tempel utuh sebagai satu baris."
+              exit 1
+            fi
           else
             echo "Secret ANDROID_KEYSTORE_BASE64 belum dibuat; penandatanganan tetap dilewati."
           fi
