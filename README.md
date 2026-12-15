@@ -2,7 +2,7 @@
 
 Kerangka awal aplikasi mobile `toko-apk` yang dibangun dengan Expo (React Native) dan Expo Router. Aplikasi memakai tema, komponen, dan logger bersama dari submodule `shared_react_native`, serta aturan kerja AI dari submodule `docs`.
 
-Pada tahap ini aplikasi masih berupa kerangka: dua tab (`index` dan `explore`) masih menampilkan teks contoh, dan data APK masih berupa data dummy di `src/dummy/apk-dummy.ts`.
+Pada tahap ini aplikasi masih berupa kerangka: dua tab (`index` dan `cari`) masih menampilkan teks contoh, dan data APK masih berupa data dummy di `src/dummy/apk-dummy.ts`.
 
 ## Prasyarat
 
@@ -38,7 +38,7 @@ Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tun
 
 | Path                 | Fungsi                                                                 |
 | -------------------- | ---------------------------------------------------------------------- |
-| `src/app/`           | Layar dengan file-based routing Expo Router (`_layout.tsx`, `index.tsx`, `explore.tsx`) |
+| `src/app/`           | Layar dengan file-based routing Expo Router (`_layout.tsx`, `index.tsx`, `cari.tsx`) |
 | `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`) dan `AnimatedSplashOverlay` |
 | `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts` |
 | `src/dummy/`         | Data dummy untuk pengembangan (`apk-dummy.ts`: `id`, `nama`, dan `gambar`) |

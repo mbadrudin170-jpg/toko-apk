@@ -26,7 +26,7 @@ export function AppTabs() {
         />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="explore">
+      <NativeTabs.Trigger name="cari">
         <NativeTabs.Trigger.Label>Cari</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{
