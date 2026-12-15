@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Crypto from 'expo-crypto';
+import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -23,6 +24,7 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import { TipeUkuran } from '@/dummy/apk-dummy';
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
+import { klienSupabase } from '@/lib/supabase';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { usePenggunaStore } from '@/store/pengguna-store';
@@ -92,6 +94,8 @@ export default function FormApk() {
   const [nama, setNama] = useState(() => apkDiubah?.nama ?? '');
   const [subnama, setSubnama] = useState(() => apkDiubah?.subnama ?? '');
   const [logoTerpilih, setLogoTerpilih] = useState(() => apkDiubah?.logo ?? '');
+  const [urlApkTeks, setUrlApkTeks] = useState(() => apkDiubah?.urlApk ?? '');
+  const [berkasApkTerpilih, setBerkasApkTerpilih] = useState('');
   const [ukuranTeks, setUkuranTeks] = useState(() =>
     apkDiubah === undefined ? '' : String(apkDiubah.ukuran)
   );
@@ -106,6 +110,7 @@ export default function FormApk() {
   const applicationIdBaru = applicationId.trim();
   const namaBaru = nama.trim();
   const subnamaBaru = subnama.trim();
+  const urlApkBaru = urlApkTeks.trim();
   const logoDipilih = logoTerpilih.length > 0;
   const ukuranAngka = Number(ukuranTeks.trim());
   const ukuranValid = Number.isFinite(ukuranAngka) && ukuranAngka > 0;
@@ -161,6 +166,62 @@ export default function FormApk() {
       tampilkanToast('Foto tidak dapat dipilih', 'error', 'Coba lagi.');
       return [];
     }
+  };
+
+  const tanganiPilihBerkasApk = async () => {
+    try {
+      const hasil = await File.pickFileAsync({
+        mimeTypes: ['application/vnd.android.package-archive'],
+        multipleFiles: false,
+      });
+      const dibatalkan = hasil.canceled;
+      const uriBerkas = hasil.canceled ? undefined : hasil.result.uri;
+      const punyaBerkas = uriBerkas !== undefined && uriBerkas.length > 0;
+      log.info({ dibatalkan, punyaBerkas });
+      if (punyaBerkas) {
+        setBerkasApkTerpilih(uriBerkas);
+      }
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ pesanKesalahan });
+      tampilkanToast('Berkas APK tidak dapat dipilih', 'error', 'Coba lagi.');
+    }
+  };
+
+  const unggahBerkasApkBilaAda = async (
+    idApkTujuan: string
+  ): Promise<string> => {
+    const alamatTautan = urlApkBaru;
+    const punyaBerkas = berkasApkTerpilih.length > 0;
+    const punyaTautan = alamatTautan.length > 0;
+    log.info({ idApkTujuan, punyaBerkas, punyaTautan });
+    if (!punyaBerkas) {
+      return alamatTautan;
+    }
+    if (klienSupabase === null) {
+      throw new Error('Supabase belum dikonfigurasi.');
+    }
+    const respons = await fetch(berkasApkTerpilih);
+    const gumpalan = await respons.arrayBuffer();
+    const panjangBerkas = gumpalan.byteLength;
+    log.info({ idApkTujuan, panjangBerkas });
+    const jalurBerkas = `${idApkTujuan}.apk`;
+    const hasilUnggah = await klienSupabase.storage
+      .from('apk-berkas')
+      .upload(jalurBerkas, gumpalan, {
+        contentType: 'application/vnd.android.package-archive',
+        upsert: true,
+      });
+    if (hasilUnggah.error !== null) {
+      const pesanKesalahan = ambilPesanKesalahan(hasilUnggah.error);
+      log.error({ idApkTujuan, pesanKesalahan });
+      throw new Error('Unggahan berkas APK gagal.');
+    }
+    const alamatPublik = klienSupabase.storage
+      .from('apk-berkas')
+      .getPublicUrl(jalurBerkas).data.publicUrl;
+    log.info({ idApkTujuan, alamatPublik });
+    return alamatPublik;
   };
 
   const tanganiPilihLogo = async () => {
@@ -244,12 +305,24 @@ export default function FormApk() {
         return;
       }
       log.info({ idApk, applicationIdBaru });
+      let urlApkResolusi: string;
+      try {
+        urlApkResolusi = await unggahBerkasApkBilaAda(idApk);
+      } catch (e) {
+        const pesanKesalahan = ambilPesanKesalahan(e);
+        log.error({ idApk, pesanKesalahan });
+        tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
+        return;
+      }
+      const punyaUrlApk = urlApkResolusi.length > 0;
+      log.info({ idApk, punyaUrlApk });
       try {
         await ubahApk(idApk, {
           applicationId: applicationIdBaru,
           nama: namaBaru,
           subnama: subnamaBaru,
           logo: logoTerpilih,
+          urlApk: urlApkResolusi,
           ukuran: ukuranAngka,
           tipeUkuran,
         });
@@ -303,6 +376,17 @@ export default function FormApk() {
       return;
     }
     const idApkBaru = Crypto.randomUUID();
+    let urlApkResolusi: string;
+    try {
+      urlApkResolusi = await unggahBerkasApkBilaAda(idApkBaru);
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ idApkBaru, pesanKesalahan });
+      tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
+      return;
+    }
+    const punyaUrlApk = urlApkResolusi.length > 0;
+    log.info({ idApkBaru, punyaUrlApk });
     try {
       await tambahApk(
         {
@@ -311,6 +395,7 @@ export default function FormApk() {
           nama: namaBaru,
           subnama: subnamaBaru,
           logo: logoTerpilih,
+          urlApk: urlApkResolusi,
           ukuran: ukuranAngka,
           tipeUkuran,
         },
@@ -426,6 +511,35 @@ export default function FormApk() {
               );
             })}
           </View>
+          <ThemedText type="smallBold">Berkas APK</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Unggah berkas .apk ke Supabase Storage, atau isi tautan GitHub
+            Releases di bawah ini. Berkas terpilih lebih didahulukan.
+          </ThemedText>
+          <Pressable
+            onPress={() => {
+              void tanganiPilihBerkasApk();
+            }}
+            style={({ pressed }) => [
+              styles.tombolPemilih,
+              { backgroundColor: tema.backgroundElement },
+              pressed ? styles.tombolPemilihDitekan : undefined,
+            ]}
+          >
+            <ThemedText type="smallBold">
+              {berkasApkTerpilih.length > 0
+                ? 'Ganti Berkas APK'
+                : 'Pilih Berkas APK'}
+            </ThemedText>
+          </Pressable>
+          <InputTeks
+            label="Tautan APK (GitHub Releases)"
+            value={urlApkTeks}
+            onChangeText={setUrlApkTeks}
+            placeholder="https://github.com/…/releases/…/app.apk"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
           <ThemedText type="smallBold">Koleksi Foto</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {jumlahFotoTampil} dari {MAKS_FOTO_KOLEKSI}

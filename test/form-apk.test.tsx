@@ -189,6 +189,7 @@ const apkDiubah: ApkDummy = {
   nama: 'Aplikasi Satu',
   subnama: 'Sosial',
   logo: 'https://example.invalid/logo-satu.png',
+  urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
 };

@@ -89,6 +89,7 @@ const apkMilikPengguna: ApkDummy = {
   nama: 'Aplikasi Satu',
   subnama: 'Sosial',
   logo: 'https://example.invalid/logo-satu.png',
+  urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
 };
@@ -100,6 +101,7 @@ const apkMilikLain: ApkDummy = {
   nama: 'Aplikasi Dua',
   subnama: 'Hiburan',
   logo: 'https://example.invalid/logo-dua.png',
+  urlApk: '',
   ukuran: 24,
   tipeUkuran: TipeUkuran.MB,
 };

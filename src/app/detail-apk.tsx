@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
+import { File, Paths, type DownloadTask } from 'expo-file-system';
 import { Image } from 'expo-image';
+import * as IntentLauncher from 'expo-intent-launcher';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -26,7 +28,10 @@ import {
   jepitAngka,
   pemformatJumlahRingkas,
 } from '../../shared_react_native/src/format';
-import { log } from '../../shared_react_native/src/log/logger';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -42,7 +47,8 @@ const jumlahUnduhanDetail = 100;
 const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhanDetail);
 const rasioGambarAwal = 9 / 16;
 const persenMaksimum = 100;
-const intervalUnduhanMs = 100;
+const tipeMimeApk = 'application/vnd.android.package-archive';
+const aksiLihatAndroid = 'android.intent.action.VIEW';
 const sudutAwalProgres = -90;
 const diameterLingkaranProgres = 64;
 const lebarGarisProgres = 4;
@@ -56,7 +62,7 @@ interface BagianDetailApkProps {
   apk: ApkDummy;
   rataRataBintangTeks: string;
   jumlahUlasanTeks: string;
-  unduh: () => void;
+  unduh: () => Promise<void>;
 }
 
 const BagianDetailApk = memo(function BagianDetailApk({
@@ -66,14 +72,16 @@ const BagianDetailApk = memo(function BagianDetailApk({
   unduh,
 }: BagianDetailApkProps) {
   const tema = useTheme();
-  const { logo, nama, subnama, tipeUkuran, ukuran } = apk;
+  const { logo, nama, subnama, tipeUkuran, ukuran, urlApk } = apk;
   const ukuranTeks = `${ukuran} ${tipeUkuran}`;
+  const punyaUrlApk = urlApk.length > 0;
   log.info({
     nama,
     rataRataBintangTeks,
     jumlahUlasanTeks,
     ukuranTeks,
     jumlahUnduhanTeks,
+    punyaUrlApk,
   });
 
   return (
@@ -119,6 +127,15 @@ const BagianDetailApk = memo(function BagianDetailApk({
         <Ionicons name="download-outline" size={20} color={tema.text} />
         <ThemedText>Install</ThemedText>
       </TouchableOpacity>
+      {punyaUrlApk ? null : (
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+          style={styles.teksKeterangan}
+        >
+          Berkas APK belum tersedia untuk aplikasi ini.
+        </ThemedText>
+      )}
     </Column>
   );
 });
@@ -327,14 +344,74 @@ export default function DetailApk() {
     }
   }, []);
 
-  const unduh = useCallback(() => {
-    log.info({ mengunduh, persenUnduhan });
+  const berkasUnduhanRef = useRef<DownloadTask | null>(null);
+  const unduh = useCallback(async () => {
+    const alamatBerkas = apk?.urlApk ?? '';
+    const punyaAlamatBerkas = alamatBerkas.length > 0;
+    log.info({ mengunduh, persenUnduhan, punyaAlamatBerkas });
+    if (!punyaAlamatBerkas || apk === undefined) {
+      return;
+    }
+    const idApk = apk.id;
+    const namaUnduhan = `${idApk}.apk`;
     setPersenUnduhan(0);
     setMengunduh(true);
-  }, [mengunduh, persenUnduhan]);
+    const berkasTujuan = new File(Paths.cache, namaUnduhan);
+    const berkasSudahAda = berkasTujuan.exists;
+    const sudahAdaBerkas = berkasSudahAda === true;
+    log.info({ idApk, sudahAdaBerkas });
+    if (sudahAdaBerkas) {
+      berkasTujuan.delete();
+    }
+    const tugasUnduh = File.createDownloadTask(alamatBerkas, berkasTujuan, {
+      onProgress: (kemajuan) => {
+        const totalBaik = kemajuan.bytesWritten;
+        const totalHarapan = kemajuan.totalBytes;
+        const persenHitung =
+          totalHarapan > 0
+            ? Math.round((totalBaik / totalHarapan) * persenMaksimum)
+            : 0;
+        const persenBaru = jepitAngka(persenHitung, 0, persenMaksimum);
+        log.info({ idApk, totalBaik, totalHarapan, persenBaru });
+        setPersenUnduhan(persenBaru);
+      },
+    });
+    berkasUnduhanRef.current = tugasUnduh;
+    try {
+      const berkasHasil = await tugasUnduh.downloadAsync();
+      const berhasilUnduh = berkasHasil !== null;
+      log.info({ idApk, berhasilUnduh });
+      if (!berhasilUnduh) {
+        setMengunduh(false);
+        return;
+      }
+      setPersenUnduhan(persenMaksimum);
+      const alamatBerkasLokal: string = berkasTujuan.uri;
+      log.info({ alamatBerkasLokal });
+      const intentHasil = await IntentLauncher.startActivityAsync(
+        aksiLihatAndroid,
+        {
+          data: alamatBerkasLokal,
+          flags: 1,
+          type: tipeMimeApk,
+        }
+      );
+      const kodeHasil = intentHasil.resultCode;
+      log.info({ idApk, kodeHasil });
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ idApk, pesanKesalahan });
+    } finally {
+      berkasUnduhanRef.current = null;
+      setMengunduh(false);
+    }
+  }, [apk, mengunduh, persenUnduhan]);
 
   const batal = useCallback(() => {
-    log.info({ mengunduh, persenUnduhan });
+    const tugasAktif = berkasUnduhanRef.current;
+    const adaTugasAktif = tugasAktif !== null;
+    log.info({ mengunduh, persenUnduhan, adaTugasAktif });
+    tugasAktif?.pause();
     setPersenUnduhan(0);
     setMengunduh(false);
   }, [mengunduh, persenUnduhan]);
@@ -350,24 +427,6 @@ export default function DetailApk() {
     log.info({ modalTampil });
     setModalTampil(false);
   }, [modalTampil]);
-
-  useEffect(() => {
-    if (!mengunduh) {
-      return;
-    }
-    // Dimulai dari 0 karena unduh() selalu mereset persen sebelum mengaktifkan unduhan.
-    let persenSaatIni = 0;
-    const timer = setInterval(() => {
-      persenSaatIni = Math.min(persenSaatIni + 1, persenMaksimum);
-      setPersenUnduhan(persenSaatIni);
-      if (persenSaatIni >= persenMaksimum) {
-        clearInterval(timer);
-      }
-    }, intervalUnduhanMs);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [mengunduh]);
 
   useEffect(() => {
     if (mengunduh && persenUnduhan === persenMaksimum) {
@@ -488,6 +547,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.five,
     paddingVertical: Spacing.three,
+  },
+  teksKeterangan: {
+    alignSelf: 'center',
   },
   tombolBatal: {
     alignItems: 'center',

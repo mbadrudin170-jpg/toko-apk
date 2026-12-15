@@ -11,6 +11,7 @@ export interface ApkDummy {
   nama: string;
   subnama: string;
   logo: string;
+  urlApk: string;
   ukuran: number;
   tipeUkuran: TipeUkuran;
 }
@@ -22,6 +23,7 @@ export const daftarApkDummy: ApkDummy[] = [
     nama: 'Aplikasi Satu',
     subnama: 'Sosial',
     logo: 'https://picsum.photos/seed/aplikasi-satu/200/200',
+    urlApk: '',
     ukuran: 12,
     tipeUkuran: TipeUkuran.MB,
   },
@@ -31,6 +33,7 @@ export const daftarApkDummy: ApkDummy[] = [
     nama: 'Aplikasi Dua',
     subnama: 'Hiburan',
     logo: 'https://picsum.photos/seed/aplikasi-dua/200/200',
+    urlApk: '',
     ukuran: 24,
     tipeUkuran: TipeUkuran.MB,
   },
@@ -40,6 +43,7 @@ export const daftarApkDummy: ApkDummy[] = [
     nama: 'Aplikasi Tiga',
     subnama: 'Produktivitas',
     logo: 'https://picsum.photos/seed/aplikasi-tiga/200/200',
+    urlApk: '',
     ukuran: 8,
     tipeUkuran: TipeUkuran.MB,
   },

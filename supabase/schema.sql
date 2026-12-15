@@ -40,6 +40,7 @@ create table if not exists public.apk (
   nama text not null check (char_length(btrim(nama)) > 0),
   subnama text not null default '',
   logo text not null default '',
+  url_apk text not null default '',
   ukuran numeric not null check (ukuran >= 0),
   tipe_ukuran text not null check (tipe_ukuran in ('KB', 'MB', 'GB')),
   created_at timestamptz not null default now(),
@@ -90,6 +91,39 @@ drop trigger if exists trg_ulasan_updated_at on public.ulasan;
 create trigger trg_ulasan_updated_at
   before update on public.ulasan
   for each row execute function public.set_updated_at();
+
+-- Kolom alamat berkas untuk pangkalan data lama yang tabel apk-nya sudah
+-- dibuat sebelum kolom ini ada; baris lama mendapat alamat kosong sehingga
+-- tombol Install menampilkan keadaan alamat berkas belum tersedia.
+alter table public.apk add column if not exists url_apk text not null default '';
+
+-- Bucket berkas APK untuk Supabase Storage. Alamat publiknya dibaca tanpa
+-- login lewat kunci anon; unggahan hanya untuk pengguna yang sudah masuk.
+insert into storage.buckets (id, name, public)
+values ('apk-berkas', 'apk-berkas', true)
+on conflict (id) do nothing;
+
+drop policy if exists "berkas apk boleh dibaca siapa saja" on storage.objects;
+create policy "berkas apk boleh dibaca siapa saja"
+  on storage.objects for select
+  using (bucket_id = 'apk-berkas');
+
+drop policy if exists "berkas apk hanya diunggah pengguna masuk" on storage.objects;
+create policy "berkas apk hanya diunggah pengguna masuk"
+  on storage.objects for insert
+  using (bucket_id = 'apk-berkas' and auth.uid() is not null)
+  with check (bucket_id = 'apk-berkas' and auth.uid() is not null);
+
+drop policy if exists "berkas apk hanya diubah pengguna masuk" on storage.objects;
+create policy "berkas apk hanya diubah pengguna masuk"
+  on storage.objects for update
+  using (bucket_id = 'apk-berkas' and auth.uid() is not null)
+  with check (bucket_id = 'apk-berkas' and auth.uid() is not null);
+
+drop policy if exists "berkas apk hanya dihapus pengguna masuk" on storage.objects;
+create policy "berkas apk hanya dihapus pengguna masuk"
+  on storage.objects for delete
+  using (bucket_id = 'apk-berkas' and auth.uid() is not null);
 
 alter table public.pengguna enable row level security;
 alter table public.apk enable row level security;

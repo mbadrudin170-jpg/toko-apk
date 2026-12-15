@@ -40,6 +40,7 @@ export type TabelApk = {
     nama: string;
     subnama?: string;
     logo?: string;
+    url_apk?: string;
     ukuran: number;
     tipe_ukuran: TipeUkuran;
   };
@@ -49,6 +50,7 @@ export type TabelApk = {
     nama?: string;
     subnama?: string;
     logo?: string;
+    url_apk?: string;
     ukuran?: number;
     tipe_ukuran?: TipeUkuran;
   };
@@ -141,6 +143,7 @@ export const skemaBarisApk = z.object({
   nama: z.string().min(1),
   subnama: z.string(),
   logo: z.string(),
+  url_apk: z.string(),
   ukuran: z.number().nonnegative(),
   tipe_ukuran: z.enum(TipeUkuran),
 });

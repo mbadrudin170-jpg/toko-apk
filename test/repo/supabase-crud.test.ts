@@ -126,6 +126,7 @@ const barisApkSatu: Record<string, unknown> = {
   nama: 'Aplikasi Satu',
   subnama: 'Sosial',
   logo: 'https://example.invalid/logo.png',
+  url_apk: '',
   ukuran: 12,
   tipe_ukuran: TipeUkuran.MB,
 };
@@ -185,7 +186,7 @@ describe('ambil daftar', () => {
     expect(hasil[0]?.idPenambah).toBe('pengguna-1');
     expect(panggilanRantai).toContain('from:apk');
     expect(panggilanRantai).toContain(
-      'select:id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
+      'select:id, id_penambah, application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran'
     );
     expect(panggilanRantai).not.toContain('select:*');
     expect(panggilanRantai).toContain('order:created_at');
@@ -241,7 +242,7 @@ describe('ambil satu baris', () => {
 
     expect(hasil.nama).toBe('Aplikasi Satu');
     expect(panggilanRantai).toContain(
-      'select:id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
+      'select:id, id_penambah, application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran'
     );
     expect(panggilanRantai).not.toContain('select:*');
     expect(panggilanRantai).toContain('eq:id:apk-1');
@@ -276,6 +277,7 @@ describe('tambah data', () => {
       nama: 'Aplikasi Satu',
       subnama: 'Sosial',
       logo: 'https://example.invalid/logo.png',
+      urlApk: '',
       ukuran: 12,
       tipeUkuran: TipeUkuran.MB,
     });
@@ -299,6 +301,7 @@ describe('tambah data', () => {
       nama: 'Kopi',
       subnama: 'Minuman',
       logo: 'https://example.invalid/logo.png',
+      urlApk: '',
       ukuran: 10,
       tipeUkuran: TipeUkuran.MB,
     });
@@ -320,6 +323,7 @@ describe('tambah data', () => {
       nama: 'Kopi',
       subnama: 'Minuman',
       logo: 'https://example.invalid/logo.png',
+      urlApk: '',
       ukuran: 10,
       tipeUkuran: TipeUkuran.MB,
     });
@@ -340,6 +344,7 @@ describe('tambah data', () => {
       nama: 'Kopi',
       subnama: 'Minuman',
       logo: 'https://example.invalid/logo.png',
+      urlApk: '',
       ukuran: 10,
       tipeUkuran: TipeUkuran.MB,
     });

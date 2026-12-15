@@ -28,6 +28,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
   const nama = baris.nama;
   const subnama = baris.subnama;
   const logo = baris.logo;
+  const urlApk = baris.url_apk;
   const ukuran = baris.ukuran;
   const tipeUkuran = baris.tipe_ukuran;
   const idPenambahMentah = baris.id_penambah;
@@ -40,6 +41,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
     nama,
     subnama,
     logo,
+    urlApk,
     ukuran,
     tipeUkuran,
   };
@@ -98,6 +100,7 @@ export async function tambahApk(apk: ApkDummy): Promise<ApkDummy> {
     nama: apk.nama,
     subnama: apk.subnama,
     logo: apk.logo,
+    url_apk: apk.urlApk,
     ukuran: apk.ukuran,
     tipe_ukuran: apk.tipeUkuran,
   };
@@ -136,6 +139,9 @@ export async function ubahApk(
   }
   if (perubahan.logo !== undefined) {
     barisUbah.logo = perubahan.logo;
+  }
+  if (perubahan.urlApk !== undefined) {
+    barisUbah.url_apk = perubahan.urlApk;
   }
   if (perubahan.ukuran !== undefined) {
     barisUbah.ukuran = perubahan.ukuran;

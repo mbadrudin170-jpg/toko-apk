@@ -34,7 +34,16 @@ export default function DetailApkPengembang() {
   const applicationIdApk = apk?.applicationId;
   const ukuranApkTeks =
     apk === undefined ? undefined : `${apk.ukuran} ${apk.tipeUkuran}`;
-  log.info({ namaApk, punyaSubnama, applicationIdApk, ukuranApkTeks });
+  const alamatBerkasApk = apk?.urlApk;
+  const punyaUrlApk =
+    alamatBerkasApk !== undefined && alamatBerkasApk.length > 0;
+  log.info({
+    namaApk,
+    punyaSubnama,
+    applicationIdApk,
+    ukuranApkTeks,
+    punyaUrlApk,
+  });
   const daftarKoleksiMentah =
     apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
   const daftarKoleksiApk = [...daftarKoleksiMentah].sort(
@@ -96,6 +105,12 @@ export default function DetailApkPengembang() {
             <Column style={styles.barisDetail}>
               <ThemedText type="smallBold">Ukuran</ThemedText>
               <ThemedText style={styles.teksTengah}>{ukuranApkTeks}</ThemedText>
+            </Column>
+            <Column style={styles.barisDetail}>
+              <ThemedText type="smallBold">Berkas APK</ThemedText>
+              <ThemedText style={styles.teksTengah}>
+                {punyaUrlApk ? 'Tersedia' : 'Belum tersedia'}
+              </ThemedText>
             </Column>
           </Column>
         ) : (

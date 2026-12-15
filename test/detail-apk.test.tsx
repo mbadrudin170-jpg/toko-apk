@@ -24,6 +24,17 @@ function anakMengandungTeks(nilai: unknown, teksDicari: string): boolean {
   return false;
 }
 
+function cariTombolInstall(pemilikPohon: unknown): PohonElemen | undefined {
+  const semuaElemen = kumpulkanElemenTerluas(pemilikPohon);
+  return semuaElemen.find((elemen) => {
+    const props = elemen.props;
+    if (props === undefined || !('onPress' in props)) {
+      return false;
+    }
+    return anakMengandungTeks(props.children, 'Install');
+  });
+}
+
 function cariElemenHampirDitemukan(
   pohon: unknown,
   teksDicari: string
@@ -80,8 +91,22 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: mockParamId }),
 }));
 
+jest.mock('expo-file-system', () => ({
+  File: {
+    createDownloadTask: jest.fn(),
+  },
+  Paths: {
+    cache: 'cache-uji',
+  },
+}));
+
+jest.mock('expo-intent-launcher', () => ({
+  startActivityAsync: jest.fn(async () => ({ resultCode: -1 })),
+}));
+
 jest.mock('react-native', () => ({
   Modal: () => null,
+  Pressable: () => null,
   StyleSheet: {
     create: (gaya: Record<string, unknown>) => gaya,
   },
@@ -181,8 +206,15 @@ const apkSatu: ApkDummy = {
   nama: 'Aplikasi Satu',
   subnama: 'Sosial',
   logo: 'https://example.invalid/logo-satu.png',
+  urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
+};
+
+const apkDenganBerkas: ApkDummy = {
+  ...apkSatu,
+  id: 'apk-dua',
+  urlApk: 'https://example.invalid/aplikasi-dua.apk',
 };
 
 const koleksiSatu: KoleksiDummy = {
@@ -421,12 +453,28 @@ describe('DetailApk', () => {
     if (pohon === undefined) {
       throw new Error('Root render DetailApk tidak ditemukan');
     }
-    const elemenTerluas = kumpulkanElemenTerluas(pohon);
-    const tombolInstall = cariElemenHampirDitemukan(pohon, 'Install');
+    const tombolInstall = cariTombolInstall(pohon);
     const padaTekanMentah: unknown = tombolInstall?.props?.onPress;
 
     expect(padaTekanMentah).not.toBeUndefined();
-    expect(typeof padaTekanMentah).toBe('function');
+    expect(adalahFungsiTekan(padaTekanMentah)).toBe(true);
+  });
+
+  test('apk tanpa alamat berkas menampilkan keterangan belum tersedia', () => {
+    const teks: string[] = [];
+    kumpulkanTeks(DetailApk(), teks);
+
+    expect(teks).toContain('Berkas APK belum tersedia untuk aplikasi ini.');
+  });
+
+  test('apk dengan alamat berkas tidak menampilkan keterangan belum tersedia', () => {
+    mockParamId = apkDenganBerkas.id;
+    mockDaftarApkLet = [apkDenganBerkas];
+
+    const teks: string[] = [];
+    kumpulkanTeks(DetailApk(), teks);
+
+    expect(teks).not.toContain('Berkas APK belum tersedia untuk aplikasi ini.');
   });
 
   test('statistik ukuran dan jumlah unduhan masing-masing tampil satu kali', () => {
