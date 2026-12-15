@@ -54,10 +54,12 @@ const BagianDetailApk = memo(function BagianDetailApk({
           <ThemedText>{subnama}</ThemedText>
         </Column>
       </Row>
-      <Row style={{ alignItems: 'center', gap: Spacing.two }}>
+      <Column style={{ gap: Spacing.two }}>
         <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
-        <ThemedText>{jumlahUlasanTeks} ulasan</ThemedText>
-      </Row>
+        <ThemedText type="small" themeColor="textSecondary">
+          {jumlahUlasanTeks} ulasan
+        </ThemedText>
+      </Column>
       <TouchableOpacity
         onPress={unduh}
         style={[
@@ -141,6 +143,9 @@ export default function DetailApk() {
   const hitungRataRataBintangBerdasarkanIdApk = useUlasanStore(
     (state) => state.hitungRataRataBintangBerdasarkanIdApk
   );
+  const ambilDaftarUlasanBerdasarkanIdApk = useUlasanStore(
+    (state) => state.ambilDaftarUlasanBerdasarkanIdApk
+  );
 
   const tinggiGambar = tinggiLayar / 2;
   const lebarGambar = (tinggiGambar * 9) / 16;
@@ -151,6 +156,13 @@ export default function DetailApk() {
   const rataRataBintang =
     id === undefined ? 0 : hitungRataRataBintangBerdasarkanIdApk(id);
   const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
+  const daftarUlasanApk =
+    id === undefined ? [] : ambilDaftarUlasanBerdasarkanIdApk(id);
+  const jumlahUlasan = daftarUlasanApk.length;
+  const jumlahUlasanTeks = new Intl.NumberFormat('id-ID', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(jumlahUlasan);
   log.info({ id, apk });
 
   const unduh = useCallback(() => {
@@ -186,6 +198,7 @@ export default function DetailApk() {
           <BagianDetailApk
             apk={apk}
             rataRataBintangTeks={rataRataBintangTeks}
+            jumlahUlasanTeks={jumlahUlasanTeks}
             unduh={unduh}
           />
         )}
