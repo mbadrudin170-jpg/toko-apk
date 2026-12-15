@@ -44,6 +44,25 @@ function bangunBarisUlasanLengkap(ulasan: UlasanDummy): TabelUlasan['Insert'] {
   return baris;
 }
 
+export async function ambilSemuaUlasan(): Promise<UlasanDummy[]> {
+  const klien = ambilKlienDatabase('ambilSemuaUlasan');
+  const hasil = await klien
+    .from('ulasan')
+    .select('id, id_pengguna, id_apk, ulasan, bintang')
+    .order('created_at');
+  tanganiGalatSupabase(hasil.error, 'ambilSemuaUlasan', 'ulasan');
+  const dataMentah: unknown = hasil.data;
+  const daftarBaris = saringBarisTervalidasi<BarisUlasan>(
+    dataMentah,
+    validasiBarisUlasan,
+    'ulasan'
+  );
+  const daftarUlasan = daftarBaris.map(petakanBarisUlasan);
+  const jumlahUlasan = daftarUlasan.length;
+  log.info({ jumlahUlasan });
+  return daftarUlasan;
+}
+
 export async function ambilUlasanBerdasarkanIdApk(
   idApk: string
 ): Promise<UlasanDummy[]> {

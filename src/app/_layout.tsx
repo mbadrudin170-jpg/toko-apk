@@ -19,6 +19,7 @@ import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useApkStore } from '@/store/apk-store';
 import { useSesiStore } from '@/store/sesi-store';
+import { useUlasanStore } from '@/store/ulasan-store';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -27,6 +28,7 @@ export default function RootLayout() {
   const { mode, loadMode } = useTemaStore();
   const muatSesi = useSesiStore((state) => state.muatSesi);
   const muatApk = useApkStore((state) => state.muatApk);
+  const muatUlasan = useUlasanStore((state) => state.muatUlasan);
   const temaEfektifGelap =
     mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
 
@@ -34,7 +36,8 @@ export default function RootLayout() {
     void loadMode();
     void muatSesi();
     void muatApk();
-  }, [loadMode, muatSesi, muatApk]);
+    void muatUlasan();
+  }, [loadMode, muatSesi, muatApk, muatUlasan]);
 
   useEffect(() => {
     const sinkronkanBarSistem = async () => {
