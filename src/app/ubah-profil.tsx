@@ -81,7 +81,6 @@ export default function UbahProfil() {
             keyboardType="url"
           />
           <Pressable
-            accessibilityState={{ disabled: !bisaSimpan }}
             disabled={!bisaSimpan}
             onPress={() => {
               void tanganiSimpan();

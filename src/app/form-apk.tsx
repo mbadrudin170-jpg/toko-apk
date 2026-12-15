@@ -39,6 +39,7 @@ export default function FormApk() {
   const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
+  const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
   const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
   const sudahMasuk = idPenggunaMasuk !== undefined;
 
@@ -56,7 +57,6 @@ export default function FormApk() {
   const [logoTerpilih, setLogoTerpilih] = useState('');
   const [ukuranTeks, setUkuranTeks] = useState('');
   const [tipeUkuran, setTipeUkuran] = useState<TipeUkuran>(TipeUkuran.MB);
-  const [galat, setGalat] = useState('');
   const [daftarFoto, setDaftarFoto] = useState<string[]>([]);
 
   const applicationIdBaru = applicationId.trim();
@@ -116,7 +116,6 @@ export default function FormApk() {
     if (punyaLogoTerpilih) {
       const uriLogoBaru = daftarUri[0];
       setLogoTerpilih(uriLogoBaru);
-      setGalat('');
     }
   };
 
@@ -133,7 +132,6 @@ export default function FormApk() {
     const jumlahFoto = daftarFotoBaru.length;
     log.info({ jumlahFoto });
     setDaftarFoto(daftarFotoBaru);
-    setGalat('');
   };
 
   const tanganiHapusFoto = (indeksFoto: number) => {
@@ -159,7 +157,7 @@ export default function FormApk() {
       return;
     }
     if (idSudahDipakai) {
-      setGalat('Application ID sudah dipakai.');
+      tampilkanGagal('Application ID sudah dipakai.');
       return;
     }
     const idTerbesar = daftarApk.reduce((maks, item) => {
@@ -183,7 +181,7 @@ export default function FormApk() {
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
-      setGalat('Gagal menyimpan APK. Silakan coba lagi.');
+      tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return;
     }
     const idKoleksiTerbesar = daftarKoleksi.reduce((maksimum, item) => {
@@ -323,7 +321,6 @@ export default function FormApk() {
               );
             })}
           </View>
-          {galat.length > 0 ? <ThemedText>{galat}</ThemedText> : null}
           <Pressable
             disabled={!bisaSimpan}
             onPress={() => {

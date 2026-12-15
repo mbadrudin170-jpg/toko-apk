@@ -87,16 +87,59 @@ function kumpulkanElemen(nilai: unknown, hasil: PohonElemen[]): void {
   }
 }
 
-function cariElemenBerlabel(pohon: unknown, labelDicari: string): PohonElemen {
+function kumpulkanTeks(nilai: unknown, hasil: string[]): void {
+  if (typeof nilai === 'string') {
+    hasil.push(nilai);
+    return;
+  }
+  if (Array.isArray(nilai)) {
+    for (const anak of nilai) {
+      kumpulkanTeks(anak, hasil);
+    }
+    return;
+  }
+  if (adalahPohonElemen(nilai)) {
+    kumpulkanTeks(nilai.props?.children, hasil);
+  }
+}
+
+function cariElemenBerteksTepat(
+  pohon: unknown,
+  teksDicari: string
+): PohonElemen {
   const semuaElemen: PohonElemen[] = [];
   kumpulkanElemen(pohon, semuaElemen);
-  const ditemukan = semuaElemen.find(
-    (elemen) => elemen.props?.accessibilityLabel === labelDicari
-  );
+  const ditemukan = semuaElemen.find((elemen) => {
+    const teks: string[] = [];
+    kumpulkanTeks(elemen.props?.children, teks);
+    return teks.length === 1 && teks[0] === teksDicari;
+  });
   if (ditemukan === undefined) {
-    throw new Error(`Elemen berlabel ${labelDicari} tidak ditemukan`);
+    throw new Error(`Elemen berteks ${teksDicari} tidak ditemukan`);
   }
   return ditemukan;
+}
+
+type FungsiGaya = (keadaan: { pressed: boolean }) => unknown;
+
+function adalahFungsiGaya(nilai: unknown): nilai is FungsiGaya {
+  return typeof nilai === 'function';
+}
+
+function punyaLatarTerpilih(elemen: PohonElemen): boolean {
+  const gayaMentah: unknown = elemen.props?.style;
+  if (!adalahFungsiGaya(gayaMentah)) {
+    throw new Error('style elemen bukan fungsi');
+  }
+  const gaya: unknown = gayaMentah({ pressed: false });
+  const daftarGaya: unknown[] = Array.isArray(gaya) ? gaya : [gaya];
+  return daftarGaya.some(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      'backgroundColor' in item &&
+      item.backgroundColor === '#F0F0F3'
+  );
 }
 
 type FungsiTekan = () => void;
@@ -122,9 +165,9 @@ describe('Pengaturan', () => {
   test('tiga opsi tema ditampilkan', () => {
     const pohon = Pengaturan();
 
-    const opsiTerang = cariElemenBerlabel(pohon, 'light');
-    const opsiGelap = cariElemenBerlabel(pohon, 'dark');
-    const opsiOtomatis = cariElemenBerlabel(pohon, 'auto');
+    const opsiTerang = cariElemenBerteksTepat(pohon, 'light');
+    const opsiGelap = cariElemenBerteksTepat(pohon, 'dark');
+    const opsiOtomatis = cariElemenBerteksTepat(pohon, 'auto');
 
     expect(opsiTerang).toBeDefined();
     expect(opsiGelap).toBeDefined();
@@ -134,20 +177,16 @@ describe('Pengaturan', () => {
   test('mode aktif ditandai terpilih dan opsi lain tidak', () => {
     const pohon = Pengaturan();
 
-    const opsiTerang = cariElemenBerlabel(pohon, 'light');
-    const opsiOtomatis = cariElemenBerlabel(pohon, 'auto');
+    const opsiTerang = cariElemenBerteksTepat(pohon, 'light');
+    const opsiOtomatis = cariElemenBerteksTepat(pohon, 'auto');
 
-    expect(opsiOtomatis.props?.accessibilityState).toEqual({
-      selected: true,
-    });
-    expect(opsiTerang.props?.accessibilityState).toEqual({
-      selected: false,
-    });
+    expect(punyaLatarTerpilih(opsiOtomatis)).toBe(true);
+    expect(punyaLatarTerpilih(opsiTerang)).toBe(false);
   });
 
   test('menekan opsi tema memanggil setMode dengan nilai opsi', () => {
     const pohon = Pengaturan();
-    const opsiGelap = cariElemenBerlabel(pohon, 'dark');
+    const opsiGelap = cariElemenBerteksTepat(pohon, 'dark');
 
     ambilFungsiTekan(opsiGelap)();
 

@@ -52,7 +52,6 @@ export default function Pengaturan() {
           return (
             <Pressable
               key={opsi.nilai}
-              accessibilityState={{ selected: terpilih }}
               onPress={() => tanganiPilihMode(opsi.nilai)}
               style={({ pressed }) => [
                 styles.tombolTema,
