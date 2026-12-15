@@ -83,7 +83,6 @@ const BagianMengunduh = memo(function BagianMengunduh({
 }) {
   const tema = useTheme();
   const { logo, nama, subnama } = apk;
-
   log.info({ nama });
 
   return (
