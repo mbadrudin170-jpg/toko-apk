@@ -1,0 +1,46 @@
+import { create } from 'zustand';
+
+import { log } from '../../shared_react_native/src/log/logger';
+
+import { daftarUlasanDummy } from '@/dummy/ulasan-dummy';
+import type { UlasanDummy } from '@/dummy/ulasan-dummy';
+
+interface UlasanState {
+  daftarUlasan: UlasanDummy[];
+  tambahUlasan: (ulasan: UlasanDummy) => void;
+  hapusUlasan: (id: string) => void;
+  ambilUlasanBerdasarkanId: (id: string) => UlasanDummy | undefined;
+  ambilDaftarUlasanBerdasarkanIdApk: (idApk: string) => UlasanDummy[];
+}
+
+export const useUlasanStore = create<UlasanState>()((set, get) => ({
+  daftarUlasan: daftarUlasanDummy,
+  tambahUlasan: (ulasan) => {
+    const daftarBaru = [...get().daftarUlasan, ulasan];
+    const idUlasan = ulasan.id;
+    const idApk = ulasan.idApk;
+    const jumlahDaftarUlasan = daftarBaru.length;
+    log.info({ idUlasan, idApk, jumlahDaftarUlasan });
+    set({ daftarUlasan: daftarBaru });
+  },
+  hapusUlasan: (id) => {
+    const daftarBaru = get().daftarUlasan.filter((item) => item.id !== id);
+    const jumlahDaftarUlasan = daftarBaru.length;
+    log.info({ id, jumlahDaftarUlasan });
+    set({ daftarUlasan: daftarBaru });
+  },
+  ambilUlasanBerdasarkanId: (id) => {
+    const ulasan = get().daftarUlasan.find((item) => item.id === id);
+    const punyaUlasan = ulasan !== undefined;
+    log.info({ id, punyaUlasan });
+    return ulasan;
+  },
+  ambilDaftarUlasanBerdasarkanIdApk: (idApk) => {
+    const daftarHasil = get().daftarUlasan.filter(
+      (item) => item.idApk === idApk
+    );
+    const jumlahHasil = daftarHasil.length;
+    log.info({ idApk, jumlahHasil });
+    return daftarHasil;
+  },
+}));

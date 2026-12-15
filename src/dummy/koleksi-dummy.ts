@@ -1,5 +1,5 @@
-import { daftarApkDummy } from '@/dummy/apk-dummy';
 import type { ApkDummy } from '@/dummy/apk-dummy';
+import { daftarApkDummy } from '@/dummy/apk-dummy';
 
 export interface KoleksiDummy {
   id: string;
