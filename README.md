@@ -41,10 +41,13 @@ Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tun
 | `src/app/`           | Layar dengan file-based routing Expo Router: tab beranda, cari, dan profil di `src/app/(tabs)/`, serta `login`, `detail-apk`, `detail-profil`, `form-apk`, `pengaturan`, dan `ubah-profil` |
 | `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`), `BarisApk`, `LabelBintang`, dan `AnimatedSplashOverlay`                                                                    |
 | `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts`                                                                                                                                                    |
+| `src/lib/`           | Klien Supabase (`supabase.ts`); CRUD datanya ada di `src/repo/` dan belum dipakai layar                                                                                                    |
+| `src/repo/`          | Repository Supabase per entitas: `apk-repo.ts`, `pengguna-repo.ts`, `koleksi-repo.ts`, `ulasan-repo.ts`, plus berkas bersama `baris-supabase.ts` untuk skema Zod, tipe tabel, dan pemetaan |
 | `src/dummy/`         | Data dummy untuk pengembangan: APK, pengguna, koleksi, ulasan, dan kategori                                                                                                                |
 | `src/store/`         | State global Zustand: `apk-store`, `pengguna-store`, `koleksi-store`, `ulasan-store`, dan `sesi-store`; sesi login disimpan ke AsyncStorage, empat store lain masih di memori              |
 | `test/`              | Tes Jest untuk komponen dan store (`baris-apk`, `cari`, `index`, `login`, `sesi-store`, `detail-apk`, `form-apk`, `profil`, `detail-profil`, dan `pengaturan`)                             |
 | `plugins/`           | Plugin konfigurasi Expo, misalnya `withProguardR8.js` untuk build release                                                                                                                  |
+| `supabase/`          | Skema SQL database Supabase (`schema.sql`): empat tabel, RLS, dan trigger `updated_at`; jalankan sekali di SQL Editor dashboard                                                            |
 | `scripts/`           | Skrip aplikasi, misalnya `reset-project.js`                                                                                                                                                |
 | `.github/workflows/` | Workflow GitHub Actions: CI, build APK debug, dan release APK                                                                                                                              |
 

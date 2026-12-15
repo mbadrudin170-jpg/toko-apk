@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 
 import { log } from '../../shared_react_native/src/log/logger';
+import type { DatabaseTokoApk } from '../repo/baris-supabase';
 
 const urlSupabase = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
 const kunciAnonSupabase =
@@ -21,7 +22,7 @@ const penyimpananAman = {
 };
 
 export const klienSupabase = supabaseTerkonfigurasi
-  ? createClient(urlSupabase, kunciAnonSupabase, {
+  ? createClient<DatabaseTokoApk>(urlSupabase, kunciAnonSupabase, {
       auth: {
         storage: penyimpananAman,
         autoRefreshToken: true,

@@ -1,0 +1,131 @@
+// Repository (lapisan akses data) Supabase untuk entitas koleksi:
+// create, read, update, dan delete tabel koleksi. Skema Zod, tipe baris,
+// dan helper bersama ada di baris-supabase.ts; pemetaan baris koleksi ke
+// model aplikasi tinggal di berkas ini.
+
+import { log } from '../../shared_react_native/src/log/logger';
+import type { KoleksiDummy } from '../dummy/koleksi-dummy';
+
+import type { BarisKoleksi, TabelKoleksi } from './baris-supabase';
+import {
+  ambilBarisTunggal,
+  ambilKlienDatabase,
+  saringBarisTervalidasi,
+  tanganiGalatSupabase,
+  validasiBarisKoleksi,
+} from './baris-supabase';
+
+export function petakanBarisKoleksi(baris: BarisKoleksi): KoleksiDummy {
+  const barisTervalidasi = validasiBarisKoleksi(baris);
+  const punyaBarisTervalidasi = barisTervalidasi !== undefined;
+  const id = baris.id;
+  const idApk = baris.id_apk;
+  const gambar = baris.gambar;
+  const nomor = baris.nomor;
+  log.info({ id, idApk, nomor, punyaBarisTervalidasi });
+  return { id, idApk, gambar, nomor };
+}
+
+function bangunBarisKoleksiLengkap(
+  koleksi: KoleksiDummy
+): TabelKoleksi['Insert'] {
+  const id = koleksi.id;
+  const idKoleksi = id.length > 0 ? id : undefined;
+  const baris: TabelKoleksi['Insert'] = {
+    id: idKoleksi,
+    id_apk: koleksi.idApk,
+    gambar: koleksi.gambar,
+    nomor: koleksi.nomor,
+  };
+  return baris;
+}
+
+export async function ambilKoleksiBerdasarkanIdApk(
+  idApk: string
+): Promise<KoleksiDummy[]> {
+  const klien = ambilKlienDatabase('ambilKoleksiBerdasarkanIdApk');
+  const hasil = await klien
+    .from('koleksi')
+    .select('*')
+    .eq('id_apk', idApk)
+    .order('nomor');
+  tanganiGalatSupabase(hasil.error, 'ambilKoleksiBerdasarkanIdApk', 'koleksi');
+  const dataMentah: unknown = hasil.data;
+  const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
+    dataMentah,
+    validasiBarisKoleksi,
+    'koleksi'
+  );
+  const daftarKoleksi = daftarBaris.map(petakanBarisKoleksi);
+  const jumlahKoleksi = daftarKoleksi.length;
+  log.info({ idApk, jumlahKoleksi });
+  return daftarKoleksi;
+}
+
+export async function tambahKoleksi(
+  koleksi: KoleksiDummy
+): Promise<KoleksiDummy> {
+  const klien = ambilKlienDatabase('tambahKoleksi');
+  const barisMasuk = bangunBarisKoleksiLengkap(koleksi);
+  const idApk = koleksi.idApk;
+  const nomor = koleksi.nomor;
+  log.info({ idApk, nomor });
+  const hasil = await klien
+    .from('koleksi')
+    .insert(barisMasuk)
+    .select()
+    .single();
+  tanganiGalatSupabase(hasil.error, 'tambahKoleksi', 'koleksi');
+  const dataMentah: unknown = hasil.data;
+  const baris = ambilBarisTunggal<BarisKoleksi>(
+    dataMentah,
+    validasiBarisKoleksi,
+    'koleksi',
+    'tambahKoleksi'
+  );
+  return petakanBarisKoleksi(baris);
+}
+
+export async function ubahKoleksi(
+  id: string,
+  perubahan: Partial<KoleksiDummy>
+): Promise<KoleksiDummy> {
+  const klien = ambilKlienDatabase('ubahKoleksi');
+  const idApkBaru = perubahan.idApk;
+  const nomorBaru = perubahan.nomor;
+  const punyaPerubahan = Object.keys(perubahan).length > 0;
+  log.info({ id, idApkBaru, nomorBaru, punyaPerubahan });
+  const barisUbah: TabelKoleksi['Update'] = {};
+  if (perubahan.idApk !== undefined) {
+    barisUbah.id_apk = perubahan.idApk;
+  }
+  if (perubahan.gambar !== undefined) {
+    barisUbah.gambar = perubahan.gambar;
+  }
+  if (perubahan.nomor !== undefined) {
+    barisUbah.nomor = perubahan.nomor;
+  }
+  const hasil = await klien
+    .from('koleksi')
+    .update(barisUbah)
+    .eq('id', id)
+    .select()
+    .single();
+  tanganiGalatSupabase(hasil.error, 'ubahKoleksi', 'koleksi');
+  const dataMentah: unknown = hasil.data;
+  const baris = ambilBarisTunggal<BarisKoleksi>(
+    dataMentah,
+    validasiBarisKoleksi,
+    'koleksi',
+    'ubahKoleksi'
+  );
+  return petakanBarisKoleksi(baris);
+}
+
+export async function hapusKoleksi(id: string): Promise<void> {
+  const klien = ambilKlienDatabase('hapusKoleksi');
+  log.info({ id });
+  const hasil = await klien.from('koleksi').delete().eq('id', id);
+  tanganiGalatSupabase(hasil.error, 'hapusKoleksi', 'koleksi');
+  log.info({ id });
+}
