@@ -13,6 +13,22 @@ import { useTheme } from '../../../shared_react_native/src/tema/use-theme';
 
 import { usePenggunaStore } from '@/store/pengguna-store';
 
+// Ikon dekoratif untuk baris yang dapat ditekan; label aksesibilitasnya
+// sudah disampaikan oleh Pressable induk, jadi ikon disembunyikan dari
+// pembaca layar agar tidak diumumkan dua kali.
+function IkonLanjut() {
+  const tema = useTheme();
+
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Ionicons name="chevron-forward" size={24} color={tema.textSecondary} />
+    </View>
+  );
+}
+
 export default function Profil() {
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
@@ -69,11 +85,7 @@ export default function Profil() {
           <Column style={styles.info}>
             <ThemedText>{nama}</ThemedText>
           </Column>
-          <Ionicons
-            name="arrow-up-right-box"
-            size={24}
-            color={tema.textSecondary}
-          />
+          <IkonLanjut />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -88,11 +100,7 @@ export default function Profil() {
           <ThemedText style={styles.teksPengaturan}>
             {labelPengaturan}
           </ThemedText>
-          <Ionicons
-            name="arrow-up-right-box"
-            size={24}
-            color={tema.textSecondary}
-          />
+          <IkonLanjut />
         </Pressable>
       </Column>
     </SafeArea>
