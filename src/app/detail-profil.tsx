@@ -25,11 +25,16 @@ const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
 }: {
   item: ApkDummy;
 }) {
-  const { logo, nama, subnama, ukuran, tipeUkuran } = item;
+  const { id, logo, nama, subnama, ukuran, tipeUkuran } = item;
   const punyaSubnama = subnama.length > 0;
 
+  const tanganiTekan = () => {
+    log.info({ id });
+    router.push({ pathname: '/detail-apk-pengembang', params: { id } });
+  };
+
   return (
-    <View style={styles.barisAplikasi}>
+    <Pressable style={styles.barisAplikasi} onPress={tanganiTekan}>
       <Image source={logo} style={styles.logoAplikasi} contentFit="cover" />
       <Column style={{ gap: Spacing.half }}>
         <ThemedText>{nama}</ThemedText>
@@ -42,7 +47,7 @@ const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
           {ukuran} {tipeUkuran}
         </ThemedText>
       </Column>
-    </View>
+    </Pressable>
   );
 });
 
@@ -62,8 +67,6 @@ export default function DetailProfil() {
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
-  const labelGambar = `Foto profil ${nama}`;
-  const labelUbahProfil = `Ubah profil ${nama}`;
   const bolehTambahApk = pengguna?.bolehTambahApk === true;
   const teksIzin = bolehTambahApk
     ? 'Boleh menambah APK'
