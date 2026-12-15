@@ -2,14 +2,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import {
   Modal,
   StyleSheet,
   TouchableOpacity,
+  View,
   useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 
 import {
   AppBar,
@@ -95,20 +97,65 @@ const BagianDetailApk = memo(function BagianDetailApk({
 const BagianMengunduh = memo(function BagianMengunduh({
   apk,
   batal,
+  persenUnduhan,
 }: {
   apk: ApkDummy;
   batal: () => void;
+  persenUnduhan: number;
 }) {
   const tema = useTheme();
   const { logo, nama, subnama } = apk;
   log.info({ nama });
 
+  const persenTerjepit = Math.min(Math.max(persenUnduhan, 0), 100);
+  const jariJari = (diameterLingkaranProgres - lebarGarisProgres) / 2;
+  const titikPusat = diameterLingkaranProgres / 2;
+  const keliling = 2 * Math.PI * jariJari;
+  const nilaiProgres = persenTerjepit / 100;
+  const offsetProgres = keliling * (1 - nilaiProgres);
+
   return (
     <Row style={{ justifyContent: 'space-between' }}>
-      <Image source={logo} style={styles.logo} />
+      <View
+        accessibilityLabel={`Mengunduh ${persenTerjepit}%`}
+        accessibilityRole="progressbar"
+        accessibilityValue={{
+          max: 100,
+          min: 0,
+          now: persenTerjepit,
+        }}
+        style={styles.wadahLogoProgres}
+      >
+        <Svg
+          height={diameterLingkaranProgres}
+          style={styles.lingkaranProgres}
+          width={diameterLingkaranProgres}
+        >
+          <Circle
+            cx={titikPusat}
+            cy={titikPusat}
+            fill="none"
+            r={jariJari}
+            stroke={tema.backgroundElement}
+            strokeWidth={lebarGarisProgres}
+          />
+          <Circle
+            cx={titikPusat}
+            cy={titikPusat}
+            fill="none"
+            r={jariJari}
+            stroke={tema.text}
+            strokeDasharray={[keliling, keliling]}
+            strokeDashoffset={offsetProgres}
+            strokeWidth={lebarGarisProgres}
+            transform={`rotate(-90 ${titikPusat} ${titikPusat})`}
+          />
+        </Svg>
+        <Image source={logo} style={styles.logo} />
+      </View>
       <Column style={{ flex: 1 }}>
         <ThemedText>{nama}</ThemedText>
-        <ThemedText type="small">0% dari 1 GB</ThemedText>
+        <ThemedText type="small">{persenTerjepit}% dari 1 GB</ThemedText>
       </Column>
       <TouchableOpacity
         onPress={batal}
@@ -152,6 +199,7 @@ export default function DetailApk() {
   const { id } = useLocalSearchParams<{ id?: string }>();
 
   const [mengunduh, setmengunduh] = useState(false);
+  const [persenUnduhan, setPersenUnduhan] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
   const [koleksiDipilih, setKoleksiDipilih] = useState<KoleksiDummy>();
 
@@ -183,12 +231,32 @@ export default function DetailApk() {
   log.info({ id, apk });
 
   const unduh = useCallback(() => {
+    setPersenUnduhan(0);
     setmengunduh(true);
   }, []);
 
   const batal = useCallback(() => {
+    setPersenUnduhan(0);
     setmengunduh(false);
   }, []);
+
+  useEffect(() => {
+    if (!mengunduh || persenUnduhan >= 100) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setPersenUnduhan((sebelum) => Math.min(sebelum + 1, 100));
+    }, 100);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [mengunduh, persenUnduhan]);
+
+  useEffect(() => {
+    if (mengunduh && persenUnduhan === 100) {
+      log.info({ persenUnduhan });
+    }
+  }, [mengunduh, persenUnduhan]);
   const daftarKoleksi = useCallback((): KoleksiDummy[] => {
     if (!id) {
       log.info({ id });
@@ -210,7 +278,11 @@ export default function DetailApk() {
       />
       <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
         {mengunduh ? (
-          <BagianMengunduh apk={apk} batal={batal} />
+          <BagianMengunduh
+            apk={apk}
+            batal={batal}
+            persenUnduhan={persenUnduhan}
+          />
         ) : (
           <BagianDetailApk
             apk={apk}
@@ -260,6 +332,9 @@ export default function DetailApk() {
   );
 }
 
+const diameterLingkaranProgres = 80;
+const lebarGarisProgres = 4;
+
 const styles = StyleSheet.create({
   logo: {
     width: 64,
@@ -294,5 +369,16 @@ const styles = StyleSheet.create({
   kolomStatistik: {
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  wadahLogoProgres: {
+    alignItems: 'center',
+    height: diameterLingkaranProgres,
+    justifyContent: 'center',
+    width: diameterLingkaranProgres,
+  },
+  lingkaranProgres: {
+    left: 0,
+    position: 'absolute',
+    top: 0,
   },
 });
