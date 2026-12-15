@@ -1,5 +1,7 @@
 /// <reference types="jest" />
 
+import type { ReactElement } from 'react';
+
 import DetailApk from '../src/app/detail-apk';
 import { TipeUkuran, type ApkDummy } from '../src/dummy/apk-dummy';
 import type { KoleksiDummy } from '../src/dummy/koleksi-dummy';
@@ -20,6 +22,33 @@ function anakMengandungTeks(nilai: unknown, teksDicari: string): boolean {
     return anakMengandungTeks(nilai.props?.children, teksDicari);
   }
   return false;
+}
+
+function cariElemenHampirDitemukan(
+  pohon: unknown,
+  teksDicari: string
+): PohonElemen | undefined {
+  const semuaElemen: PohonElemen[] = [];
+  kumpulkanElemen(pohon, semuaElemen);
+  return semuaElemen.find((elemen) =>
+    anakMengandungTeks(elemen.props?.children, teksDicari)
+  );
+}
+
+function ambilElemenRumah(nilai: unknown): ReactElement | undefined {
+  if (Array.isArray(nilai)) {
+    for (const anak of nilai) {
+      const hasil = ambilElemenRumah(anak);
+      if (hasil !== undefined) {
+        return hasil;
+      }
+    }
+    return undefined;
+  }
+  if (adalahPohonElemen(nilai)) {
+    return nilai as ReactElement;
+  }
+  return undefined;
 }
 
 let mockParamId: string | string[] | undefined;
@@ -170,10 +199,6 @@ const koleksiLain: KoleksiDummy = {
   nomor: 1,
 };
 
-type PohonElemen = {
-  props?: Record<string, unknown>;
-};
-
 function adalahPohonElemen(nilai: unknown): nilai is PohonElemen {
   return (
     typeof nilai === 'object' &&
@@ -182,6 +207,12 @@ function adalahPohonElemen(nilai: unknown): nilai is PohonElemen {
     typeof nilai.props === 'object' &&
     nilai.props !== null
   );
+}
+
+type FungsiTekan = () => void;
+
+function adalahFungsiTekan(nilai: unknown): nilai is FungsiTekan {
+  return typeof nilai === 'function';
 }
 
 type ObjekBerid = {
@@ -386,18 +417,15 @@ describe('DetailApk', () => {
   });
 
   test('tombol Install mempunyai handler tekan', () => {
-    const pohon = DetailApk();
-    const teks: string[] = [];
-    kumpulkanTeks(pohon, teks);
+    const pohon = ambilElemenRumah(DetailApk());
+    if (pohon === undefined) {
+      throw new Error('Root render DetailApk tidak ditemukan');
+    }
     const elemenTerluas = kumpulkanElemenTerluas(pohon);
-    const tombolInstall = elemenTerluas.find(
-      (elemen) =>
-        adalahFungsiTekan(elemen.props?.onPress) &&
-        anakMengandungTeks(elemen.props.children, 'Install')
-    );
+    const tombolInstall = cariElemenHampirDitemukan(pohon, 'Install');
     const padaTekanMentah: unknown = tombolInstall?.props?.onPress;
 
-    expect(teks).toContain('Install');
+    expect(padaTekanMentah).not.toBeUndefined();
     expect(typeof padaTekanMentah).toBe('function');
   });
 

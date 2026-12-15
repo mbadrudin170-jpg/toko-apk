@@ -72,7 +72,6 @@ export default function FormApk() {
     subnamaBaru.length > 0 &&
     logoDipilih &&
     ukuranValid;
-  const labelSimpan = 'Simpan APK baru';
   const teksSimpan = 'Simpan';
   const labelSatuan = 'Satuan ukuran';
   const labelPilihLogo = 'Pilih Logo';
