@@ -13,6 +13,7 @@ import type { BarisUlasan, TabelUlasan } from './baris-supabase';
 import {
   ambilBarisTunggal,
   ambilKlienDatabase,
+  idUuidUntukInsert,
   saringBarisTervalidasi,
   tanganiGalatSupabase,
   validasiBarisUlasan,
@@ -32,7 +33,7 @@ export function petakanBarisUlasan(baris: BarisUlasan): UlasanDummy {
 
 function bangunBarisUlasanLengkap(ulasan: UlasanDummy): TabelUlasan['Insert'] {
   const id = ulasan.id;
-  const idUlasan = id.length > 0 ? id : undefined;
+  const idUlasan = idUuidUntukInsert(id);
   const baris: TabelUlasan['Insert'] = {
     id: idUlasan,
     id_pengguna: ulasan.idPengguna,

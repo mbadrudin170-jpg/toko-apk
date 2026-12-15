@@ -13,6 +13,7 @@ import type { BarisApk, TabelApk } from './baris-supabase';
 import {
   ambilBarisTunggal,
   ambilKlienDatabase,
+  idUuidUntukInsert,
   kolomBarisApk,
   saringBarisTervalidasi,
   tanganiGalatSupabase,
@@ -85,7 +86,7 @@ export async function ambilApkBerdasarkanId(id: string): Promise<ApkDummy> {
 export async function tambahApk(apk: ApkDummy): Promise<ApkDummy> {
   const klien = ambilKlienDatabase('tambahApk');
   const id = apk.id;
-  const idApk = id.length > 0 ? id : undefined;
+  const idApk = idUuidUntukInsert(id);
   const idPenambahMentah = apk.idPenambah;
   const idPenambah = idPenambahMentah ?? null;
   const applicationId = apk.applicationId;

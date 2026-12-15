@@ -290,6 +290,67 @@ describe('tambah data', () => {
     expect(panggilanRantai).toContain('insert');
   });
 
+  test('tambahApk dengan id lokal numerik tidak mengirim id ke database', async () => {
+    hasilBerikutnya = { data: barisApkSatu, error: null };
+
+    await tambahApk({
+      id: '4',
+      applicationId: 'com.kopi.ko',
+      nama: 'Kopi',
+      subnama: 'Minuman',
+      logo: 'https://example.invalid/logo.png',
+      ukuran: 10,
+      tipeUkuran: TipeUkuran.MB,
+    });
+
+    const nilaiPertama: unknown = nilaiMasuk[0];
+    expect(nilaiPertama).toMatchObject({
+      application_id: 'com.kopi.ko',
+      id: undefined,
+    });
+  });
+
+  test('tambahApk dengan id uuid sah mengirim id apa adanya', async () => {
+    hasilBerikutnya = { data: barisApkSatu, error: null };
+    const idUuidUji = '11111111-2222-4333-8444-555555555555';
+
+    await tambahApk({
+      id: idUuidUji,
+      applicationId: 'com.kopi.ko',
+      nama: 'Kopi',
+      subnama: 'Minuman',
+      logo: 'https://example.invalid/logo.png',
+      ukuran: 10,
+      tipeUkuran: TipeUkuran.MB,
+    });
+
+    const nilaiPertama: unknown = nilaiMasuk[0];
+    expect(nilaiPertama).toMatchObject({
+      application_id: 'com.kopi.ko',
+      id: idUuidUji,
+    });
+  });
+
+  test('tambahApk dengan id uuid non-v4 tidak mengirim id ke database', async () => {
+    hasilBerikutnya = { data: barisApkSatu, error: null };
+
+    await tambahApk({
+      id: '11111111-2222-1333-8444-555555555555',
+      applicationId: 'com.kopi.ko',
+      nama: 'Kopi',
+      subnama: 'Minuman',
+      logo: 'https://example.invalid/logo.png',
+      ukuran: 10,
+      tipeUkuran: TipeUkuran.MB,
+    });
+
+    const nilaiPertama: unknown = nilaiMasuk[0];
+    expect(nilaiPertama).toMatchObject({
+      application_id: 'com.kopi.ko',
+      id: undefined,
+    });
+  });
+
   test('tambahPengguna memakai nilai bawaan false untuk bolehTambahApk', async () => {
     hasilBerikutnya = { data: barisPenggunaSatu, error: null };
 

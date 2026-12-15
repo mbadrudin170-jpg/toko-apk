@@ -117,6 +117,16 @@ export function ambilKlienDatabase(namaOperasi: string): KlienDatabase {
   return klien;
 }
 
+const polaUuidV4 =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function idUuidUntukInsert(id: string): string | undefined {
+  const bentukUuidSah = polaUuidV4.test(id);
+  const idSiapInsert = bentukUuidSah ? id : undefined;
+  log.info({ id, bentukUuidSah, idSiapInsert });
+  return idSiapInsert;
+}
+
 export const skemaBarisPengguna = z.object({
   id: z.string().min(1),
   nama: z.string().min(1),

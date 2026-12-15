@@ -13,6 +13,7 @@ import type { BarisPengguna, TabelPengguna } from './baris-supabase';
 import {
   ambilBarisTunggal,
   ambilKlienDatabase,
+  idUuidUntukInsert,
   saringBarisTervalidasi,
   tanganiGalatSupabase,
   validasiBarisPengguna,
@@ -76,7 +77,7 @@ export async function tambahPengguna(
 ): Promise<PenggunaDummy> {
   const klien = ambilKlienDatabase('tambahPengguna');
   const id = pengguna.id;
-  const idPengguna = id.length > 0 ? id : undefined;
+  const idPengguna = idUuidUntukInsert(id);
   const nama = pengguna.nama;
   log.info({ id, nama });
   const gambarMentah = pengguna.gambar;

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -35,7 +36,6 @@ export default function FormApk() {
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const daftarApk = useApkStore((state) => state.daftarApk);
   const tambahApk = useApkStore((state) => state.tambahApk);
-  const daftarKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
   const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
@@ -160,11 +160,7 @@ export default function FormApk() {
       tampilkanGagal('Application ID sudah dipakai.');
       return;
     }
-    const idTerbesar = daftarApk.reduce((maks, item) => {
-      const nomorId = Number(item.id);
-      return Number.isFinite(nomorId) && nomorId > maks ? nomorId : maks;
-    }, 0);
-    const idApkBaru = String(idTerbesar + 1);
+    const idApkBaru = Crypto.randomUUID();
     try {
       await tambahApk(
         {
@@ -184,16 +180,11 @@ export default function FormApk() {
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return;
     }
-    const idKoleksiTerbesar = daftarKoleksi.reduce((maksimum, item) => {
-      const nomorId = Number(item.id);
-      return Number.isFinite(nomorId) && nomorId > maksimum
-        ? nomorId
-        : maksimum;
-    }, 0);
     daftarFoto.forEach((gambar, indeks) => {
+      const idKoleksiBaru = Crypto.randomUUID();
       tambahKoleksi({
         gambar,
-        id: String(idKoleksiTerbesar + indeks + 1),
+        id: idKoleksiBaru,
         idApk: idApkBaru,
         nomor: indeks + 1,
       });

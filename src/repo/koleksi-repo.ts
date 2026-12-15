@@ -13,6 +13,7 @@ import type { BarisKoleksi, TabelKoleksi } from './baris-supabase';
 import {
   ambilBarisTunggal,
   ambilKlienDatabase,
+  idUuidUntukInsert,
   saringBarisTervalidasi,
   tanganiGalatSupabase,
   validasiBarisKoleksi,
@@ -33,7 +34,7 @@ function bangunBarisKoleksiLengkap(
   koleksi: KoleksiDummy
 ): TabelKoleksi['Insert'] {
   const id = koleksi.id;
-  const idKoleksi = id.length > 0 ? id : undefined;
+  const idKoleksi = idUuidUntukInsert(id);
   const baris: TabelKoleksi['Insert'] = {
     id: idKoleksi,
     id_apk: koleksi.idApk,
