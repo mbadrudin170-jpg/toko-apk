@@ -151,7 +151,7 @@ const BagianMengunduh = memo(function BagianMengunduh({
             transform={`rotate(-90 ${titikPusat} ${titikPusat})`}
           />
         </Svg>
-        <Image source={logo} style={styles.logo} />
+        <Image source={logo} style={styles.logoProgres} />
       </View>
       <Column style={{ flex: 1 }}>
         <ThemedText>{nama}</ThemedText>
@@ -273,7 +273,7 @@ export default function DetailApk() {
   return (
     <SafeArea edgesTop={false}>
       <AppBar
-        onKembali={() => router.back}
+        onKembali={() => router.back()}
         judul={<ThemedText type="subtitle">DetailApk</ThemedText>}
       />
       <Column style={{ flex: 1, paddingHorizontal: Spacing.one }}>
@@ -340,6 +340,11 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: Spacing.two,
+  },
+  logoProgres: {
+    borderRadius: 32,
+    height: 64,
+    width: 64,
   },
   gambar: {
     aspectRatio: 9 / 16,
