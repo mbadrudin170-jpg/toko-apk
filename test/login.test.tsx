@@ -1,6 +1,7 @@
 /// <reference types="jest" />
 
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import type { AuthSessionResult } from 'expo-auth-session';
+import { useAuthRequest } from 'expo-auth-session/providers/google';
 import type { ReactElement } from 'react';
 
 import Login from '../src/app/login';
@@ -21,58 +22,21 @@ function adalahMock<Fungsi extends (...args: never[]) => unknown>(
   return typeof nilai === 'function' && 'mock' in nilai;
 }
 
-const fungsiHasPlayServices = GoogleSignin.hasPlayServices;
-const fungsiSignInGoogle = GoogleSignin.signIn;
-const mockHasPlayServices = adalahMock(fungsiHasPlayServices)
-  ? fungsiHasPlayServices
-  : jest.fn<Promise<boolean>, [unknown]>(async () => true);
-const mockSignInGoogle = adalahMock(fungsiSignInGoogle)
-  ? fungsiSignInGoogle
-  : jest.fn<Promise<unknown>, []>(async () => ({
-      type: 'cancelled',
-      data: null,
-    }));
+const mockPromptGoogle = jest.fn<Promise<AuthSessionResult>, []>(
+  async () => ({
+    type: 'success',
+    params: { code: 'kode-uji' },
+    authentication: { accessToken: 'token-uji' },
+  })
+);
 let mockDaftarPengguna: PenggunaDummy[] = [];
 
-jest.mock('@react-native-google-signin/google-signin', () => ({
-  GoogleSignin: {
-    configure: jest.fn(),
-    hasPlayServices: jest.fn(async () => true),
-    signIn: jest.fn(async () => ({
-      type: 'success',
-      data: {
-        user: {
-          id: 'google-uji',
-          name: 'Pengguna Google',
-          email: 'pengguna.google@example.invalid',
-          photo: null,
-          familyName: null,
-          givenName: 'Pengguna',
-        },
-        scopes: [],
-        idToken: null,
-        serverAuthCode: null,
-      },
-    })),
-  },
-  GoogleSigninButton: Object.assign(() => null, {
-    Size: { Icon: 0, Standard: 1, Wide: 2 },
-    Color: { Dark: 'dark', Light: 'light' },
-  }),
-  isErrorWithCode: (
-    nilai: unknown
-  ): nilai is { code: string; message: string } =>
-    typeof nilai === 'object' &&
-    nilai !== null &&
-    'code' in nilai &&
-    typeof Reflect.get(nilai, 'code') === 'string',
-  statusCodes: {
-    SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED',
-    IN_PROGRESS: 'IN_PROGRESS',
-    PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE',
-    SIGN_IN_REQUIRED: 'SIGN_IN_REQUIRED',
-    NULL_PRESENTER: 'NULL_PRESENTER',
-  },
+jest.mock('expo-auth-session/providers/google', () => ({
+  useAuthRequest: () => [null, null, mockPromptGoogle],
+}));
+
+jest.mock('expo-web-browser', () => ({
+  maybeCompleteAuthSession: jest.fn(),
 }));
 
 jest.mock('react', () => {
@@ -227,28 +191,32 @@ async function tekanLoginGoogle(): Promise<void> {
   await Promise.resolve();
 }
 
+const mockAsliFetch = globalThis.fetch;
+
 describe('Login', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'uji-client-id';
     mockDaftarPengguna = [penggunaSatu, penggunaDua];
-    mockHasPlayServices.mockResolvedValue(true);
-    mockSignInGoogle.mockResolvedValue({
+    mockPromptGoogle.mockResolvedValue({
       type: 'success',
-      data: {
-        user: {
-          id: 'google-uji',
-          name: 'Pengguna Google',
-          email: 'pengguna.google@example.invalid',
-          photo: null,
-          familyName: null,
-          givenName: 'Pengguna',
-        },
-        scopes: [],
-        idToken: null,
-        serverAuthCode: null,
-      },
+      params: { code: 'kode-uji' },
+      authentication: { accessToken: 'token-uji' },
     });
+    globalThis.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        sub: 'google-uji',
+        name: 'Pengguna Google',
+        email: 'pengguna.google@example.invalid',
+        picture: 'https://example.invalid/foto.png',
+      }),
+    })) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = mockAsliFetch;
   });
 
   test('menampilkan satu tombol per pengguna terdaftar dengan label aksesibilitas', () => {

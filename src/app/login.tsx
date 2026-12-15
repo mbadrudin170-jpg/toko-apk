@@ -1,9 +1,5 @@
-import {
-  GoogleSignin,
-  GoogleSigninButton,
-  isErrorWithCode,
-  statusCodes,
-} from '@react-native-google-signin/google-signin';
+import { useAuthRequest } from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
@@ -29,9 +25,18 @@ import { useSesiStore } from '@/store/sesi-store';
 const PESAN_GOOGLE_BELUM_DIKONFIGURASI =
   'Login Google belum dikonfigurasi. Isi EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID lalu build ulang aplikasi.';
 const PESAN_GOOGLE_GAGAL = 'Login Google gagal. Coba lagi nanti.';
+// Redirect URI hasil login Google peramban; scheme tokoapk mengikuti app.json.
+const REDIRECT_URI_GOOGLE = 'tokoapk:///oauthredirect';
 
 function ambilWebClientIdGoogle(): string {
   return process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? '';
+}
+
+interface PenggunaGooglePeramban {
+  id: string;
+  email: string;
+  nama: string | null;
+  punyaFoto: boolean;
 }
 
 export default function Login() {
@@ -40,7 +45,7 @@ export default function Login() {
   const masuk = useSesiStore((state) => state.masuk);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
   const [sedangLoginGoogle, setSedangLoginGoogle] = useState(false);
-  const googleSudahDikonfigurasi = useRef(false);
+  const googleSudahDipicu = useRef(false);
 
   const jumlahPengguna = daftarPengguna.length;
   const webClientIdGoogle = ambilWebClientIdGoogle();
@@ -48,15 +53,32 @@ export default function Login() {
   const labelMasukGoogle = 'Masuk dengan Google';
   log.info({ jumlahPengguna, googleClientIdTerisi });
 
+  // ID klien web diteruskan sebagai clientId umum agar hook memakai nilai
+  // itu di Android; tanpa itu hook mencari androidClientId (native).
+  const [, responsGoogle, promptGoogle] = useAuthRequest(
+    googleClientIdTerisi
+      ? { clientId: webClientIdGoogle, redirectUri: REDIRECT_URI_GOOGLE }
+      : undefined
+  );
+
   useEffect(() => {
-    if (googleSudahDikonfigurasi.current) {
+    WebBrowser.maybeCompleteAuthSession();
+  }, []);
+
+  useEffect(() => {
+    const tipeRespons = responsGoogle?.type;
+    log.info({ tipeRespons });
+    if (tipeRespons === undefined || tipeRespons === 'success') {
       return;
     }
-    googleSudahDikonfigurasi.current = true;
-    const webClientId = ambilWebClientIdGoogle();
-    GoogleSignin.configure(webClientId ? { webClientId } : undefined);
-    log.info({ googleClientIdTerisi });
-  }, [googleClientIdTerisi]);
+    if (tipeRespons === 'cancel' || tipeRespons === 'dismiss') {
+      log.info({ tipeRespons });
+      return;
+    }
+    const pesanRespons = responsGoogle.type === 'error' ? responsGoogle.error : undefined;
+    log.error({ tipeRespons, pesanRespons });
+    tampilkanGagal(PESAN_GOOGLE_GAGAL);
+  }, [responsGoogle, tampilkanGagal]);
 
   const tanganiMasuk = (idPengguna: string) => {
     log.info({ idPengguna });
@@ -65,7 +87,7 @@ export default function Login() {
   };
 
   const tanganiMasukGoogle = async () => {
-    if (sedangLoginGoogle) {
+    if (sedangLoginGoogle || googleSudahDipicu.current) {
       return;
     }
     const punyaWebClientId = ambilWebClientIdGoogle().length > 0;
@@ -75,36 +97,92 @@ export default function Login() {
       log.error({ punyaWebClientId });
       return;
     }
+    googleSudahDipicu.current = true;
     setSedangLoginGoogle(true);
+    log.info({ punyaWebClientId });
     try {
-      const punyaPlayServices = await GoogleSignin.hasPlayServices({
-        showPlayServicesUpdateDialog: true,
-      });
-      log.info({ punyaPlayServices });
-      if (!punyaPlayServices) {
+      const respons = await promptGoogle();
+      const tipeRespons = respons.type;
+      log.info({ tipeRespons });
+      if (tipeRespons === 'cancel' || tipeRespons === 'dismiss') {
+        log.info({ tipeRespons });
+        return;
+      }
+      if (tipeRespons === 'error') {
+        const pesanRespons = respons.error;
+        log.error({ tipeRespons, pesanRespons });
         tampilkanGagal(PESAN_GOOGLE_GAGAL);
-        log.error({ punyaPlayServices });
         return;
       }
-      const respons = await GoogleSignin.signIn();
-      const berhasil = respons.type === 'success';
-      log.info({ berhasil });
-      if (!berhasil) {
+      if (tipeRespons !== 'success') {
+        log.info({ tipeRespons });
         return;
       }
-      const penggunaGoogle = respons.data.user;
-      const emailGoogle = penggunaGoogle.email;
-      const namaGoogle = penggunaGoogle.name;
-      const punyaNamaGoogle = namaGoogle !== null && namaGoogle.trim() !== '';
+      const tokenAkses = respons.authentication?.accessToken;
+      const punyaTokenAkses =
+        tokenAkses !== undefined && tokenAkses.length > 0;
+      log.info({ punyaTokenAkses });
+      if (!punyaTokenAkses) {
+        log.error({ punyaTokenAkses });
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
+        return;
+      }
+      const responsProfil = await fetch(
+        'https://openidconnect.googleapis.com/v1/userinfo',
+        {
+          headers: { Authorization: `Bearer ${tokenAkses}` },
+        }
+      );
+      const statusProfil = responsProfil.status;
+      log.info({ statusProfil });
+      if (!responsProfil.ok) {
+        log.error({ statusProfil });
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
+        return;
+      }
+      const profilMentah: unknown = await responsProfil.json();
+      const emailGoogle =
+        typeof profilMentah === 'object' &&
+        profilMentah !== null &&
+        'email' in profilMentah &&
+        typeof Reflect.get(profilMentah, 'email') === 'string'
+          ? Reflect.get(profilMentah, 'email')
+          : '';
+      const namaMentah =
+        typeof profilMentah === 'object' &&
+        profilMentah !== null &&
+        'name' in profilMentah
+          ? Reflect.get(profilMentah, 'name')
+          : null;
+      const namaGoogle = typeof namaMentah === 'string' ? namaMentah : null;
+      const idMentah =
+        typeof profilMentah === 'object' &&
+        profilMentah !== null &&
+        'sub' in profilMentah
+          ? Reflect.get(profilMentah, 'sub')
+          : null;
+      const idGoogle = typeof idMentah === 'string' ? idMentah : '';
+      const punyaFotoGoogle =
+        typeof profilMentah === 'object' &&
+        profilMentah !== null &&
+        'picture' in profilMentah &&
+        typeof Reflect.get(profilMentah, 'picture') === 'string';
+      const penggunaGoogle: PenggunaGooglePeramban = {
+        id: idGoogle,
+        email: emailGoogle,
+        nama: namaGoogle,
+        punyaFoto: punyaFotoGoogle,
+      };
+      const punyaNamaGoogle =
+        namaGoogle !== null && namaGoogle.trim() !== '';
       const punyaEmailGoogle = emailGoogle.trim() !== '';
-      const idGoogle = penggunaGoogle.id;
-      const punyaFotoGoogle = penggunaGoogle.photo !== null;
       log.info({
         emailGoogle,
         idGoogle,
         punyaEmailGoogle,
         punyaFotoGoogle,
         punyaNamaGoogle,
+        penggunaGoogle,
       });
       const ambilPenggunaPertama = (
         pengguna: PenggunaDummy
@@ -120,15 +198,12 @@ export default function Login() {
         return;
       }
       tanganiMasuk(idPenggunaSementara);
-    } catch (e) {
-      const kodeKesalahan = isErrorWithCode(e) ? e.code : undefined;
-      const pesanKesalahan = ambilPesanKesalahan(e);
-      log.error({ kodeKesalahan, pesanKesalahan });
-      const dibatalkan = kodeKesalahan === statusCodes.SIGN_IN_CANCELLED;
-      if (!dibatalkan) {
-        tampilkanGagal(PESAN_GOOGLE_GAGAL);
-      }
+    } catch (kesalahan) {
+      const pesanKesalahan = ambilPesanKesalahan(kesalahan);
+      log.error({ pesanKesalahan });
+      tampilkanGagal(PESAN_GOOGLE_GAGAL);
     } finally {
+      googleSudahDipicu.current = false;
       setSedangLoginGoogle(false);
     }
   };
@@ -159,16 +234,21 @@ export default function Login() {
             </Pressable>
           );
         })}
-        <GoogleSigninButton
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel={labelMasukGoogle}
           disabled={sedangLoginGoogle}
           onPress={() => {
             void tanganiMasukGoogle();
           }}
-          size={GoogleSigninButton.Size.Wide}
-          color={GoogleSigninButton.Color.Light}
-          style={styles.tombolGoogle}
-        />
+          style={({ pressed }) => [
+            styles.tombolGoogle,
+            { backgroundColor: tema.backgroundElement },
+            pressed ? styles.tombolGoogleDitekan : undefined,
+          ]}
+        >
+          <ThemedText type="smallBold">{labelMasukGoogle}</ThemedText>
+        </Pressable>
       </Column>
     </SafeArea>
   );
@@ -192,7 +272,15 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   tombolGoogle: {
+    alignItems: 'center',
     alignSelf: 'center',
+    borderRadius: Spacing.four,
+    justifyContent: 'center',
     minHeight: 48,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  tombolGoogleDitekan: {
+    opacity: 0.7,
   },
 });
