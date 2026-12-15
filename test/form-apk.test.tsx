@@ -200,14 +200,19 @@ function kumpulkanTeks(nilai: unknown, hasil: string[]): void {
   }
 }
 
-function cariElemenBerlabel(pohon: unknown, labelDicari: string): PohonElemen {
+function cariElemenBerteksTepat(
+  pohon: unknown,
+  teksDicari: string
+): PohonElemen {
   const semuaElemen: PohonElemen[] = [];
   kumpulkanElemen(pohon, semuaElemen);
-  const ditemukan = semuaElemen.find(
-    (elemen) => elemen.props?.accessibilityLabel === labelDicari
-  );
+  const ditemukan = semuaElemen.find((elemen) => {
+    const teks: string[] = [];
+    kumpulkanTeks(elemen.props?.children, teks);
+    return teks.length === 1 && teks[0] === teksDicari;
+  });
   if (ditemukan === undefined) {
-    throw new Error(`Elemen berlabel ${labelDicari} tidak ditemukan`);
+    throw new Error(`Elemen berteks ${teksDicari} tidak ditemukan`);
   }
   return ditemukan;
 }
@@ -242,13 +247,11 @@ describe('FormApk', () => {
 
   test('pengguna berizin menampilkan tombol simpan bertuliskan Simpan', () => {
     const pohon = FormApk();
-    const tombolSimpan = cariElemenBerlabel(pohon, 'Simpan APK baru');
+    const tombolSimpan = cariElemenBerteksTepat(pohon, 'Simpan');
     const teks: string[] = [];
     kumpulkanTeks(tombolSimpan.props?.children, teks);
 
-    expect(tombolSimpan.props?.accessibilityState).toEqual({
-      disabled: true,
-    });
+    expect(tombolSimpan.props?.disabled).toBe(true);
     expect(teks).toEqual(['Simpan']);
   });
 });

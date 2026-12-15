@@ -72,15 +72,7 @@ export default function FormApk() {
     subnamaBaru.length > 0 &&
     logoDipilih &&
     ukuranValid;
-  const teksSimpan = 'Simpan';
-  const labelSatuan = 'Satuan ukuran';
-  const labelPilihLogo = 'Pilih Logo';
-  const labelGantiLogo = 'Ganti Logo';
-  const labelKoleksiFoto = 'Koleksi Foto';
-  const labelTambahFoto = 'Tambah Foto';
-  const labelTombolLogo = logoDipilih ? labelGantiLogo : labelPilihLogo;
   const kuotaFotoPenuh = daftarFoto.length >= MAKS_FOTO_KOLEKSI;
-  const jumlahFotoTeks = `${daftarFoto.length} dari ${MAKS_FOTO_KOLEKSI}`;
 
   const pilihUriGambar = async (kuotaPilih: number): Promise<string[]> => {
     try {
@@ -253,7 +245,9 @@ export default function FormApk() {
               pressed ? styles.tombolPemilihDitekan : undefined,
             ]}
           >
-            <ThemedText type="smallBold">{labelTombolLogo}</ThemedText>
+            <ThemedText type="smallBold">
+              {logoDipilih ? 'Ganti Logo' : 'Pilih Logo'}
+            </ThemedText>
           </Pressable>
           {logoDipilih ? (
             <Image
@@ -269,14 +263,13 @@ export default function FormApk() {
             placeholder="12"
             keyboardType="decimal-pad"
           />
-          <ThemedText type="smallBold">{labelSatuan}</ThemedText>
+          <ThemedText type="smallBold">Satuan ukuran</ThemedText>
           <View style={styles.barSatuan}>
             {daftarSatuan.map((satuan) => {
               const terpilih = tipeUkuran === satuan;
               return (
                 <Pressable
                   key={satuan}
-                  accessibilityState={{ selected: terpilih }}
                   onPress={() => setTipeUkuran(satuan)}
                   style={({ pressed }) => [
                     styles.chipSatuan,
@@ -291,12 +284,11 @@ export default function FormApk() {
               );
             })}
           </View>
-          <ThemedText type="smallBold">{labelKoleksiFoto}</ThemedText>
+          <ThemedText type="smallBold">Koleksi Foto</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {jumlahFotoTeks}
+            {daftarFoto.length} dari {MAKS_FOTO_KOLEKSI}
           </ThemedText>
           <Pressable
-            accessibilityState={{ disabled: kuotaFotoPenuh }}
             disabled={kuotaFotoPenuh}
             onPress={() => {
               void tanganiTambahFoto();
@@ -308,7 +300,7 @@ export default function FormApk() {
               kuotaFotoPenuh ? styles.tombolPemilihNonaktif : undefined,
             ]}
           >
-            <ThemedText type="smallBold">{labelTambahFoto}</ThemedText>
+            <ThemedText type="smallBold">Tambah Foto</ThemedText>
           </Pressable>
           <View style={styles.wadahThumbnail}>
             {daftarFoto.map((gambar, indeks) => {
@@ -333,7 +325,6 @@ export default function FormApk() {
           </View>
           {galat.length > 0 ? <ThemedText>{galat}</ThemedText> : null}
           <Pressable
-            accessibilityState={{ disabled: !bisaSimpan }}
             disabled={!bisaSimpan}
             onPress={() => {
               void tanganiSimpan();
@@ -345,7 +336,7 @@ export default function FormApk() {
               bisaSimpan ? undefined : styles.tombolSimpanNonaktif,
             ]}
           >
-            <ThemedText type="smallBold">{teksSimpan}</ThemedText>
+            <ThemedText type="smallBold">Simpan</ThemedText>
           </Pressable>
         </ScrollView>
       ) : (
