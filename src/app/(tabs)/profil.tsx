@@ -2,14 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Column,
-  DialogKonfirmasi,
   SafeArea,
   ThemedText,
+  useDialogKonfirmasiStore,
 } from '../../../shared_react_native/src/componen';
 import {
   ambilPesanKesalahan,
@@ -43,12 +42,16 @@ function IkonLanjut() {
 }
 
 export default function Profil() {
-  const [konfirmasiKeluarTerlihat, setKonfirmasiKeluarTerlihat] =
-    useState(false);
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
   const keluar = useSesiStore((state) => state.keluar);
+  const tampilkanKonfirmasi = useDialogKonfirmasiStore(
+    (state) => state.tampilkanKonfirmasi
+  );
+  const tutupKonfirmasi = useDialogKonfirmasiStore(
+    (state) => state.tutupKonfirmasi
+  );
   const sudahMasuk = idPenggunaMasuk !== undefined;
   const pengguna = sudahMasuk
     ? daftarPengguna.find((item) => item.id === idPenggunaMasuk)
@@ -86,14 +89,8 @@ export default function Profil() {
     router.push({ pathname: '/detail-profil', params: { id: idPengguna } });
   };
 
-  const tanganiKeluar = () => {
-    log.info({ idPenggunaMasuk });
-    setKonfirmasiKeluarTerlihat(true);
-  };
-
   const tanganiKonfirmasiKeluar = async () => {
     log.info({ idPenggunaMasuk });
-    setKonfirmasiKeluarTerlihat(false);
     try {
       await GoogleSignin.signOut();
     } catch (kesalahan) {
@@ -112,9 +109,21 @@ export default function Profil() {
     keluar();
   };
 
-  const tanganiTutupKonfirmasiKeluar = () => {
+  const tanganiKeluar = () => {
     log.info({ idPenggunaMasuk });
-    setKonfirmasiKeluarTerlihat(false);
+    tampilkanKonfirmasi({
+      judul: judulKonfirmasiKeluar,
+      pesan: pesanKonfirmasiKeluar,
+      tombolBatal: { teks: 'Batal' },
+      tombolBaik: {
+        teks: labelKeluar,
+        gaya: 'destructive',
+        padaTekan: () => {
+          tutupKonfirmasi();
+          void tanganiKonfirmasiKeluar();
+        },
+      },
+    });
   };
 
   const tanganiTekanPengaturan = () => {
@@ -203,23 +212,6 @@ export default function Profil() {
           <ThemedText style={styles.teksDummy}>{labelDummy}</ThemedText>
           <IkonLanjut />
         </Pressable>
-        <DialogKonfirmasi
-          terlihat={konfirmasiKeluarTerlihat}
-          judul={judulKonfirmasiKeluar}
-          pesan={pesanKonfirmasiKeluar}
-          tombolBatal={{
-            teks: 'Batal',
-            padaTekan: tanganiTutupKonfirmasiKeluar,
-          }}
-          tombolBaik={{
-            teks: labelKeluar,
-            padaTekan: () => {
-              void tanganiKonfirmasiKeluar();
-            },
-            gaya: 'destructive',
-          }}
-          padaTutup={tanganiTutupKonfirmasiKeluar}
-        />
       </Column>
     </SafeArea>
   );

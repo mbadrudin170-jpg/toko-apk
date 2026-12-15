@@ -6,14 +6,15 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { Toast } from '../../shared_react_native/src/componen';
+import {
+  DialogKonfirmasiHost,
+  Toast,
+} from '../../shared_react_native/src/componen';
 import {
   ambilPesanKesalahan,
   log,
 } from '../../shared_react_native/src/log/logger';
 import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
-
-import TabLayout from './(tabs)/_layout';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useSesiStore } from '@/store/sesi-store';
@@ -52,10 +53,9 @@ export default function RootLayout() {
       <StatusBar style={temaEfektifGelap ? 'light' : 'dark'} />
       <NavigationBar style={temaEfektifGelap ? 'light' : 'dark'} />
       <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }}>
-        <TabLayout />
-      </Stack>
+      <Stack screenOptions={{ headerShown: false }} />
       <Toast />
+      <DialogKonfirmasiHost />
     </ThemeProvider>
   );
 }
