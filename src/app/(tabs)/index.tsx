@@ -37,7 +37,7 @@ const BarisApk = memo(function BarisApk({
     <TouchableOpacity onPress={tanganiTekan} style={styles.tombol}>
       <Image source={logo} style={styles.logo} />
       <Column style={{ gap: Spacing.half }}>
-        <ThemedText>{nama}</ThemedText>
+        <ThemedText style={styles.nama}>{nama}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {subnama}
         </ThemedText>
@@ -62,7 +62,7 @@ export default function Index() {
           data={daftarApk}
           keyExtractor={(apk) => apk.id}
           recycleItems
-          estimatedItemSize={72}
+          estimatedItemSize={80}
           renderItem={({ item }) => <BarisApk item={item} />}
           ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
         />
@@ -79,7 +79,11 @@ const styles = StyleSheet.create({
   },
   logo: {
     borderRadius: Spacing.two,
-    height: 52,
-    width: 52,
+    height: 64,
+    width: 64,
+  },
+  nama: {
+    fontSize: 20,
+    lineHeight: 28,
   },
 });
