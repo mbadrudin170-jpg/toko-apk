@@ -13,6 +13,7 @@ import {
   Column,
   SafeArea,
   ThemedText,
+  useToastStore,
 } from '../../shared_react_native/src/componen';
 import {
   ambilPesanKesalahan,
@@ -37,8 +38,8 @@ export default function Login() {
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const masuk = useSesiStore((state) => state.masuk);
+  const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
   const [sedangLoginGoogle, setSedangLoginGoogle] = useState(false);
-  const [pesanGoogle, setPesanGoogle] = useState('');
   const googleSudahDikonfigurasi = useRef(false);
 
   const jumlahPengguna = daftarPengguna.length;
@@ -70,19 +71,18 @@ export default function Login() {
     const punyaWebClientId = ambilWebClientIdGoogle().length > 0;
     log.info({ punyaWebClientId });
     if (!punyaWebClientId) {
-      setPesanGoogle(PESAN_GOOGLE_BELUM_DIKONFIGURASI);
+      tampilkanGagal(PESAN_GOOGLE_BELUM_DIKONFIGURASI);
       log.error({ punyaWebClientId });
       return;
     }
     setSedangLoginGoogle(true);
-    setPesanGoogle('');
     try {
       const punyaPlayServices = await GoogleSignin.hasPlayServices({
         showPlayServicesUpdateDialog: true,
       });
       log.info({ punyaPlayServices });
       if (!punyaPlayServices) {
-        setPesanGoogle(PESAN_GOOGLE_GAGAL);
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
         log.error({ punyaPlayServices });
         return;
       }
@@ -115,7 +115,7 @@ export default function Login() {
       const adaPenggunaLokal = idPenggunaSementara !== undefined;
       log.info({ adaPenggunaLokal, idPenggunaSementara });
       if (!adaPenggunaLokal) {
-        setPesanGoogle(PESAN_GOOGLE_GAGAL);
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
         log.error({ adaPenggunaLokal });
         return;
       }
@@ -126,7 +126,7 @@ export default function Login() {
       log.error({ kodeKesalahan, pesanKesalahan });
       const dibatalkan = kodeKesalahan === statusCodes.SIGN_IN_CANCELLED;
       if (!dibatalkan) {
-        setPesanGoogle(PESAN_GOOGLE_GAGAL);
+        tampilkanGagal(PESAN_GOOGLE_GAGAL);
       }
     } finally {
       setSedangLoginGoogle(false);
@@ -169,11 +169,6 @@ export default function Login() {
           color={GoogleSigninButton.Color.Light}
           style={styles.tombolGoogle}
         />
-        {pesanGoogle ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {pesanGoogle}
-          </ThemedText>
-        ) : null}
       </Column>
     </SafeArea>
   );

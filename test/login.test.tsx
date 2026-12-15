@@ -12,6 +12,9 @@ const mockMasuk = jest.fn((idPengguna: string): void => {
 const mockReplace = jest.fn((rute: string): void => {
   void rute;
 });
+const mockTampilkanGagal = jest.fn((pesan: string): void => {
+  void pesan;
+});
 function adalahMock<Fungsi extends (...args: never[]) => unknown>(
   nilai: Fungsi
 ): nilai is Fungsi & jest.Mock<ReturnType<Fungsi>, Parameters<Fungsi>> {
@@ -103,6 +106,12 @@ jest.mock('../shared_react_native/src/componen', () => ({
   Column: () => null,
   SafeArea: () => null,
   ThemedText: () => null,
+  useToastStore: (
+    pemilih: (keadaan: { tampilkanGagal: (pesan: string) => void }) => unknown
+  ) =>
+    pemilih({
+      tampilkanGagal: mockTampilkanGagal,
+    }),
 }));
 
 jest.mock('../shared_react_native/src/tema/use-theme', () => ({
@@ -282,6 +291,7 @@ describe('Login', () => {
 
     expect(mockMasuk).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)/profil');
+    expect(mockTampilkanGagal).not.toHaveBeenCalled();
   });
 
   test('Google gagal selain batal tidak memanggil masuk lokal', async () => {
@@ -294,5 +304,8 @@ describe('Login', () => {
 
     expect(mockMasuk).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)/profil');
+    expect(mockTampilkanGagal).toHaveBeenCalledWith(
+      'Login Google gagal. Coba lagi nanti.'
+    );
   });
 });

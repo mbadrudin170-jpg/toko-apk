@@ -1,6 +1,6 @@
 import { LegendList } from '@legendapp/list/react-native';
 import { useMemo, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import {
   Column,
@@ -12,12 +12,14 @@ import {
 } from '../../../shared_react_native/src/componen';
 import { log } from '../../../shared_react_native/src/log/logger';
 import { Spacing } from '../../../shared_react_native/src/tema/theme';
+import { useTheme } from '../../../shared_react_native/src/tema/use-theme';
 
 import { BarisApk, buatPetaRataRataBintang } from '@/components/baris-apk';
 import { useApkStore } from '@/store/apk-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
 export default function Cari() {
+  const tema = useTheme();
   const [kataCari, setKataCari] = useState('');
 
   const daftarApk = useApkStore((state) => state.daftarApk);
@@ -59,6 +61,7 @@ export default function Cari() {
     <SafeArea>
       <Row>
         <InputTeks
+          label="Cari APK"
           accessibilityLabel="Cari APK"
           accessibilityHint="Ketik nama atau subnama APK untuk menyaring daftar"
           kontainerStyle={styles.kontainerInput}
@@ -87,11 +90,27 @@ export default function Cari() {
           ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
           ListEmptyComponent={
             <Column style={styles.kontainerKosong}>
-              <ThemedText>{teksKosong}</ThemedText>
+              <ThemedText type="subtitle" style={styles.teksKosong}>
+                {teksKosong}
+              </ThemedText>
               {teksPetunjukKosong ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {teksPetunjukKosong}
                 </ThemedText>
+              ) : null}
+              {punyaKataCari ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Hapus kata cari dan tampilkan semua APK"
+                  onPress={kosongkanKataCari}
+                  style={({ pressed }) => [
+                    styles.tombolKosongkan,
+                    { backgroundColor: tema.backgroundElement },
+                    pressed ? styles.tombolKosongkanDitekan : undefined,
+                  ]}
+                >
+                  <ThemedText type="smallBold">Hapus kata cari</ThemedText>
+                </Pressable>
               ) : null}
             </Column>
           }
@@ -107,14 +126,30 @@ const styles = StyleSheet.create({
   },
   kontainerDaftar: {
     flex: 1,
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: Spacing.three,
   },
   daftar: {
     flex: 1,
   },
   kontainerKosong: {
     alignItems: 'center',
-    gap: Spacing.half,
-    paddingTop: Spacing.two,
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    paddingTop: Spacing.six,
+  },
+  teksKosong: {
+    textAlign: 'center',
+  },
+  tombolKosongkan: {
+    alignItems: 'center',
+    borderRadius: Spacing.four,
+    justifyContent: 'center',
+    marginTop: Spacing.two,
+    minHeight: 48,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  tombolKosongkanDitekan: {
+    opacity: 0.7,
   },
 });

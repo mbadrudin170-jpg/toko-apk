@@ -17,6 +17,10 @@ import { useTheme } from '../../../shared_react_native/src/tema/use-theme';
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
+// Warna aksi berisiko, sama dengan gaya destruktif pada dialog konfirmasi
+// keluar di bawah, agar tombol Keluar dapat dibedakan tanpa warna latar.
+const WARNA_BERISIKO = '#FF3B30';
+
 // Ikon dekoratif untuk baris yang dapat ditekan; label aksesibilitasnya
 // sudah disampaikan oleh Pressable induk, jadi ikon disembunyikan dari
 // pembaca layar agar tidak diumumkan dua kali.
@@ -56,6 +60,12 @@ export default function Profil() {
   const labelPengaturan = 'Pengaturan';
   const judulKonfirmasiKeluar = 'Keluar dari aplikasi?';
   const pesanKonfirmasiKeluar = 'Anda akan keluar dari akun ini.';
+  const subJudulProfil =
+    pengguna !== undefined
+      ? 'Ketuk untuk mengubah profil'
+      : sudahMasuk
+        ? 'Data profil tidak ditemukan'
+        : 'Masuk untuk mengelola profil dan APK Anda';
 
   const tanganiTekan = () => {
     const punyaPenggunaMasuk = pengguna !== undefined;
@@ -103,7 +113,7 @@ export default function Profil() {
           style={({ pressed }) => [
             styles.barProfil,
             { backgroundColor: tema.backgroundElement },
-            pressed ? styles.barProfilDitekan : undefined,
+            pressed ? styles.barisDitekan : undefined,
           ]}
         >
           {gambar ? (
@@ -121,11 +131,9 @@ export default function Profil() {
           )}
           <Column style={styles.info}>
             <ThemedText>{sudahMasuk ? nama : 'Masuk'}</ThemedText>
-            {sudahMasuk ? null : (
-              <ThemedText type="small" themeColor="textSecondary">
-                Masuk untuk mengelola profil dan APK Anda
-              </ThemedText>
-            )}
+            <ThemedText type="small" themeColor="textSecondary">
+              {subJudulProfil}
+            </ThemedText>
           </Column>
           <IkonLanjut />
         </Pressable>
@@ -134,8 +142,9 @@ export default function Profil() {
           accessibilityLabel={labelPengaturan}
           onPress={tanganiTekanPengaturan}
           style={({ pressed }) => [
-            styles.barPengaturan,
-            pressed ? styles.barPengaturanDitekan : undefined,
+            styles.barAksi,
+            { backgroundColor: tema.backgroundElement },
+            pressed ? styles.barisDitekan : undefined,
           ]}
         >
           <Ionicons name="settings" size={24} color={tema.textSecondary} />
@@ -150,16 +159,13 @@ export default function Profil() {
             accessibilityLabel={labelKeluar}
             onPress={tanganiKeluar}
             style={({ pressed }) => [
-              styles.barKeluar,
-              pressed ? styles.barProfilDitekan : undefined,
+              styles.barAksi,
+              { backgroundColor: tema.backgroundElement },
+              pressed ? styles.barisDitekan : undefined,
             ]}
           >
-            <Ionicons
-              name="log-out-outline"
-              size={24}
-              color={tema.textSecondary}
-            />
-            <ThemedText style={styles.teksPengaturan}>{labelKeluar}</ThemedText>
+            <Ionicons name="log-out-outline" size={24} color={WARNA_BERISIKO} />
+            <ThemedText style={styles.teksKeluar}>{labelKeluar}</ThemedText>
           </Pressable>
         ) : null}
         <DialogKonfirmasi
@@ -185,8 +191,8 @@ export default function Profil() {
 const styles = StyleSheet.create({
   wadah: {
     flex: 1,
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.one,
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
   },
   barProfil: {
@@ -197,26 +203,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
   },
-  barProfilDitekan: {
+  barisDitekan: {
     opacity: 0.7,
   },
-  barKeluar: {
+  barAksi: {
     alignItems: 'center',
+    borderRadius: Spacing.four,
     flexDirection: 'row',
     gap: Spacing.two,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: Spacing.three,
-  },
-  barPengaturan: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
-  barPengaturanDitekan: {
-    opacity: 0.7,
+    paddingVertical: Spacing.three,
   },
   teksPengaturan: {
+    flex: 1,
+  },
+  teksKeluar: {
+    color: WARNA_BERISIKO,
     flex: 1,
   },
   avatar: {
