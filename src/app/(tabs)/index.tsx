@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -15,6 +14,7 @@ import {
 import { log } from '../../../shared_react_native/src/log/logger';
 import { Spacing } from '../../../shared_react_native/src/tema/theme';
 
+import LabelBintang from '@/components/label-bintang';
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useUlasanStore } from '@/store/ulasan-store';
@@ -47,16 +47,7 @@ const BarisApk = memo(function BarisApk({
           {subnama}
         </ThemedText>
         <Row style={{ alignItems: 'center', gap: Spacing.two }}>
-          <Row
-            style={{
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: Spacing.half,
-            }}
-          >
-            <ThemedText> {rataRataBintangTeks}</ThemedText>
-            <Ionicons name="star" size={12} />
-          </Row>
+          <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
           <ThemedText type="small" themeColor="textSecondary">
             {ukuran} {tipeUkuran}
           </ThemedText>

@@ -23,30 +23,38 @@ import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
+import LabelBintang from '@/components/label-bintang';
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
+import { useUlasanStore } from '@/store/ulasan-store';
 
 const BagianDetailApk = memo(function BagianDetailApk({
   apk,
+  rataRataBintangTeks,
   unduh,
 }: {
   apk: ApkDummy;
+  rataRataBintangTeks: string;
   unduh: () => void;
 }) {
   const tema = useTheme();
   const { logo, nama, subnama } = apk;
-  log.info({ nama });
+  log.info({ nama, rataRataBintangTeks });
 
   return (
-    <>
+    <Column>
       <Row>
         <Image source={logo} style={styles.logo} />
         <Column>
           <ThemedText>{nama}</ThemedText>
           <ThemedText>{subnama}</ThemedText>
         </Column>
+      </Row>
+      <Row style={{ alignItems: 'center', gap: Spacing.two }}>
+        <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
+        <ThemedText>175 rb ulasan</ThemedText>
       </Row>
       <TouchableOpacity
         onPress={unduh}
@@ -58,7 +66,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
         <Ionicons name="download-outline" size={20} color={tema.text} />
         <ThemedText>Install</ThemedText>
       </TouchableOpacity>
-    </>
+    </Column>
   );
 });
 
@@ -128,6 +136,9 @@ export default function DetailApk() {
 
   const { ambilApkBerdasarkanId } = useApkStore();
   const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
+  const hitungRataRataBintangBerdasarkanIdApk = useUlasanStore(
+    (state) => state.hitungRataRataBintangBerdasarkanIdApk
+  );
 
   const tinggiGambar = tinggiLayar / 2;
   const lebarGambar = (tinggiGambar * 9) / 16;
@@ -135,6 +146,9 @@ export default function DetailApk() {
 
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
+  const rataRataBintang =
+    id === undefined ? 0 : hitungRataRataBintangBerdasarkanIdApk(id);
+  const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
   log.info({ id, apk });
 
   const unduh = useCallback(() => {
@@ -167,7 +181,11 @@ export default function DetailApk() {
         {mengunduh ? (
           <BagianMengunduh apk={apk} batal={batal} />
         ) : (
-          <BagianDetailApk apk={apk} unduh={unduh} />
+          <BagianDetailApk
+            apk={apk}
+            rataRataBintangTeks={rataRataBintangTeks}
+            unduh={unduh}
+          />
         )}
         <LegendList
           horizontal
