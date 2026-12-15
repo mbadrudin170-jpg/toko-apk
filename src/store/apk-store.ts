@@ -1,29 +1,55 @@
 import { create } from 'zustand';
 
-import { log } from '../../shared_react_native/src/log/logger';
 import {
-  ambilSemuaApk,
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
+import {
+  ambilSemuaApk as ambilSemuaApkDiRepo,
   hapusApk as hapusApkDiRepo,
   tambahApk as tambahApkDiRepo,
 } from '../repo/apk-repo';
 
 import type { ApkDummy } from '@/dummy/apk-dummy';
-import { daftarApkDummy } from '@/dummy/apk-dummy';
 
 interface ApkState {
   daftarApk: ApkDummy[];
+  sudahDimuatApk: boolean;
   ambilSemuaApk: () => Promise<void>;
+  muatApk: () => Promise<void>;
   tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
   hapusApk: (id: string) => Promise<void>;
   ambilApkBerdasarkanId: (id: string) => ApkDummy | undefined;
 }
 
 export const useApkStore = create<ApkState>()((set, get) => ({
-  daftarApk: daftarApkDummy,
+  daftarApk: [],
+  sudahDimuatApk: false,
   ambilSemuaApk: async () => {
-    const hasil = await ambilSemuaApk();
-    set({ daftarApk: hasil });
+    const hasil = await ambilSemuaApkDiRepo();
+    const jumlahHasil = hasil.length;
+    log.info({ jumlahHasil });
+    set({ daftarApk: hasil, sudahDimuatApk: true });
   },
+  muatApk: async () => {
+    const sudahDimuatApk = get().sudahDimuatApk;
+    const daftarApkSaatIni = get().daftarApk;
+    const jumlahDaftarApk = daftarApkSaatIni.length;
+    log.info({ sudahDimuatApk, jumlahDaftarApk });
+    if (sudahDimuatApk) {
+      return;
+    }
+    try {
+      const hasil = await ambilSemuaApkDiRepo();
+      const jumlahHasil = hasil.length;
+      log.info({ jumlahHasil });
+      set({ daftarApk: hasil, sudahDimuatApk: true });
+    } catch (error) {
+      const pesanKesalahan = ambilPesanKesalahan(error);
+      log.error({ pesanKesalahan });
+    }
+  },
+
   tambahApk: async (apk, idPenambah) => {
     const idApk = apk.id;
     const apkBaru: ApkDummy = { ...apk, idPenambah };
