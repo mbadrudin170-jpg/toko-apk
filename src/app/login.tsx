@@ -25,10 +25,13 @@ import type { PenggunaDummy } from '@/dummy/pengguna-dummy';
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
-const webClientIdGoogle = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 const PESAN_GOOGLE_BELUM_DIKONFIGURASI =
   'Login Google belum dikonfigurasi. Isi EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID lalu build ulang aplikasi.';
 const PESAN_GOOGLE_GAGAL = 'Login Google gagal. Coba lagi nanti.';
+
+function ambilWebClientIdGoogle(): string {
+  return process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? '';
+}
 
 export default function Login() {
   const tema = useTheme();
@@ -39,7 +42,8 @@ export default function Login() {
   const googleSudahDikonfigurasi = useRef(false);
 
   const jumlahPengguna = daftarPengguna.length;
-  const googleClientIdTerisi = webClientIdGoogle.trim().length > 0;
+  const webClientIdGoogle = ambilWebClientIdGoogle();
+  const googleClientIdTerisi = webClientIdGoogle.length > 0;
   const labelMasukGoogle = 'Masuk dengan Google';
   log.info({ jumlahPengguna, googleClientIdTerisi });
 
@@ -48,7 +52,7 @@ export default function Login() {
       return;
     }
     googleSudahDikonfigurasi.current = true;
-    const webClientId = webClientIdGoogle.trim();
+    const webClientId = ambilWebClientIdGoogle();
     GoogleSignin.configure(webClientId ? { webClientId } : undefined);
     log.info({ googleClientIdTerisi });
   }, [googleClientIdTerisi]);
@@ -63,7 +67,7 @@ export default function Login() {
     if (sedangLoginGoogle) {
       return;
     }
-    const punyaWebClientId = webClientIdGoogle.trim().length > 0;
+    const punyaWebClientId = ambilWebClientIdGoogle().length > 0;
     log.info({ punyaWebClientId });
     if (!punyaWebClientId) {
       setPesanGoogle(PESAN_GOOGLE_BELUM_DIKONFIGURASI);

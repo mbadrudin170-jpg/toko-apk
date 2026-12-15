@@ -221,6 +221,7 @@ async function tekanLoginGoogle(): Promise<void> {
 describe('Login', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'uji-client-id';
     mockDaftarPengguna = [penggunaSatu, penggunaDua];
     mockHasPlayServices.mockResolvedValue(true);
     mockSignInGoogle.mockResolvedValue({
