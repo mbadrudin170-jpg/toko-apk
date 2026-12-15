@@ -104,10 +104,7 @@ export default function DetailProfil() {
         judul="Detail Profil"
         aksiKanan={
           pengguna ? (
-            <Pressable
-              onPress={tanganiEdit}
-              style={styles.tombolUbah}
-            >
+            <Pressable onPress={tanganiEdit} style={styles.tombolUbah}>
               <Ionicons name="pencil" size={24} color={tema.text} />
             </Pressable>
           ) : undefined
@@ -116,11 +113,7 @@ export default function DetailProfil() {
       {pengguna ? (
         <Column style={styles.wadah}>
           {gambar ? (
-            <Image
-              source={gambar}
-              style={styles.avatar}
-              contentFit="cover"
-            />
+            <Image source={gambar} style={styles.avatar} contentFit="cover" />
           ) : (
             <View
               style={[

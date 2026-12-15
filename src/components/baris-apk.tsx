@@ -70,10 +70,7 @@ export const BarisApk = memo(function BarisApk({
   };
 
   return (
-    <TouchableOpacity
-      onPress={tanganiTekan}
-      style={styles.tombol}
-    >
+    <TouchableOpacity onPress={tanganiTekan} style={styles.tombol}>
       <Image source={logo} style={styles.logo} />
       <Column style={{ gap: Spacing.half }}>
         <ThemedText style={styles.nama}>{nama}</ThemedText>

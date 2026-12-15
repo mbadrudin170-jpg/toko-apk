@@ -79,11 +79,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
   return (
     <Column>
       <Row>
-        <Image
-          contentFit="cover"
-          source={logo}
-          style={styles.logo}
-        />
+        <Image contentFit="cover" source={logo} style={styles.logo} />
         <Column>
           <ThemedText>{nama}</ThemedText>
           <ThemedText>{subnama}</ThemedText>
@@ -196,11 +192,7 @@ const BagianMengunduh = memo(function BagianMengunduh({
             strokeWidth={lebarGarisTombolProgres}
           />
         </Svg>
-        <Image
-          contentFit="cover"
-          source={logo}
-          style={styles.logoProgres}
-        />
+        <Image contentFit="cover" source={logo} style={styles.logoProgres} />
       </View>
       <Column style={styles.kolomMengunduh}>
         <ThemedText>{nama}</ThemedText>

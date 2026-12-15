@@ -5,6 +5,23 @@ import { TipeUkuran, type ApkDummy } from '../src/dummy/apk-dummy';
 import type { KoleksiDummy } from '../src/dummy/koleksi-dummy';
 import type { UlasanDummy } from '../src/dummy/ulasan-dummy';
 
+type PohonElemen = {
+  props?: Record<string, unknown>;
+};
+
+function anakMengandungTeks(nilai: unknown, teksDicari: string): boolean {
+  if (typeof nilai === 'string') {
+    return nilai === teksDicari;
+  }
+  if (Array.isArray(nilai)) {
+    return nilai.some((anak) => anakMengandungTeks(anak, teksDicari));
+  }
+  if (adalahPohonElemen(nilai)) {
+    return anakMengandungTeks(nilai.props?.children, teksDicari);
+  }
+  return false;
+}
+
 let mockParamId: string | string[] | undefined;
 const mockCanGoBack = jest.fn((): boolean => true);
 const mockBack = jest.fn((): void => undefined);
