@@ -54,12 +54,30 @@ const BagianDetailApk = memo(function BagianDetailApk({
           <ThemedText>{subnama}</ThemedText>
         </Column>
       </Row>
-      <Column style={{ gap: Spacing.two }}>
-        <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
-        <ThemedText type="small" themeColor="textSecondary">
-          {jumlahUlasanTeks} ulasan
-        </ThemedText>
-      </Column>
+      <Row style={styles.barStatistik}>
+        <Column style={styles.kolomStatistik}>
+          <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
+          <ThemedText type="small" themeColor="textSecondary">
+            {jumlahUlasanTeks} ulasan
+          </ThemedText>
+        </Column>
+        <Column style={styles.kolomStatistik}>
+          <Ionicons
+            name="download-sharp"
+            size={20}
+            color={tema.textSecondary}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            100
+          </ThemedText>
+        </Column>
+        <Column style={styles.kolomStatistik}>
+          <ThemedText>100</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Download
+          </ThemedText>
+        </Column>
+      </Row>
       <TouchableOpacity
         onPress={unduh}
         style={[
@@ -244,8 +262,8 @@ export default function DetailApk() {
 
 const styles = StyleSheet.create({
   logo: {
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     borderRadius: Spacing.two,
   },
   gambar: {
@@ -267,5 +285,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
+  },
+  barStatistik: {
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  kolomStatistik: {
+    alignItems: 'center',
+    gap: Spacing.two,
   },
 });
