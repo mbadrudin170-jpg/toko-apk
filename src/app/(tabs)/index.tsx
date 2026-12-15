@@ -1,11 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import {
   Column,
+  Row,
   SafeArea,
   SizedBox,
   ThemedText,
@@ -19,17 +21,14 @@ import { useUlasanStore } from '@/store/ulasan-store';
 
 const BarisApk = memo(function BarisApk({
   item,
+  rataRataBintangTeks,
   padaTekan,
 }: {
   item: ApkDummy;
+  rataRataBintangTeks: string;
   padaTekan?: () => void;
 }) {
-  const { id, logo, nama, subnama, ukuran } = item;
-  const hitungRataRataBintangBerdasarkanIdApk = useUlasanStore(
-    (state) => state.hitungRataRataBintangBerdasarkanIdApk
-  );
-  const rataRataBintang = hitungRataRataBintangBerdasarkanIdApk(id);
-  const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
+  const { id, logo, nama, subnama, ukuran, tipeUkuran } = item;
   log.info({ nama, rataRataBintangTeks });
 
   const tanganiTekan = () => {
@@ -47,9 +46,21 @@ const BarisApk = memo(function BarisApk({
         <ThemedText type="small" themeColor="textSecondary">
           {subnama}
         </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {rataRataBintangTeks} {ukuran}
-        </ThemedText>
+        <Row style={{ alignItems: 'center', gap: Spacing.two }}>
+          <Row
+            style={{
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: Spacing.half,
+            }}
+          >
+            <ThemedText> {rataRataBintangTeks}</ThemedText>
+            <Ionicons name="star" size={12} />
+          </Row>
+          <ThemedText type="small" themeColor="textSecondary">
+            {ukuran} {tipeUkuran}
+          </ThemedText>
+        </Row>
       </Column>
     </TouchableOpacity>
   );
@@ -57,8 +68,25 @@ const BarisApk = memo(function BarisApk({
 
 export default function Index() {
   const daftarApk = useApkStore((state) => state.daftarApk);
+  const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
+  const rataRataBintangPerApk = useMemo(() => {
+    const hasil = new Map<string, string>();
+    for (const apk of daftarApk) {
+      const ulasanApk = daftarUlasan.filter((item) => item.idApk === apk.id);
+      const jumlahUlasan = ulasanApk.length;
+      const totalBintang = ulasanApk.reduce(
+        (total, item) => total + item.bintang,
+        0
+      );
+      const rataRataBintang =
+        jumlahUlasan === 0 ? 0 : totalBintang / jumlahUlasan;
+      const rataRataBintangTeks = rataRataBintang.toFixed(1).replace('.', ',');
+      hasil.set(apk.id, rataRataBintangTeks);
+    }
+    return hasil;
+  }, [daftarApk, daftarUlasan]);
   const jumlahDaftarApk = daftarApk.length;
-  log.info({ jumlahDaftarApk });
+  log.info({ jumlahDaftarApk, jumlahRataRata: rataRataBintangPerApk.size });
 
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>
@@ -69,7 +97,12 @@ export default function Index() {
           keyExtractor={(apk) => apk.id}
           recycleItems
           estimatedItemSize={80}
-          renderItem={({ item }) => <BarisApk item={item} />}
+          renderItem={({ item }) => (
+            <BarisApk
+              item={item}
+              rataRataBintangTeks={rataRataBintangPerApk.get(item.id) ?? '0,0'}
+            />
+          )}
           ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
         />
       </Column>
