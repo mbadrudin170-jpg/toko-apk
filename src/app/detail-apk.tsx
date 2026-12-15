@@ -17,6 +17,7 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import { useApkStore } from '@/store/apk-store';
+import { useKoleksiStore } from '@/store/koleksi-store';
 
 const BagianDetailApk = memo(function BagianDetailApk({
   apk,
@@ -88,6 +89,8 @@ export default function DetailApk() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [mengunduh, setmengunduh] = useState(false);
   const { ambilApkBerdasarkanId } = useApkStore();
+  const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
+
   log.info({ id });
   const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
   log.info({ id, apk });
@@ -99,7 +102,11 @@ export default function DetailApk() {
   const batal = useCallback(() => {
     setmengunduh(false);
   }, []);
-
+  const daftarKoleksi = useCallback(() => {
+    if (!id) return [];
+    return ambilApkBerdasarkanId(id);
+  }, [ambilApkBerdasarkanId, id]);
+  
   if (!apk) return <ThemedText>Apk tidak ditemukan</ThemedText>;
 
   return (

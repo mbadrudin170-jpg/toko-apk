@@ -10,6 +10,7 @@ interface KoleksiState {
   tambahKoleksi: (koleksi: KoleksiDummy) => void;
   hapusKoleksi: (id: string) => void;
   ambilKoleksiBerdasarkanId: (id: string) => KoleksiDummy | undefined;
+  ambilDaftarKoleksiBerdasarkanIdApk: (idApk: string) => KoleksiDummy[];
 }
 
 export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
@@ -31,5 +32,13 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
     const punyaKoleksi = koleksi !== undefined;
     log.info({ id, punyaKoleksi });
     return koleksi;
+  },
+  ambilDaftarKoleksiBerdasarkanIdApk: (idApk) => {
+    const daftarHasil = get().daftarKoleksi.filter(
+      (item) => item.idApk === idApk
+    );
+    const jumlahHasil = daftarHasil.length;
+    log.info({ idApk, jumlahHasil });
+    return daftarHasil;
   },
 }));
