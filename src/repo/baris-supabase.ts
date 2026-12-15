@@ -135,6 +135,10 @@ export const skemaBarisApk = z.object({
   tipe_ukuran: z.enum(TipeUkuran),
 });
 
+// Daftar kolom dipilih dari kunci skema agar permintaan dan skema
+// tidak berubah tidak sinkron.
+export const kolomBarisApk = Object.keys(skemaBarisApk.shape).join(', ');
+
 export const skemaBarisKoleksi = z.object({
   id: z.string().min(1),
   id_apk: z.string().min(1),

@@ -13,6 +13,7 @@ import type { BarisApk, TabelApk } from './baris-supabase';
 import {
   ambilBarisTunggal,
   ambilKlienDatabase,
+  kolomBarisApk,
   saringBarisTervalidasi,
   tanganiGalatSupabase,
   validasiBarisApk,
@@ -47,9 +48,7 @@ export async function ambilSemuaApk(): Promise<ApkDummy[]> {
   const klien = ambilKlienDatabase('ambilSemuaApk');
   const hasil = await klien
     .from('apk')
-    .select(
-      'id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
-    )
+    .select(kolomBarisApk)
     .order('created_at');
   tanganiGalatSupabase(hasil.error, 'ambilSemuaApk', 'apk');
   const dataMentah: unknown = hasil.data;
@@ -59,8 +58,7 @@ export async function ambilSemuaApk(): Promise<ApkDummy[]> {
     'apk'
   );
   const daftarApk = daftarBaris.map(petakanBarisApk);
-  const jumlahApk = daftarApk.length;
-  log.info({ jumlahApk });
+  log.info({ jumlahApk: daftarApk.length });
   return daftarApk;
 }
 
@@ -68,9 +66,7 @@ export async function ambilApkBerdasarkanId(id: string): Promise<ApkDummy> {
   const klien = ambilKlienDatabase('ambilApkBerdasarkanId');
   const hasil = await klien
     .from('apk')
-    .select(
-      'id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
-    )
+    .select(kolomBarisApk)
     .eq('id', id)
     .maybeSingle();
   tanganiGalatSupabase(hasil.error, 'ambilApkBerdasarkanId', 'apk');

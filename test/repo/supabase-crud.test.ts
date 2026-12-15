@@ -240,6 +240,10 @@ describe('ambil satu baris', () => {
     const hasil = await ambilApkBerdasarkanId('apk-1');
 
     expect(hasil.nama).toBe('Aplikasi Satu');
+    expect(panggilanRantai).toContain(
+      'select:id, id_penambah, application_id, nama, subnama, logo, ukuran, tipe_ukuran'
+    );
+    expect(panggilanRantai).not.toContain('select:*');
     expect(panggilanRantai).toContain('eq:id:apk-1');
     expect(panggilanRantai).toContain('maybeSingle');
   });

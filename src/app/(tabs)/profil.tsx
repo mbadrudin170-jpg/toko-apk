@@ -60,9 +60,9 @@ export default function Profil() {
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
-  const labelProfil = sudahMasuk ? `Ubah profil ${nama}` : 'Masuk';
   const labelKeluar = 'Keluar';
   const labelPengaturan = 'Pengaturan';
+  const labelDummy = 'Dummy';
   const judulKonfirmasiKeluar = 'Keluar dari aplikasi?';
   const pesanKonfirmasiKeluar = 'Anda akan keluar dari akun ini.';
   const subJudulProfil =
@@ -122,13 +122,16 @@ export default function Profil() {
     router.push({ pathname: '/pengaturan' });
   };
 
+  const tanganiTekanDummy = () => {
+    log.info({ labelDummy });
+    router.push({ pathname: '/dummy' });
+  };
+
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>
       <Column style={styles.wadah}>
         <ThemedText type="subtitle">{judul}</ThemedText>
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={labelProfil}
           onPress={tanganiTekan}
           style={({ pressed }) => [
             styles.barProfil,
@@ -159,7 +162,6 @@ export default function Profil() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={labelPengaturan}
           onPress={tanganiTekanPengaturan}
           style={({ pressed }) => [
             styles.barAksi,
@@ -188,6 +190,19 @@ export default function Profil() {
             <ThemedText style={styles.teksKeluar}>{labelKeluar}</ThemedText>
           </Pressable>
         ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={tanganiTekanDummy}
+          style={({ pressed }) => [
+            styles.barAksi,
+            { backgroundColor: tema.backgroundElement },
+            pressed ? styles.barisDitekan : undefined,
+          ]}
+        >
+          <Ionicons name="flask-outline" size={24} color={tema.textSecondary} />
+          <ThemedText style={styles.teksDummy}>{labelDummy}</ThemedText>
+          <IkonLanjut />
+        </Pressable>
         <DialogKonfirmasi
           terlihat={konfirmasiKeluarTerlihat}
           judul={judulKonfirmasiKeluar}
@@ -238,6 +253,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
   },
   teksPengaturan: {
+    flex: 1,
+  },
+  teksDummy: {
     flex: 1,
   },
   teksKeluar: {

@@ -13,6 +13,8 @@ import {
 } from '../../shared_react_native/src/log/logger';
 import { useTemaStore } from '../../shared_react_native/src/tema/tema-store';
 
+import TabLayout from './(tabs)/_layout';
+
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useSesiStore } from '@/store/sesi-store';
 
@@ -51,13 +53,7 @@ export default function RootLayout() {
       <NavigationBar style={temaEfektifGelap ? 'light' : 'dark'} />
       <AnimatedSplashOverlay />
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="login" />
-        <Stack.Screen name="detail-apk" />
-        <Stack.Screen name="detail-profil" />
-        <Stack.Screen name="form-apk" />
-        <Stack.Screen name="pengaturan" />
-        <Stack.Screen name="ubah-profil" />
+        <TabLayout />
       </Stack>
       <Toast />
     </ThemeProvider>

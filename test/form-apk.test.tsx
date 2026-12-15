@@ -10,10 +10,12 @@ const mockPush = jest.fn((rute: string): void => {
   void rute;
 });
 const mockBack = jest.fn((): void => undefined);
-const mockTambahApk = jest.fn((apk: ApkDummy, idPenambah: string): void => {
-  void apk;
-  void idPenambah;
-});
+const mockTambahApk = jest.fn(
+  async (apk: ApkDummy, idPenambah: string): Promise<void> => {
+    void apk;
+    void idPenambah;
+  }
+);
 const mockTambahKoleksi = jest.fn((koleksi: KoleksiDummy): void => {
   void koleksi;
 });
@@ -98,7 +100,7 @@ jest.mock('../src/store/apk-store', () => ({
   useApkStore: (
     pemilih: (keadaan: {
       daftarApk: ApkDummy[];
-      tambahApk: (apk: ApkDummy, idPenambah: string) => void;
+      tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
     }) => unknown
   ) =>
     pemilih({

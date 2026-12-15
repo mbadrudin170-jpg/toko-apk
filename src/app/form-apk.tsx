@@ -153,7 +153,7 @@ export default function FormApk() {
     setDaftarFoto(daftarFotoBaru);
   };
 
-  const tanganiSimpan = () => {
+  const tanganiSimpan = async () => {
     if (!sudahMasuk) {
       const alasanButuhLogin = 'belum masuk';
       log.info({ idPenggunaMasuk, alasanButuhLogin });
@@ -176,18 +176,25 @@ export default function FormApk() {
       return Number.isFinite(nomorId) && nomorId > maks ? nomorId : maks;
     }, 0);
     const idApkBaru = String(idTerbesar + 1);
-    tambahApk(
-      {
-        id: idApkBaru,
-        applicationId: applicationIdBaru,
-        nama: namaBaru,
-        subnama: subnamaBaru,
-        logo: logoTerpilih,
-        ukuran: ukuranAngka,
-        tipeUkuran,
-      },
-      id
-    );
+    try {
+      await tambahApk(
+        {
+          id: idApkBaru,
+          applicationId: applicationIdBaru,
+          nama: namaBaru,
+          subnama: subnamaBaru,
+          logo: logoTerpilih,
+          ukuran: ukuranAngka,
+          tipeUkuran,
+        },
+        id
+      );
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ idApkBaru, pesanKesalahan });
+      setGalat('Gagal menyimpan APK. Silakan coba lagi.');
+      return;
+    }
     const idKoleksiTerbesar = daftarKoleksi.reduce((maksimum, item) => {
       const nomorId = Number(item.id);
       return Number.isFinite(nomorId) && nomorId > maksimum
@@ -339,7 +346,9 @@ export default function FormApk() {
             accessibilityLabel={labelSimpan}
             accessibilityState={{ disabled: !bisaSimpan }}
             disabled={!bisaSimpan}
-            onPress={tanganiSimpan}
+            onPress={() => {
+              void tanganiSimpan();
+            }}
             style={({ pressed }) => [
               styles.tombolSimpan,
               { backgroundColor: tema.backgroundElement },
