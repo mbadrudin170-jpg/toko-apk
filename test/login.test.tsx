@@ -1,5 +1,6 @@
 /// <reference types="jest" />
 
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import type { ReactElement } from 'react';
 
 import Login from '../src/app/login';
@@ -11,31 +12,45 @@ const mockMasuk = jest.fn((idPengguna: string): void => {
 const mockReplace = jest.fn((rute: string): void => {
   void rute;
 });
-const mockConfigureGoogle = jest.fn();
-const mockHasPlayServices = jest.fn<Promise<boolean>, []>(async () => true);
-const mockSignInGoogle = jest.fn<Promise<unknown>, []>(async () => ({
-  type: 'success',
-  data: {
-    user: {
-      id: 'google-uji',
-      name: 'Pengguna Google',
-      email: 'pengguna.google@example.invalid',
-      photo: null,
-      familyName: null,
-      givenName: 'Pengguna',
-    },
-    scopes: [],
-    idToken: null,
-    serverAuthCode: null,
-  },
-}));
+function adalahMock<Fungsi extends (...args: never[]) => unknown>(
+  nilai: Fungsi
+): nilai is Fungsi & jest.Mock<ReturnType<Fungsi>, Parameters<Fungsi>> {
+  return typeof nilai === 'function' && 'mock' in nilai;
+}
+
+const fungsiHasPlayServices = GoogleSignin.hasPlayServices;
+const fungsiSignInGoogle = GoogleSignin.signIn;
+const mockHasPlayServices = adalahMock(fungsiHasPlayServices)
+  ? fungsiHasPlayServices
+  : jest.fn<Promise<boolean>, [unknown]>(async () => true);
+const mockSignInGoogle = adalahMock(fungsiSignInGoogle)
+  ? fungsiSignInGoogle
+  : jest.fn<Promise<unknown>, []>(async () => ({
+      type: 'cancelled',
+      data: null,
+    }));
 let mockDaftarPengguna: PenggunaDummy[] = [];
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
-    configure: mockConfigureGoogle,
-    hasPlayServices: mockHasPlayServices,
-    signIn: mockSignInGoogle,
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: jest.fn(async () => ({
+      type: 'success',
+      data: {
+        user: {
+          id: 'google-uji',
+          name: 'Pengguna Google',
+          email: 'pengguna.google@example.invalid',
+          photo: null,
+          familyName: null,
+          givenName: 'Pengguna',
+        },
+        scopes: [],
+        idToken: null,
+        serverAuthCode: null,
+      },
+    })),
   },
   GoogleSigninButton: Object.assign(() => null, {
     Size: { Icon: 0, Standard: 1, Wide: 2 },

@@ -21,6 +21,7 @@ import {
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
+import type { PenggunaDummy } from '@/dummy/pengguna-dummy';
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
@@ -101,7 +102,11 @@ export default function Login() {
         punyaFotoGoogle,
         punyaNamaGoogle,
       });
-      const penggunaPertama = daftarPengguna[0];
+      const ambilPenggunaPertama = (
+        pengguna: PenggunaDummy
+      ): PenggunaDummy | undefined => pengguna;
+      const penggunaPertama: PenggunaDummy | undefined =
+        daftarPengguna.map(ambilPenggunaPertama)[0];
       const idPenggunaSementara = penggunaPertama?.id;
       const adaPenggunaLokal = idPenggunaSementara !== undefined;
       log.info({ adaPenggunaLokal, idPenggunaSementara });
