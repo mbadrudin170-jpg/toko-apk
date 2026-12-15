@@ -519,7 +519,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   barStatistik: {
-    justifyContent: 'space-between',
+    gap: Spacing.five,
+    justifyContent: 'space-evenly',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },

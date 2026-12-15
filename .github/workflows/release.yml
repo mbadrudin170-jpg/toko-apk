@@ -59,16 +59,45 @@ jobs:
       # bila secret belum dibuat langkah dilewati secara efektif dan
       # plugin withSigningKeystore kemudian tidak menyuntikkan signing
       # config sehingga build memakai penandatanganan debug bawaan.
-      # Whitespace hasil tempelan (spasi, tab, carriage return) dibuang
-      # lebih dulu karena base64 GNU menolak karakter di luar alfabetnya.
+      # Karakter luar alfabet base64 hasil tempelan (spasi, tab, carriage
+      # return, kutip) dibuang dan padding dilengkapi sebelum decode karena
+      # base64 GNU menolaknya dengan invalid input; hasilnya divalidasi
+      # sebagai awalan byte PKCS12/JKS dan, bila kata sandi keystore terisi,
+      # dibuka dengan keytool tanpa pernah mencetak isi secret.
       - name: Siapkan keystore penandatanganan
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
-            if ! printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > "${RUNNER_TEMP}/toko-apk.keystore"; then
-              echo "Isi secret ANDROID_KEYSTORE_BASE64 bukan base64 yang valid; buat ulang nilainya dengan base64 -w 0 lalu tempel utuh sebagai satu baris."
-              exit 1
+            python3 - <<'PYEOF'
+          import base64
+          import os
+          import sys
+          nilai = os.environ.get("ANDROID_KEYSTORE_BASE64", "")
+          alfabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
+          jumlah_dibuang = sum(1 for karakter in nilai if karakter not in alfabet)
+          s = "".join(karakter for karakter in nilai if karakter in alfabet)
+          print(f"Panjang base64 setelah pembersihan: {len(s)} karakter; karakter luar alfabet yang dibuang: {jumlah_dibuang}.")
+          s += "=" * (-len(s) % 4)
+          try:
+              data = base64.b64decode(s, validate=False)
+          except Exception:
+              print("Isi secret ANDROID_KEYSTORE_BASE64 bukan base64 yang valid; buat ulang nilainya dari berkas keystore yang sama.")
+              sys.exit(1)
+          if len(data) < 4 or not (data[:4] == bytes.fromhex("feedfeed") or data[0] == 0x30):
+              print("Hasil decode bukan berkas keystore PKCS12 atau JKS yang dikenal; buat ulang secret ANDROID_KEYSTORE_BASE64 dari berkas keystore yang benar.")
+              sys.exit(1)
+          jalur = os.path.join(os.environ["RUNNER_TEMP"], "toko-apk.keystore")
+          with open(jalur, "wb") as berkas:
+              berkas.write(data)
+          print(f"Keystore berhasil ter-decode: {len(data)} byte.")
+          PYEOF
+            if [ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ]; then
+              if ! keytool -list -keystore "${RUNNER_TEMP}/toko-apk.keystore" -alias tokoapk -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+                echo "Keystore ter-decode tetapi tidak dapat dibuka dengan secret ANDROID_KEYSTORE_PASSWORD untuk alias tokoapk; pastikan ketiga secret berasal dari keystore yang sama."
+                exit 1
+              fi
             fi
           else
             echo "Secret ANDROID_KEYSTORE_BASE64 belum dibuat; penandatanganan tetap dilewati."
