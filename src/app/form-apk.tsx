@@ -318,7 +318,7 @@ export default function FormApk() {
     const punyaUrlApk = urlApkResolusi.length > 0;
     log.info({ idApk, punyaUrlApk });
     try {
-      const apkTersimpan = await ubahApk(idApk, {
+      await ubahApk(idApk, {
         applicationId: applicationIdBaru,
         nama: namaBaru,
         subnama: subnamaBaru,
@@ -327,8 +327,7 @@ export default function FormApk() {
         ukuran: ukuranAngka,
         tipeUkuran,
       });
-      const idApkHasil = apkTersimpan.id;
-      log.info({ idApk, idApkHasil, applicationIdBaru, namaBaru });
+      log.info({ idApk, applicationIdBaru, namaBaru });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });
@@ -382,7 +381,7 @@ export default function FormApk() {
     const punyaUrlApk = urlApkResolusi.length > 0;
     log.info({ idApkBaru, punyaUrlApk });
     try {
-      const apkTersimpan = await tambahApk(
+      await tambahApk(
         {
           id: idApkBaru,
           applicationId: applicationIdBaru,
@@ -395,8 +394,7 @@ export default function FormApk() {
         },
         id
       );
-      const idApkHasil = apkTersimpan.id;
-      log.info({ idApkBaru, idApkHasil, applicationIdBaru, namaBaru });
+      log.info({ idApkBaru, applicationIdBaru, namaBaru });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
