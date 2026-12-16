@@ -43,10 +43,17 @@ export default function Index() {
           ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
           ListEmptyComponent={
             <Column style={styles.kontainerKosong}>
-              <ThemedText type="subtitle" style={styles.teksKosong}>
+              <ThemedText type="subtitle" style={styles.ikonKosong}>
+                📦
+              </ThemedText>
+              <ThemedText type="subtitle" style={styles.judulKosong}>
                 Belum ada APK
               </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
+              <ThemedText
+                type="small"
+                themeColor="textSecondary"
+                style={styles.petunjukKosong}
+              >
                 APK yang ditambahkan akan muncul di sini.
               </ThemedText>
             </Column>
@@ -68,11 +75,22 @@ const styles = StyleSheet.create({
   },
   kontainerKosong: {
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.two,
-    paddingTop: Spacing.six,
+    flex: 1,
+    gap: Spacing.three,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
   },
-  teksKosong: {
+  ikonKosong: {
+    fontSize: 56,
+    lineHeight: 64,
+    textAlign: 'center',
+  },
+  judulKosong: {
+    textAlign: 'center',
+  },
+  petunjukKosong: {
+    lineHeight: 20,
+    maxWidth: 280,
     textAlign: 'center',
   },
 });
