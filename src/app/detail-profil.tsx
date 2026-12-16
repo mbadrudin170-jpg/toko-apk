@@ -26,6 +26,7 @@ const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
   item: ApkDummy;
 }) {
   const { id, logo, nama, subnama, ukuran, tipeUkuran } = item;
+  const tema = useTheme();
   const punyaSubnama = subnama.length > 0;
 
   const tanganiTekan = () => {
@@ -34,7 +35,14 @@ const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
   };
 
   return (
-    <Pressable style={styles.barisAplikasi} onPress={tanganiTekan}>
+    <Pressable
+      onPress={tanganiTekan}
+      style={({ pressed }) => [
+        styles.barisAplikasi,
+        { backgroundColor: tema.backgroundElement },
+        pressed ? styles.barisDitekan : undefined,
+      ]}
+    >
       <Image source={logo} style={styles.logoAplikasi} contentFit="cover" />
       <Column style={{ gap: Spacing.half }}>
         <ThemedText>{nama}</ThemedText>
@@ -178,8 +186,14 @@ const styles = StyleSheet.create({
   },
   barisAplikasi: {
     alignItems: 'center',
+    borderRadius: Spacing.four,
     flexDirection: 'row',
     gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
+  },
+  barisDitekan: {
+    opacity: 0.7,
   },
   logoAplikasi: {
     borderRadius: Spacing.two,
