@@ -189,7 +189,8 @@ const apkDiubah: ApkDummy = {
   nama: 'Aplikasi Satu',
   subnama: 'Sosial',
   logo: 'https://example.invalid/logo-satu.png',
-  urlApk: '',
+  urlApk:
+    'https://github.com/bsmcoc1/aplikasi-satu/releases/download/v1/app.apk',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
 };
@@ -409,6 +410,18 @@ describe('FormApk', () => {
     });
     expect(mockHapusKoleksi).not.toHaveBeenCalled();
     expect(mockTambahKoleksi).not.toHaveBeenCalled();
+  });
+
+  test('mode ubah tanpa sumber berkas memnonaktifkan tombol simpan', () => {
+    const apkTanpaSumber: ApkDummy = { ...apkDiubah, urlApk: '' };
+    mockParamId = apkTanpaSumber.id;
+    mockParamIdApk = apkTanpaSumber.id;
+    mockDaftarApkLet = [apkTanpaSumber];
+
+    const pohon = FormApk();
+    const tombolSimpan = cariElemenBerteksTepat(pohon, 'Simpan');
+
+    expect(tombolSimpan.props?.disabled).toBe(true);
   });
 
   test('mode ubah menyembunyikan foto lama yang dihapus dari tampilan', () => {

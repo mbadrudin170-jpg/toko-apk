@@ -21,6 +21,8 @@ const penyimpananAman = {
   removeItem: (kunci: string) => SecureStore.deleteItemAsync(kunci),
 };
 
+export { urlSupabase, kunciAnonSupabase };
+
 export const klienSupabase = supabaseTerkonfigurasi
   ? createClient<DatabaseTokoApk>(urlSupabase, kunciAnonSupabase, {
       auth: {
