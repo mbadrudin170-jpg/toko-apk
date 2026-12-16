@@ -66,8 +66,7 @@ export const useApkStore = create<ApkState>()((set, get) => ({
     const daftarBaru = get().daftarApk.map((item) =>
       item.id === id ? apkTersimpan : item
     );
-    const jumlahDaftarApk = daftarBaru.length;
-    log.info({ id, jumlahDaftarApk });
+    log.info({ id, jumlahDaftarApk: daftarBaru.length });
     set({ daftarApk: daftarBaru });
   },
   hapusApk: async (id) => {
