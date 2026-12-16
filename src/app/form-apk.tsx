@@ -4,8 +4,15 @@ import { File, UploadType } from 'expo-file-system';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 
 import {
   AppBar,
@@ -111,6 +118,11 @@ export default function FormApk() {
   const [daftarFotoLama, setDaftarFotoLama] = useState<KoleksiDummy[]>(
     () => koleksiAsliApk
   );
+  const refApplicationId = useRef<TextInputInstance>(null);
+  const refNama = useRef<TextInputInstance>(null);
+  const refSubnama = useRef<TextInputInstance>(null);
+  const refUkuran = useRef<TextInputInstance>(null);
+  const refUrlApk = useRef<TextInputInstance>(null);
 
   const applicationIdBaru = applicationId.trim();
   const namaBaru = nama.trim();
@@ -484,24 +496,42 @@ export default function FormApk() {
       ) : bolehTambahApk ? (
         <ScrollView contentContainerStyle={styles.wadah} style={styles.guliran}>
           <InputTeks
+            ref={refApplicationId}
             label="Application ID"
             value={applicationId}
             onChangeText={setApplicationId}
             placeholder="com.toko.namaaplikasi"
             autoCapitalize="none"
             autoCorrect={false}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => {
+              refNama.current?.focus();
+            }}
           />
           <InputTeks
+            ref={refNama}
             label="Nama"
             value={nama}
             onChangeText={setNama}
             placeholder="Nama aplikasi"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => {
+              refSubnama.current?.focus();
+            }}
           />
           <InputTeks
+            ref={refSubnama}
             label="Subnama"
             value={subnama}
             onChangeText={setSubnama}
             placeholder="Kategori aplikasi"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => {
+              refUkuran.current?.focus();
+            }}
           />
           <Pressable
             onPress={() => {
@@ -525,11 +555,21 @@ export default function FormApk() {
             />
           ) : null}
           <InputTeks
+            ref={refUkuran}
             label="Ukuran"
             value={ukuranTeks}
             onChangeText={setUkuranTeks}
             placeholder="12"
             keyboardType="decimal-pad"
+            returnKeyType={modeSumber === 'link' ? 'next' : 'done'}
+            submitBehavior={modeSumber === 'link' ? 'submit' : 'blurAndSubmit'}
+            onSubmitEditing={() => {
+              if (modeSumber === 'link') {
+                refUrlApk.current?.focus();
+              } else {
+                Keyboard.dismiss();
+              }
+            }}
           />
           <ThemedText type="smallBold">Satuan ukuran</ThemedText>
           <View style={styles.barSatuan}>
@@ -614,12 +654,21 @@ export default function FormApk() {
             </>
           ) : (
             <InputTeks
+              ref={refUrlApk}
               label="Tautan APK (GitHub Releases)"
               value={urlApkTeks}
               onChangeText={setUrlApkTeks}
               placeholder="https://github.com/…/releases/…/app.apk"
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="done"
+              onSubmitEditing={() => {
+                if (bisaSimpan) {
+                  void tanganiSimpan();
+                } else {
+                  Keyboard.dismiss();
+                }
+              }}
             />
           )}
           <ThemedText type="smallBold">Koleksi Foto</ThemedText>

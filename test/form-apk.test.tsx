@@ -168,6 +168,9 @@ jest.mock('react', () => {
     const nilaiSaatIni = adalahPengisi(nilaiAwal) ? nilaiAwal() : nilaiAwal;
     return [nilaiSaatIni, () => undefined];
   };
+  hasilMock.useRef = <T,>(nilaiAwal: T): { current: T } => ({
+    current: nilaiAwal,
+  });
   return hasilMock;
 });
 const penggunaBolehTambah: PenggunaDummy = {
