@@ -19,15 +19,14 @@ import { useKoleksiStore } from '@/store/koleksi-store';
 export default function DetailApkPengembang() {
   const tema = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const ambilApkBerdasarkanId = useApkStore((s) => s.ambilApkBerdasarkanId);
+  const daftarApk = useApkStore((s) => s.daftarApk);
   const ambilDaftarKoleksiBerdasarkanIdApk = useKoleksiStore(
     (s) => s.ambilDaftarKoleksiBerdasarkanIdApk
   );
 
-  log.info({ id });
-  const apk = id === undefined ? undefined : ambilApkBerdasarkanId(id);
+  const apk =
+    id === undefined ? undefined : daftarApk.find((item) => item.id === id);
   const punyaApk = apk !== undefined;
-  log.info({ id, punyaApk });
   const namaApk = apk?.nama;
   const subnamaApk = apk?.subnama;
   const punyaSubnama = subnamaApk !== undefined && subnamaApk.length > 0;
@@ -38,6 +37,8 @@ export default function DetailApkPengembang() {
   const punyaUrlApk =
     alamatBerkasApk !== undefined && alamatBerkasApk.length > 0;
   log.info({
+    id,
+    punyaApk,
     namaApk,
     punyaSubnama,
     applicationIdApk,
