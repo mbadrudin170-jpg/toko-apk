@@ -48,6 +48,7 @@ jest.mock('expo-router', () => ({
 jest.mock('../shared_react_native/src/componen', () => ({
   AppBar: () => null,
   Column: () => null,
+  Row: () => null,
   SafeArea: () => null,
   ThemedText: () => null,
 }));
