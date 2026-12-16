@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   AppBar,
   Column,
+  Row,
   SafeArea,
   ThemedText,
 } from '../../shared_react_native/src/componen';
@@ -97,25 +98,70 @@ export default function DetailApkPengembang() {
                 {subnamaApk}
               </ThemedText>
             ) : null}
-            <Column style={styles.barisDetail}>
-              <ThemedText type="smallBold">Application ID</ThemedText>
-              <ThemedText style={styles.teksTengah}>
-                {applicationIdApk}
-              </ThemedText>
-            </Column>
-            <Column style={styles.barisDetail}>
-              <ThemedText type="smallBold">Ukuran</ThemedText>
-              <ThemedText style={styles.teksTengah}>{ukuranApkTeks}</ThemedText>
-            </Column>
-            <Column style={styles.barisDetail}>
-              <ThemedText type="smallBold">Berkas APK</ThemedText>
-              <ThemedText style={styles.teksTengah}>
-                {punyaUrlApk ? 'Tersedia' : 'Belum tersedia'}
-              </ThemedText>
-            </Column>
+            <View
+              style={[
+                styles.kartuInfo,
+                { backgroundColor: tema.backgroundElement },
+              ]}
+            >
+              <Row
+                style={[
+                  styles.barisDetail,
+                  { justifyContent: 'space-between' },
+                ]}
+              >
+                <Row style={styles.grupLabel}>
+                  <Ionicons
+                    name="code-outline"
+                    size={16}
+                    color={tema.textSecondary}
+                  />
+                  <ThemedText type="smallBold">Application ID</ThemedText>
+                </Row>
+                <ThemedText style={styles.nilaiDetail}>
+                  {applicationIdApk}
+                </ThemedText>
+              </Row>
+              <Row
+                style={[
+                  styles.barisDetail,
+                  { justifyContent: 'space-between' },
+                ]}
+              >
+                <Row style={styles.grupLabel}>
+                  <Ionicons
+                    name="cube-sharp"
+                    size={16}
+                    color={tema.textSecondary}
+                  />
+                  <ThemedText type="smallBold">Ukuran</ThemedText>
+                </Row>
+                <ThemedText style={styles.nilaiDetail}>
+                  {ukuranApkTeks}
+                </ThemedText>
+              </Row>
+              <Row
+                style={[
+                  styles.barisDetail,
+                  { justifyContent: 'space-between' },
+                ]}
+              >
+                <Row style={styles.grupLabel}>
+                  <Ionicons
+                    name="file-tray-sharp"
+                    size={16}
+                    color={tema.textSecondary}
+                  />
+                  <ThemedText type="smallBold">Berkas APK</ThemedText>
+                </Row>
+                <ThemedText style={styles.nilaiDetail}>
+                  {punyaUrlApk ? 'Tersedia' : 'Belum tersedia'}
+                </ThemedText>
+              </Row>
+            </View>
           </Column>
         ) : (
-          <Column style={styles.detailApk}>
+          <Column style={styles.wadahTidakDitemukan}>
             <ThemedText type="subtitle" style={styles.teksTengah}>
               APK tidak ditemukan
             </ThemedText>
@@ -194,11 +240,32 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     gap: Spacing.half,
   },
+  grupLabel: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  nilaiDetail: {
+    fontWeight: '600',
+  },
+  kartuInfo: {
+    borderRadius: Spacing.four,
+    padding: Spacing.three,
+    width: '100%',
+    alignSelf: 'stretch',
+    gap: Spacing.two,
+  },
   detailApk: {
     alignItems: 'center',
     alignSelf: 'stretch',
     gap: Spacing.three,
     marginTop: Spacing.four,
+  },
+  wadahTidakDitemukan: {
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginTop: Spacing.four,
+    paddingHorizontal: Spacing.four,
   },
   isiGulir: {
     alignItems: 'center',
@@ -207,8 +274,8 @@ const styles = StyleSheet.create({
   logo: {
     aspectRatio: 1,
     borderRadius: Spacing.five,
-    height: 120,
-    width: 120,
+    height: 150,
+    width: 150,
   },
   teksTengah: {
     textAlign: 'center',
