@@ -26,6 +26,7 @@ create table if not exists public.pengguna (
   id uuid primary key default gen_random_uuid(),
   nama text not null check (char_length(btrim(nama)) > 0),
   gambar text,
+  url_profil text not null default '',
   boleh_tambah_apk boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -62,3 +63,7 @@ create policy "pengguna hanya dihapus pengguna masuk"
 -- Muat ulang daftar tabel pada PostgREST agar tabel yang baru dibuat
 -- langsung dikenal API tanpa menunggu.
 notify pgrst, 'reload schema';
+
+-- Kolom URL profil untuk pangkalan data lama yang tabel pengguna-nya sudah
+-- dibuat sebelum kolom ini ada; baris lama mendapat URL kosong.
+alter table public.pengguna add column if not exists url_profil text not null default '';
