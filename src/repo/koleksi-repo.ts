@@ -46,12 +46,18 @@ function bangunBarisKoleksiLengkap(
 
 export async function ambilSemuaKoleksi(): Promise<KoleksiDummy[]> {
   const klien = ambilKlienDatabase('ambilSemuaKoleksi');
+  log.debug({ operasi: 'ambilSemuaKoleksi' });
   const hasil = await klien
     .from('koleksi')
     .select('id, id_apk, gambar, nomor')
     .order('nomor');
   tanganiGalatSupabase(hasil.error, 'ambilSemuaKoleksi', 'koleksi');
   const dataMentah: unknown = hasil.data;
+  const jumlahDataMentah = Array.isArray(dataMentah) ? dataMentah.length : 0;
+  log.debug({
+    operasi: 'ambilSemuaKoleksi',
+    jumlahDataMentah,
+  });
   const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
     dataMentah,
     validasiBarisKoleksi,
@@ -60,6 +66,7 @@ export async function ambilSemuaKoleksi(): Promise<KoleksiDummy[]> {
   const daftarKoleksi = daftarBaris.map(petakanBarisKoleksi);
   const jumlahKoleksi = daftarKoleksi.length;
   log.info({ jumlahKoleksi });
+  log.debug({ jumlahKoleksi });
   return daftarKoleksi;
 }
 
@@ -67,6 +74,10 @@ export async function ambilKoleksiBerdasarkanIdApk(
   idApk: string
 ): Promise<KoleksiDummy[]> {
   const klien = ambilKlienDatabase('ambilKoleksiBerdasarkanIdApk');
+  log.debug({
+    operasi: 'ambilKoleksiBerdasarkanIdApk',
+    idApk,
+  });
   const hasil = await klien
     .from('koleksi')
     .select('id, id_apk, gambar, nomor')
@@ -74,6 +85,12 @@ export async function ambilKoleksiBerdasarkanIdApk(
     .order('nomor');
   tanganiGalatSupabase(hasil.error, 'ambilKoleksiBerdasarkanIdApk', 'koleksi');
   const dataMentah: unknown = hasil.data;
+  const jumlahDataMentah = Array.isArray(dataMentah) ? dataMentah.length : 0;
+  log.debug({
+    operasi: 'ambilKoleksiBerdasarkanIdApk',
+    idApk,
+    jumlahDataMentah,
+  });
   const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
     dataMentah,
     validasiBarisKoleksi,
@@ -82,6 +99,7 @@ export async function ambilKoleksiBerdasarkanIdApk(
   const daftarKoleksi = daftarBaris.map(petakanBarisKoleksi);
   const jumlahKoleksi = daftarKoleksi.length;
   log.info({ idApk, jumlahKoleksi });
+  log.debug({ idApk, jumlahKoleksi });
   return daftarKoleksi;
 }
 
@@ -93,6 +111,7 @@ export async function tambahKoleksi(
   const idApk = koleksi.idApk;
   const nomor = koleksi.nomor;
   log.info({ idApk, nomor });
+  log.debug({ idApk, nomor });
   const hasil = await klien
     .from('koleksi')
     .insert(barisMasuk)
@@ -118,6 +137,7 @@ export async function ubahKoleksi(
   const nomorBaru = perubahan.nomor;
   const punyaPerubahan = Object.keys(perubahan).length > 0;
   log.info({ id, idApkBaru, nomorBaru, punyaPerubahan });
+  log.debug({ id, idApkBaru, nomorBaru, punyaPerubahan });
   const barisUbah: TabelKoleksi['Update'] = {};
   if (perubahan.idApk !== undefined) {
     barisUbah.id_apk = perubahan.idApk;
@@ -148,7 +168,9 @@ export async function ubahKoleksi(
 export async function hapusKoleksi(id: string): Promise<void> {
   const klien = ambilKlienDatabase('hapusKoleksi');
   log.info({ id });
+  log.debug({ id });
   const hasil = await klien.from('koleksi').delete().eq('id', id);
   tanganiGalatSupabase(hasil.error, 'hapusKoleksi', 'koleksi');
   log.info({ id });
+  log.debug({ id });
 }

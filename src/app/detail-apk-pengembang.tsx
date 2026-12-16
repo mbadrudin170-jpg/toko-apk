@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { readAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -10,7 +12,10 @@ import {
   SafeArea,
   ThemedText,
 } from '../../shared_react_native/src/componen';
-import { log } from '../../shared_react_native/src/log/logger';
+import {
+  ambilPesanKesalahan,
+  log,
+} from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -53,7 +58,44 @@ export default function DetailApkPengembang() {
   );
   const jumlahKoleksiApk = daftarKoleksiApk.length;
   const punyaKoleksi = jumlahKoleksiApk > 0;
+  const [dataUriKoleksiMap, setDataUriKoleksiMap] = useState<
+    Record<string, string>
+  >({});
+  const [gagalMuatKoleksi, setGagalMuatKoleksi] = useState<
+    Record<string, boolean>
+  >({});
   log.info({ id, jumlahKoleksiApk, punyaKoleksi });
+  log.debug({ id, jumlahKoleksiApk, punyaKoleksi });
+
+  useEffect(() => {
+    const konversiSemuaKeDataUri = async () => {
+      const mapBaru: Record<string, string> = {};
+      for (const koleksi of daftarKoleksiApk) {
+        if (koleksi.gambar.startsWith('file://')) {
+          try {
+            const base64 = await readAsStringAsync(koleksi.gambar, {
+              encoding: EncodingType.Base64,
+            });
+            const tipeMime = koleksi.gambar.endsWith('.png')
+              ? 'image/png'
+              : 'image/jpeg';
+            mapBaru[koleksi.id] = `data:${tipeMime};base64,${base64}`;
+          } catch (e) {
+            const pesan = ambilPesanKesalahan(e);
+            log.error({
+              nomorUrut: koleksi.nomor,
+              gambar: koleksi.gambar,
+              pesanKesalahan: pesan,
+            });
+          }
+        }
+      }
+      setDataUriKoleksiMap(mapBaru);
+    };
+    konversiSemuaKeDataUri().catch(() => {
+      // Tangkap error yang tidak tertangani di dalam konversiSemuaKeDataUri
+    });
+  }, [daftarKoleksiApk]);
 
   const tanganiEdit = () => {
     const idApk = apk?.id;
@@ -181,19 +223,50 @@ export default function DetailApkPengembang() {
               daftarKoleksiApk.map((koleksi) => {
                 const labelFoto = `Foto ${koleksi.nomor}`;
                 const nomorUrut = koleksi.nomor;
-                log.info({ nomorUrut, punyaKoleksi });
+                log.info({ nomorUrut, punyaKoleksi, gambar: koleksi.gambar });
                 return (
                   <View key={koleksi.id} style={styles.itemKoleksi}>
-                    <Image
-                      source={koleksi.gambar}
-                      contentFit="cover"
-                      style={[
-                        styles.gambarKoleksi,
-                        {
-                          backgroundColor: tema.backgroundElement,
-                        },
-                      ]}
-                    />
+                    {gagalMuatKoleksi[koleksi.id] ? (
+                      <View
+                        style={[
+                          styles.gambarKoleksi,
+                          {
+                            backgroundColor: tema.backgroundElement,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="image-outline"
+                          size={24}
+                          color={tema.textSecondary}
+                        />
+                      </View>
+                    ) : (
+                      <Image
+                        source={{
+                          uri: dataUriKoleksiMap[koleksi.id] ?? koleksi.gambar,
+                        }}
+                        contentFit="cover"
+                        style={[
+                          styles.gambarKoleksi,
+                          {
+                            backgroundColor: tema.backgroundElement,
+                          },
+                        ]}
+                        onError={() => {
+                          setGagalMuatKoleksi((sebelumnya) => ({
+                            ...sebelumnya,
+                            [koleksi.id]: true,
+                          }));
+                          log.warn({
+                            nomorUrut,
+                            gambar: koleksi.gambar,
+                            keterangan:
+                              'gagal memuat gambar koleksi pengembang',
+                          });
+                        }}
+                      />
+                    )}
                     <ThemedText
                       type="small"
                       themeColor="textSecondary"

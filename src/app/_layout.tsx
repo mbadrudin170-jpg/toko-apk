@@ -42,6 +42,7 @@ export default function RootLayout() {
     void muatApk();
     void muatUlasan();
     void muatPengguna();
+    log.debug({ operasi: 'muatKoleksi' });
     void muatKoleksi();
   }, [loadMode, muatSesi, muatApk, muatUlasan, muatPengguna, muatKoleksi]);
 

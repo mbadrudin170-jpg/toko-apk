@@ -1,7 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { File, Paths, type DownloadTask } from 'expo-file-system';
-import { getContentUriAsync } from 'expo-file-system/legacy';
+import {
+  readAsStringAsync,
+  EncodingType,
+  getContentUriAsync,
+} from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -256,34 +260,83 @@ const BarisKoleksi = memo(function BarisKoleksi({
     alamat: string;
     rasio: number;
   } | null>(null);
+  const [dataUri, setDataUri] = useState<string | null>(null);
   const { gambar, nomor } = koleksi;
-  log.info({ nomor, tinggiGambar });
+  const tema = useTheme();
+  const [gagalMuatGambar, setGagalMuatGambar] = useState<boolean>(false);
+  log.info({ nomor, tinggiGambar, gambar });
+
+  const tanganiMuatGambar = (lebar: number, tinggi: number) => {
+    if (lebar > 0 && tinggi > 0) {
+      setRasioDimuat({ alamat: gambar, rasio: lebar / tinggi });
+      log.debug({ nomor, gambar, lebar, tinggi, rasio: lebar / tinggi });
+    }
+  };
+
+  const tanganiGagalMuatGambar = () => {
+    setGagalMuatGambar(true);
+    log.warn({ nomor, gambar, keterangan: 'gagal memuat gambar koleksi' });
+  };
+
+  useEffect(() => {
+    const konversiKeDataUri = async () => {
+      if (gambar.startsWith('file://')) {
+        try {
+          const base64 = await readAsStringAsync(gambar, {
+            encoding: EncodingType.Base64,
+          });
+          const tipeMime = gambar.endsWith('.png') ? 'image/png' : 'image/jpeg';
+          setDataUri(`data:${tipeMime};base64,${base64}`);
+        } catch (e) {
+          const pesan = ambilPesanKesalahan(e);
+          log.error({ nomor, gambar, pesanKesalahan: pesan });
+          setDataUri(null);
+        }
+      } else {
+        setDataUri(null);
+      }
+    };
+    konversiKeDataUri().catch(() => {
+      // Tangkap error yang tidak tertangani di dalam konversiKeDataUri
+    });
+  }, [gambar, nomor]);
 
   const rasioGambar =
     rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : rasioGambarAwal;
 
+  const uriUntukDitampilkan = dataUri ?? gambar;
+
   return (
     <Pressable onPress={() => padaPilih(koleksi)}>
-      <Image
-        source={gambar}
-        style={[
-          styles.gambar,
-          { height: tinggiGambar, aspectRatio: rasioGambar },
-        ]}
-        contentFit="cover"
-        onLoad={(event) => {
-          const lebarAsli = event.source.width;
-          const tinggiAsli = event.source.height;
-          const alamatDimuat = event.source.url;
-          log.info({ nomor, alamatDimuat, lebarAsli, tinggiAsli });
-          if (alamatDimuat === gambar && lebarAsli > 0 && tinggiAsli > 0) {
-            setRasioDimuat({
-              alamat: alamatDimuat,
-              rasio: lebarAsli / tinggiAsli,
-            });
-          }
-        }}
-      />
+      {gagalMuatGambar ? (
+        <View
+          style={[
+            styles.gambar,
+            {
+              height: tinggiGambar,
+              aspectRatio: rasioGambar,
+              backgroundColor: tema.backgroundElement,
+            },
+          ]}
+        >
+          <Ionicons name="image-outline" size={24} color={tema.textSecondary} />
+        </View>
+      ) : (
+        <Image
+          source={{ uri: uriUntukDitampilkan }}
+          style={[
+            styles.gambar,
+            { height: tinggiGambar, aspectRatio: rasioGambar },
+          ]}
+          contentFit="cover"
+          onLoad={(event) => {
+            const lebar = event.source.width;
+            const tinggi = event.source.height;
+            tanganiMuatGambar(lebar, tinggi);
+          }}
+          onError={tanganiGagalMuatGambar}
+        />
+      )}
     </Pressable>
   );
 });
@@ -291,6 +344,7 @@ const BarisKoleksi = memo(function BarisKoleksi({
 export default function DetailApk() {
   const { height: tinggiLayar } = useWindowDimensions();
   const insetModal = useSafeAreaInsets();
+  const tema = useTheme();
   const paramIdMentah = useLocalSearchParams<{
     id?: string | string[];
   }>().id;
@@ -301,6 +355,8 @@ export default function DetailApk() {
   const [persenUnduhan, setPersenUnduhan] = useState(0);
   const [modalTampil, setModalTampil] = useState(false);
   const [koleksiDipilih, setKoleksiDipilih] = useState<KoleksiDummy>();
+  const [dataUriModal, setDataUriModal] = useState<string | null>(null);
+  const [gagalMuatModal, setGagalMuatModal] = useState<boolean>(false);
 
   const daftarApk = useApkStore((state) => state.daftarApk);
   const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
@@ -334,11 +390,13 @@ export default function DetailApk() {
   const daftarKoleksi = useMemo(() => {
     if (!id) {
       log.info({ id });
+      log.debug({ id });
       return [];
     }
     const hasil = semuaKoleksi.filter((item) => item.idApk === id);
     const jumlahHasil = hasil.length;
     log.info({ id, jumlahHasil });
+    log.debug({ id, jumlahHasil });
     return hasil;
   }, [id, semuaKoleksi]);
 
@@ -458,6 +516,36 @@ export default function DetailApk() {
   }, [modalTampil]);
 
   useEffect(() => {
+    if (!koleksiDipilih) return;
+    const konversiKeDataUri = async () => {
+      if (koleksiDipilih.gambar.startsWith('file://')) {
+        try {
+          const base64 = await readAsStringAsync(koleksiDipilih.gambar, {
+            encoding: EncodingType.Base64,
+          });
+          const tipeMime = koleksiDipilih.gambar.endsWith('.png')
+            ? 'image/png'
+            : 'image/jpeg';
+          setDataUriModal(`data:${tipeMime};base64,${base64}`);
+        } catch (e) {
+          const pesan = ambilPesanKesalahan(e);
+          log.error({
+            nomor: koleksiDipilih.nomor,
+            gambar: koleksiDipilih.gambar,
+            pesanKesalahan: pesan,
+          });
+          setDataUriModal(null);
+        }
+      } else {
+        setDataUriModal(null);
+      }
+    };
+    konversiKeDataUri().catch(() => {
+      // Tangkap error yang tidak tertangani di dalam konversiKeDataUri
+    });
+  }, [koleksiDipilih]);
+
+  useEffect(() => {
     if (mengunduh && persenUnduhan === persenMaksimum) {
       log.info({ persenUnduhan });
     }
@@ -542,11 +630,29 @@ export default function DetailApk() {
           ]}
         >
           {koleksiDipilih ? (
-            <Image
-              contentFit="contain"
-              source={koleksiDipilih.gambar}
-              style={styles.gambarModal}
-            />
+            gagalMuatModal ? (
+              <View style={styles.gambarModal}>
+                <Ionicons
+                  name="image-outline"
+                  size={48}
+                  color={tema.textSecondary}
+                />
+              </View>
+            ) : (
+              <Image
+                contentFit="contain"
+                source={{ uri: dataUriModal ?? koleksiDipilih.gambar }}
+                style={styles.gambarModal}
+                onError={() => {
+                  setGagalMuatModal(true);
+                  log.warn({
+                    nomor: koleksiDipilih.nomor,
+                    gambar: koleksiDipilih.gambar,
+                    keterangan: 'gagal memuat gambar modal koleksi',
+                  });
+                }}
+              />
+            )
           ) : null}
         </TouchableOpacity>
       </Modal>
