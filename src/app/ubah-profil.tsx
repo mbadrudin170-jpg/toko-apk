@@ -73,6 +73,7 @@ export default function UbahProfil() {
         );
         return;
       }
+      
       log.info({ izinGaleri });
       const hasil = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
