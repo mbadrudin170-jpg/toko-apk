@@ -55,7 +55,7 @@ module.exports = declare((api, options = {}) => {
               prop.key.name === 'lokasi'
           );
           if (!hasLokasi) {
-            firstArg.properties.unshift(
+            firstArg.properties.push(
               t.objectProperty(t.identifier('lokasi'), t.stringLiteral(lokasi))
             );
           }
