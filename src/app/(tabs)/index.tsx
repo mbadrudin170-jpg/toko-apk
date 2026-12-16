@@ -75,7 +75,6 @@ const styles = StyleSheet.create({
   },
   kontainerKosong: {
     alignItems: 'center',
-    flex: 1,
     gap: Spacing.three,
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
