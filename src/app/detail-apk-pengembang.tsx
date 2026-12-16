@@ -77,7 +77,7 @@ export default function DetailApkPengembang() {
       />
       <ScrollView contentContainerStyle={styles.isiGulir}>
         <Image
-          source={apk?.logo}
+          source={{ uri: apk?.logo }}
           contentFit="cover"
           accessibilityLabel={apk?.nama}
           style={[styles.logo, { backgroundColor: tema.backgroundElement }]}

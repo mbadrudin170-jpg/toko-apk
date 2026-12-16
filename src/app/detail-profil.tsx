@@ -43,7 +43,11 @@ const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
         pressed ? styles.barisDitekan : undefined,
       ]}
     >
-      <Image source={logo} style={styles.logoAplikasi} contentFit="cover" />
+      <Image
+        source={{ uri: logo }}
+        style={styles.logoAplikasi}
+        contentFit="cover"
+      />
       <Column style={{ gap: Spacing.half }}>
         <ThemedText>{nama}</ThemedText>
         {punyaSubnama ? (

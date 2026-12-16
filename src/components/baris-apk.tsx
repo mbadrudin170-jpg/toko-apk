@@ -80,7 +80,7 @@ export const BarisApk = memo(function BarisApk({
         pressed ? styles.tombolDitekan : undefined,
       ]}
     >
-      <Image source={logo} style={styles.logo} />
+      <Image source={{ uri: logo }} style={styles.logo} />
       <Column style={{ gap: Spacing.half }}>
         <ThemedText style={styles.nama}>{nama}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">

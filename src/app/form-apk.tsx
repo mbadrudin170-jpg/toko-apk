@@ -337,6 +337,12 @@ export default function FormApk() {
     if (logoTerpilih.length === 0) {
       return '';
     }
+    if (
+      logoTerpilih.startsWith('http://') ||
+      logoTerpilih.startsWith('https://')
+    ) {
+      return logoTerpilih;
+    }
     if (klienSupabase === null) {
       throw new Error('Supabase belum dikonfigurasi.');
     }
