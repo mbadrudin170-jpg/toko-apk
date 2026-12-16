@@ -156,6 +156,38 @@ create policy "logo apk hanya dihapus pengguna masuk"
 -- segera setelah skema ini dijalankan di SQL Editor.
 notify pgrst, 'reload schema';
 
+-- Bucket foto koleksi APK untuk Supabase Storage. Alamat publiknya dibaca
+-- tanpa login lewat kunci anon; unggahan hanya untuk pengguna yang sudah masuk.
+insert into storage.buckets (id, name, public)
+values ('koleksi-foto', 'koleksi-foto', true)
+on conflict (id) do nothing;
+
+drop policy if exists "foto koleksi boleh dibaca siapa saja" on storage.objects;
+create policy "foto koleksi boleh dibaca siapa saja"
+  on storage.objects for select
+  using (bucket_id = 'koleksi-foto');
+
+drop policy if exists "foto koleksi hanya diunggah pengguna masuk" on storage.objects;
+create policy "foto koleksi hanya diunggah pengguna masuk"
+  on storage.objects for insert
+  with check (bucket_id = 'koleksi-foto' and auth.uid() is not null);
+
+drop policy if exists "foto koleksi hanya diubah pengguna masuk" on storage.objects;
+create policy "foto koleksi hanya diubah pengguna masuk"
+  on storage.objects for update
+  using (bucket_id = 'koleksi-foto' and auth.uid() is not null)
+  with check (bucket_id = 'koleksi-foto' and auth.uid() is not null);
+
+drop policy if exists "foto koleksi hanya dihapus pengguna masuk" on storage.objects;
+create policy "foto koleksi hanya dihapus pengguna masuk"
+  on storage.objects for delete
+  using (bucket_id = 'koleksi-foto' and auth.uid() is not null);
+
+-- Muat ulang skema PostgREST agar bucket koleksi-foto segera tersedia tanpa
+-- menunggu penyegaran cache otomatis, sehingga unggah foto koleksi dapat
+-- dilakukan segera setelah skema ini dijalankan di SQL Editor.
+notify pgrst, 'reload schema';
+
 alter table public.pengguna enable row level security;
 alter table public.apk enable row level security;
 alter table public.koleksi enable row level security;

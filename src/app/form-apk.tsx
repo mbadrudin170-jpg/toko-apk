@@ -381,6 +381,48 @@ export default function FormApk() {
     return alamatPublik;
   };
 
+  const ambilUrlKoleksiFoto = async (
+    idApkTujuan: string,
+    gambar: string,
+    indeks: number
+  ): Promise<string> => {
+    if (gambar.startsWith('http://') || gambar.startsWith('https://')) {
+      return gambar;
+    }
+    if (klienSupabase === null) {
+      throw new Error('Supabase belum dikonfigurasi.');
+    }
+    const berkasFile = new File(gambar);
+    const ukuranBerkas = berkasFile.size;
+    log.info({ idApkTujuan, indeks, ukuranBerkas });
+    const ekstensi = (gambar.split('.').pop() ?? 'jpg').toLowerCase();
+    const tipeMime = ekstensi === 'png' ? 'image/png' : 'image/jpeg';
+    const jalurFoto = `${idApkTujuan}/${indeks}.${ekstensi}`;
+    const urlUnggah = `${urlSupabase}/storage/v1/object/koleksi-foto/${jalurFoto}`;
+    const { data: sesi } = await klienSupabase.auth.getSession();
+    const tokenAkses = sesi.session?.access_token ?? '';
+    const hasilUnggah = await berkasFile.upload(urlUnggah, {
+      httpMethod: 'POST',
+      uploadType: UploadType.BINARY_CONTENT,
+      mimeType: tipeMime,
+      headers: {
+        Authorization: `Bearer ${tokenAkses}`,
+        'Content-Type': tipeMime,
+        'x-upsert': 'true',
+      },
+    });
+    if (hasilUnggah.status >= 400) {
+      const pesanKesalahan = hasilUnggah.body || 'Unggahan foto koleksi gagal.';
+      log.error({ idApkTujuan, indeks, pesanKesalahan });
+      throw new Error('Unggahan foto koleksi gagal.');
+    }
+    const alamatPublik = klienSupabase.storage
+      .from('koleksi-foto')
+      .getPublicUrl(jalurFoto).data.publicUrl;
+    log.debug({ idApkTujuan, indeks, jalurFoto, alamatPublik });
+    return alamatPublik;
+  };
+
   const tanganiPilihLogo = async () => {
     const daftarUri = await pilihUriGambar(1);
     const punyaLogoTerpilih = daftarUri.length > 0;
@@ -439,15 +481,24 @@ export default function FormApk() {
     const jumlahFoto = daftarFoto.length;
     log.info({ idApkTujuan, jumlahFoto, nomorAwal });
     for (const [indeks, gambar] of daftarFoto.entries()) {
+      const urlFoto = await ambilUrlKoleksiFoto(idApkTujuan, gambar, indeks);
       const idKoleksiBaru = Crypto.randomUUID();
       const nomor = nomorAwal + indeks;
+      log.debug({
+        idApkTujuan,
+        indeks,
+        nomor,
+        idKoleksi: idKoleksiBaru,
+        urlFoto,
+      });
       await tambahKoleksi({
-        gambar,
+        gambar: urlFoto,
         id: idKoleksiBaru,
         idApk: idApkTujuan,
         nomor,
       });
     }
+    log.debug({ idApkTujuan, jumlahFotoTerupload: jumlahFoto });
   };
 
   const tanganiSimpanUbahApk = async (): Promise<boolean> => {
