@@ -527,11 +527,8 @@ export default function FormApk() {
             value={subnama}
             onChangeText={setSubnama}
             placeholder="Kategori aplikasi"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => {
-              refUkuran.current?.focus();
-            }}
+            returnKeyType="done"
+            submitBehavior="blurAndSubmit"
           />
           <Pressable
             onPress={() => {
