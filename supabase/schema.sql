@@ -111,7 +111,6 @@ create policy "berkas apk boleh dibaca siapa saja"
 drop policy if exists "berkas apk hanya diunggah pengguna masuk" on storage.objects;
 create policy "berkas apk hanya diunggah pengguna masuk"
   on storage.objects for insert
-  using (bucket_id = 'apk-berkas' and auth.uid() is not null)
   with check (bucket_id = 'apk-berkas' and auth.uid() is not null);
 
 drop policy if exists "berkas apk hanya diubah pengguna masuk" on storage.objects;
