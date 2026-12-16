@@ -1,6 +1,8 @@
 /// <reference types="jest" />
 
-import type { ReactElement } from 'react';
+import { File, type DownloadTask } from 'expo-file-system';
+import { getContentUriAsync } from 'expo-file-system/legacy';
+import { startActivityAsync } from 'expo-intent-launcher';
 
 import DetailApk from '../src/app/detail-apk';
 import { TipeUkuran, type ApkDummy } from '../src/dummy/apk-dummy';
@@ -35,18 +37,7 @@ function cariTombolInstall(pemilikPohon: unknown): PohonElemen | undefined {
   });
 }
 
-function cariElemenHampirDitemukan(
-  pohon: unknown,
-  teksDicari: string
-): PohonElemen | undefined {
-  const semuaElemen: PohonElemen[] = [];
-  kumpulkanElemen(pohon, semuaElemen);
-  return semuaElemen.find((elemen) =>
-    anakMengandungTeks(elemen.props?.children, teksDicari)
-  );
-}
-
-function ambilElemenRumah(nilai: unknown): ReactElement | undefined {
+function ambilElemenRumah(nilai: unknown): PohonElemen | undefined {
   if (Array.isArray(nilai)) {
     for (const anak of nilai) {
       const hasil = ambilElemenRumah(anak);
@@ -57,7 +48,7 @@ function ambilElemenRumah(nilai: unknown): ReactElement | undefined {
     return undefined;
   }
   if (adalahPohonElemen(nilai)) {
-    return nilai as ReactElement;
+    return nilai;
   }
   return undefined;
 }
@@ -91,13 +82,34 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: mockParamId }),
 }));
 
-jest.mock('expo-file-system', () => ({
-  File: {
-    createDownloadTask: jest.fn(),
-  },
-  Paths: {
-    cache: 'cache-uji',
-  },
+jest.mock('expo-file-system', () => {
+  class FileUji {
+    readonly uri: string;
+    exists = false;
+
+    constructor(direktori: string, nama: string) {
+      this.uri = `file://${direktori}/${nama}`;
+    }
+
+    delete(): void {
+      this.exists = false;
+    }
+
+    static createDownloadTask = jest.fn();
+  }
+
+  return {
+    File: FileUji,
+    Paths: {
+      cache: 'cache-uji',
+    },
+  };
+});
+
+jest.mock('expo-file-system/legacy', () => ({
+  getContentUriAsync: jest.fn(
+    async () => 'content://android-external/uji/apk.apk'
+  ),
 }));
 
 jest.mock('expo-intent-launcher', () => ({
@@ -263,6 +275,15 @@ function adalahObjekBerid(nilai: unknown): nilai is ObjekBerid {
   );
 }
 
+function adalahTugasUnduh(nilai: unknown): nilai is DownloadTask {
+  return (
+    typeof nilai === 'object' &&
+    nilai !== null &&
+    'downloadAsync' in nilai &&
+    typeof Reflect.get(nilai, 'downloadAsync') === 'function'
+  );
+}
+
 function kumpulkanElemen(nilai: unknown, hasil: PohonElemen[]): void {
   if (Array.isArray(nilai)) {
     for (const anak of nilai) {
@@ -421,10 +442,47 @@ function ambilIdHasil(propsDaftar: Record<string, unknown>): string[] {
 describe('DetailApk', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(File.createDownloadTask).mockReset();
     mockParamId = apkSatu.id;
     mockDaftarApkLet = [apkSatu];
     mockSemuaKoleksiLet = [koleksiSatu, koleksiLain];
     mockDaftarUlasanLet = [];
+  });
+
+  test('unduhan APK dibuka dengan alamat content setelah diunduh', async () => {
+    mockParamId = apkDenganBerkas.id;
+    mockDaftarApkLet = [apkDenganBerkas];
+    const tugasUnduh: unknown = {
+      downloadAsync: jest.fn(async () => ({
+        uri: 'file://cache-uji/apk-dua.apk',
+      })),
+    };
+    jest.mocked(File.createDownloadTask).mockImplementation(() => {
+      if (!adalahTugasUnduh(tugasUnduh)) {
+        throw new Error('Tugas unduh tidak valid');
+      }
+      return tugasUnduh;
+    });
+
+    const pohon = ambilElemenRumah(DetailApk());
+    const tombolInstall = cariTombolInstall(pohon);
+    const padaTekan = tombolInstall?.props?.onPress;
+    if (!adalahFungsiTekan(padaTekan)) {
+      throw new Error('Handler tombol Install tidak ditemukan');
+    }
+    await padaTekan();
+
+    expect(getContentUriAsync).toHaveBeenCalledWith(
+      'file://cache-uji/apk-dua.apk'
+    );
+    expect(startActivityAsync).toHaveBeenCalledWith(
+      'android.intent.action.VIEW',
+      {
+        data: 'content://android-external/uji/apk.apk',
+        flags: 1,
+        type: 'application/vnd.android.package-archive',
+      }
+    );
   });
 
   test('id tidak ditemukan menampilkan keadaan tidak ditemukan', () => {

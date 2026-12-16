@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { File, Paths, type DownloadTask } from 'expo-file-system';
+import { getContentUriAsync } from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -377,21 +378,28 @@ export default function DetailApk() {
       },
     });
     berkasUnduhanRef.current = tugasUnduh;
+    let berhasilUnduh = false;
     try {
       const berkasHasil = await tugasUnduh.downloadAsync();
-      const berhasilUnduh = berkasHasil !== null;
+      berhasilUnduh = berkasHasil !== null;
       log.info({ idApk, berhasilUnduh });
       if (!berhasilUnduh) {
+        log.error({ idApk, alasan: 'unduhan tidak menghasilkan berkas' });
         setMengunduh(false);
         return;
       }
       setPersenUnduhan(persenMaksimum);
       const alamatBerkasLokal: string = berkasTujuan.uri;
       log.info({ alamatBerkasLokal });
+      const alamatUntukPemasang = await getContentUriAsync(alamatBerkasLokal);
+      log.info({
+        idApk,
+        punyaAlamatUntukPemasang: alamatUntukPemasang.length > 0,
+      });
       const intentHasil = await IntentLauncher.startActivityAsync(
         aksiLihatAndroid,
         {
-          data: alamatBerkasLokal,
+          data: alamatUntukPemasang,
           flags: 1,
           type: tipeMimeApk,
         }

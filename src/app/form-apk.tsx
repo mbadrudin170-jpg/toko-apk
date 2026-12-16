@@ -31,7 +31,7 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
 import { TipeUkuran } from '@/dummy/apk-dummy';
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
-import { klienSupabase, urlSupabase, kunciAnonSupabase } from '@/lib/supabase';
+import { klienSupabase, kunciAnonSupabase, urlSupabase } from '@/lib/supabase';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { usePenggunaStore } from '@/store/pengguna-store';
