@@ -86,15 +86,8 @@ jest.mock('../src/store/koleksi-store', () => ({
 }));
 
 jest.mock('../src/store/apk-store', () => ({
-  useApkStore: (
-    pemilih: (keadaan: {
-      ambilApkBerdasarkanId: (id: string) => ApkDummy | undefined;
-    }) => (id: string) => ApkDummy | undefined
-  ) =>
-    pemilih({
-      ambilApkBerdasarkanId: (id: string) =>
-        mockDaftarApkLet.find((item) => item.id === id),
-    }),
+  useApkStore: (pemilih: (keadaan: { daftarApk: ApkDummy[] }) => ApkDummy[]) =>
+    pemilih({ daftarApk: mockDaftarApkLet }),
 }));
 
 const apkSatu: ApkDummy = {
