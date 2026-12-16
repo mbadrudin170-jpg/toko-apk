@@ -20,6 +20,7 @@ import {
   InputTeks,
   SafeArea,
   ThemedText,
+  useLoadingStore,
   useToastStore,
 } from '../../shared_react_native/src/componen';
 import {
@@ -62,6 +63,10 @@ export default function FormApk() {
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
+  const tampilkanLoading = useLoadingStore((state) => state.tampilkanLoading);
+  const sembunyikanLoading = useLoadingStore(
+    (state) => state.sembunyikanLoading
+  );
 
   const sudahMasuk = idPenggunaMasuk !== undefined;
 
@@ -445,9 +450,9 @@ export default function FormApk() {
     }
   };
 
-  const tanganiSimpanUbahApk = async () => {
+  const tanganiSimpanUbahApk = async (): Promise<boolean> => {
     if (idApk === undefined) {
-      return;
+      return false;
     }
     log.info({ idApk, applicationIdBaru });
     let urlLogoResolusi: string;
@@ -457,7 +462,7 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
-      return;
+      return false;
     }
     let urlApkResolusi: string;
     try {
@@ -466,7 +471,7 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
-      return;
+      return false;
     }
     const punyaUrlApk = urlApkResolusi.length > 0;
     log.info({ idApk, punyaUrlApk });
@@ -485,7 +490,7 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
-      return;
+      return false;
     }
     const idKoleksiTetap = new Set(daftarFotoLama.map((item) => item.id));
     const idKoleksiDihapusDariTampil = koleksiAsliApk
@@ -501,7 +506,20 @@ export default function FormApk() {
       for (const idKoleksi of idKoleksiDihapus) {
         await hapusKoleksi(idKoleksi);
       }
-      await simpanKoleksiFoto(idApk, nomorKoleksiTerakhir + 1);
+      const koleksiTetap = koleksiAsliApk.filter(
+        (item) => !idKoleksiDihapus.includes(item.id)
+      );
+      const nomorKoleksiTerakhirTetap = koleksiTetap.reduce(
+        (terbesar, item) => Math.max(terbesar, item.nomor),
+        0
+      );
+      log.debug({
+        idApk,
+        nomorKoleksiTerakhir,
+        nomorKoleksiTerakhirTetap,
+        jumlahKoleksiDihapus: idKoleksiDihapus.length,
+      });
+      await simpanKoleksiFoto(idApk, nomorKoleksiTerakhirTetap + 1);
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({
@@ -511,15 +529,15 @@ export default function FormApk() {
         pesanKesalahan,
       });
       tampilkanGagal('Gagal menyimpan koleksi foto. Silakan coba lagi.');
-      return;
+      return false;
     }
     tampilkanSukses('APK berhasil diubah');
-    router.back();
+    return true;
   };
 
-  const tanganiSimpanTambahApk = async () => {
+  const tanganiSimpanTambahApk = async (): Promise<boolean> => {
     if (id === undefined) {
-      return;
+      return false;
     }
     const idApkBaru = Crypto.randomUUID();
     let urlLogoResolusi: string;
@@ -529,7 +547,7 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
-      return;
+      return false;
     }
     let urlApkResolusi: string;
     try {
@@ -538,7 +556,7 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
-      return;
+      return false;
     }
     const punyaUrlApk = urlApkResolusi.length > 0;
     log.info({ idApkBaru, punyaUrlApk });
@@ -561,7 +579,7 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
-      return;
+      return false;
     }
     const jumlahFotoSebelumSimpan = daftarFoto.length;
     log.info({ idApkBaru, jumlahFotoSebelumSimpan });
@@ -571,12 +589,12 @@ export default function FormApk() {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan koleksi foto. Silakan coba lagi.');
-      return;
+      return false;
     }
     const jumlahFotoKoleksi = daftarFoto.length;
     log.info({ idApkBaru, jumlahFotoKoleksi });
     tampilkanSukses('APK berhasil ditambahkan');
-    router.back();
+    return true;
   };
 
   const tanganiSimpan = async () => {
@@ -589,22 +607,10 @@ export default function FormApk() {
     const idSudahDipakai = daftarApk.some(
       (item) => item.applicationId === applicationIdBaru && item.id !== idApk
     );
-    log.info({ id, idApk, applicationIdBaru, idSudahDipakai });
     const tanpaIdPenggunaTambah = !modeUbahApk && id === undefined;
     const tanpaIdApkUbah = modeUbahApk && idApk === undefined;
     const validasiGagal =
       tanpaIdPenggunaTambah || tanpaIdApkUbah || !bolehTambahApk || !bisaSimpan;
-    log.info({
-      id,
-      idApk,
-      applicationIdBaru,
-      idSudahDipakai,
-      tanpaIdPenggunaTambah,
-      tanpaIdApkUbah,
-      bolehTambahApk,
-      bisaSimpan,
-      validasiGagal,
-    });
     if (validasiGagal) {
       return;
     }
@@ -612,11 +618,22 @@ export default function FormApk() {
       tampilkanGagal('Application ID sudah dipakai.');
       return;
     }
-    if (modeUbahApk) {
-      await tanganiSimpanUbahApk();
-      return;
+    tampilkanLoading('Menyimpan...');
+    log.debug({ id, idApk, modeUbahApk, mulai: true });
+    let simpanBerhasil = false;
+    try {
+      if (modeUbahApk) {
+        simpanBerhasil = await tanganiSimpanUbahApk();
+      } else {
+        simpanBerhasil = await tanganiSimpanTambahApk();
+      }
+      log.debug({ id, idApk, modeUbahApk, simpanBerhasil });
+      if (simpanBerhasil) {
+        router.back();
+      }
+    } finally {
+      sembunyikanLoading();
     }
-    await tanganiSimpanTambahApk();
   };
 
   return (

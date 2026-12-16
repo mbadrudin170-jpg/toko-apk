@@ -42,6 +42,10 @@ const mockTampilkanToast = jest.fn(
 const mockTampilkanSukses = jest.fn((pesan: string): void => {
   void pesan;
 });
+const mockTampilkanLoading = jest.fn((pesan?: string): void => {
+  void pesan;
+});
+const mockSembunyikanLoading = jest.fn((): void => undefined);
 let mockDaftarPenggunaLet: PenggunaDummy[] = [];
 let mockDaftarApkLet: ApkDummy[] = [];
 let mockDaftarKoleksiLet: KoleksiDummy[] = [];
@@ -75,6 +79,7 @@ jest.mock('../shared_react_native/src/componen', () => ({
   AppBar: () => null,
   Column: () => null,
   InputTeks: () => null,
+  Loading: () => null,
   SafeArea: () => null,
   ThemedText: () => null,
   useToastStore: (
@@ -90,6 +95,16 @@ jest.mock('../shared_react_native/src/componen', () => ({
       tampilkanGagal: jest.fn((pesan: string): void => {
         void pesan;
       }),
+    }),
+  useLoadingStore: (
+    pemilih: (keadaan: {
+      tampilkanLoading: (pesan?: string) => void;
+      sembunyikanLoading: () => void;
+    }) => unknown
+  ) =>
+    pemilih({
+      tampilkanLoading: mockTampilkanLoading,
+      sembunyikanLoading: mockSembunyikanLoading,
     }),
 }));
 
@@ -113,20 +128,23 @@ jest.mock('../shared_react_native/src/log/logger', () => ({
   ambilPesanKesalahan: (kesalahan: unknown) => String(kesalahan),
 }));
 
-jest.mock('../src/store/apk-store', () => ({
-  useApkStore: (
-    pemilih: (keadaan: {
-      daftarApk: ApkDummy[];
-      tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
-      ubahApk: (id: string, perubahan: Partial<ApkDummy>) => Promise<void>;
-    }) => unknown
-  ) =>
-    pemilih({
-      daftarApk: mockDaftarApkLet,
-      tambahApk: mockTambahApk,
-      ubahApk: mockUbahApk,
-    }),
-}));
+jest.mock('../src/store/apk-store', () => {
+  console.log('DEBUG mock useApkStore dimuat');
+  return {
+    useApkStore: (
+      pemilih: (keadaan: {
+        daftarApk: ApkDummy[];
+        tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
+        ubahApk: (id: string, perubahan: Partial<ApkDummy>) => Promise<void>;
+      }) => unknown
+    ) =>
+      pemilih({
+        daftarApk: mockDaftarApkLet,
+        tambahApk: mockTambahApk,
+        ubahApk: mockUbahApk,
+      }),
+  };
+});
 
 jest.mock('../src/store/koleksi-store', () => ({
   useKoleksiStore: (
@@ -401,9 +419,25 @@ describe('FormApk', () => {
       await padaTekanMentah();
     } else if (adalahFungsiTekan(padaTekanMentah)) {
       padaTekanMentah();
+      await new Promise((resolve) => {
+        const mulai = Date.now();
+        const cek = (): void => {
+          if (
+            mockSembunyikanLoading.mock.calls.length > 0 ||
+            Date.now() - mulai > 2000
+          ) {
+            resolve(undefined);
+            return;
+          }
+          setTimeout(cek, 0);
+        };
+        cek();
+      });
     }
 
+    expect(mockTampilkanLoading).toHaveBeenCalledWith('Menyimpan...');
     expect(mockUbahApk).toHaveBeenCalledTimes(1);
+    expect(mockSembunyikanLoading).toHaveBeenCalled();
     expect(mockTambahApk).not.toHaveBeenCalled();
     expect(mockUbahApk).toHaveBeenCalledWith(apkDiubah.id, {
       applicationId: apkDiubah.applicationId,

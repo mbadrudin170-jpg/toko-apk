@@ -8,7 +8,9 @@ import { useColorScheme } from 'react-native';
 
 import {
   DialogKonfirmasiHost,
+  Loading,
   Toast,
+  useLoadingStore,
 } from '../../shared_react_native/src/componen';
 import {
   ambilPesanKesalahan,
@@ -33,6 +35,8 @@ export default function RootLayout() {
   const muatUlasan = useUlasanStore((state) => state.muatUlasan);
   const muatPengguna = usePenggunaStore((state) => state.muatPengguna);
   const muatKoleksi = useKoleksiStore((state) => state.muatKoleksi);
+  const loadingAktif = useLoadingStore((state) => state.aktif);
+  const loadingPesan = useLoadingStore((state) => state.pesan);
   const temaEfektifGelap =
     mode === 'dark' || (mode === 'auto' && colorScheme === 'dark');
 
@@ -69,6 +73,14 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }} />
       <Toast />
       <DialogKonfirmasiHost />
+      {loadingAktif ? (
+        <Loading
+          testID="loading-global"
+          pesan={loadingPesan}
+          overlay
+          penuhLayar
+        />
+      ) : null}
     </ThemeProvider>
   );
 }

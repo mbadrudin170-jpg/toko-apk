@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { EncodingType, readAsStringAsync } from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
-import { readAsStringAsync, EncodingType } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -51,11 +51,13 @@ export default function DetailApkPengembang() {
     ukuranApkTeks,
     punyaUrlApk,
   });
-  const daftarKoleksiMentah =
-    apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
-  const daftarKoleksiApk = [...daftarKoleksiMentah].sort(
-    (pertama, kedua) => pertama.nomor - kedua.nomor
-  );
+  const daftarKoleksiApk = useMemo(() => {
+    const koleksiMentah =
+      apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
+    return [...koleksiMentah].sort(
+      (pertama, kedua) => pertama.nomor - kedua.nomor
+    );
+  }, [apk, ambilDaftarKoleksiBerdasarkanIdApk]);
   const jumlahKoleksiApk = daftarKoleksiApk.length;
   const punyaKoleksi = jumlahKoleksiApk > 0;
   const [dataUriKoleksiMap, setDataUriKoleksiMap] = useState<
@@ -64,7 +66,6 @@ export default function DetailApkPengembang() {
   const [gagalMuatKoleksi, setGagalMuatKoleksi] = useState<
     Record<string, boolean>
   >({});
-  log.info({ id, jumlahKoleksiApk, punyaKoleksi });
   log.debug({ id, jumlahKoleksiApk, punyaKoleksi });
 
   useEffect(() => {
@@ -90,12 +91,23 @@ export default function DetailApkPengembang() {
           }
         }
       }
-      setDataUriKoleksiMap(mapBaru);
+      const kunciBaru = Object.keys(mapBaru).sort();
+      const kunciLama = Object.keys(dataUriKoleksiMap).sort();
+      const sama =
+        kunciBaru.length === kunciLama.length &&
+        kunciBaru.every((kunci, indeks) => kunci === kunciLama[indeks]);
+      if (!sama) {
+        setDataUriKoleksiMap(mapBaru);
+        log.debug({
+          jumlahKoleksi: daftarKoleksiApk.length,
+          jumlahDataUri: kunciBaru.length,
+        });
+      }
     };
     konversiSemuaKeDataUri().catch(() => {
       // Tangkap error yang tidak tertangani di dalam konversiSemuaKeDataUri
     });
-  }, [daftarKoleksiApk]);
+  }, [daftarKoleksiApk, dataUriKoleksiMap]);
 
   const tanganiEdit = () => {
     const idApk = apk?.id;
