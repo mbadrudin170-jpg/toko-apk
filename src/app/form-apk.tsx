@@ -32,12 +32,16 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 import { TipeUkuran } from '@/dummy/apk-dummy';
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 import { klienSupabase, kunciAnonSupabase, urlSupabase } from '@/lib/supabase';
+import {
+  formatUkuranDariNilai,
+  ukuranDariByte,
+  ukuranDariUrl,
+} from '@/lib/ukuran-apk';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
-const daftarSatuan = [TipeUkuran.KB, TipeUkuran.MB, TipeUkuran.GB];
 const MAKS_FOTO_KOLEKSI = 10;
 
 export default function FormApk() {
@@ -108,12 +112,12 @@ export default function FormApk() {
     apkDiubah !== undefined && apkDiubah.urlApk.length > 0 ? 'link' : 'file'
   );
   const [berkasApkTerpilih, setBerkasApkTerpilih] = useState('');
-  const [ukuranTeks, setUkuranTeks] = useState(() =>
-    apkDiubah === undefined ? '' : String(apkDiubah.ukuran)
-  );
+  const [ukuranAngka, setUkuranAngka] = useState(() => apkDiubah?.ukuran ?? 0);
   const [tipeUkuran, setTipeUkuran] = useState<TipeUkuran>(
     () => apkDiubah?.tipeUkuran ?? TipeUkuran.MB
   );
+  const [sedangMengambilUkuran, setSedangMengambilUkuran] = useState(false);
+  const [ukuranTidakDiketahui, setUkuranTidakDiketahui] = useState(false);
   const [daftarFoto, setDaftarFoto] = useState<string[]>([]);
   const [daftarFotoLama, setDaftarFotoLama] = useState<KoleksiDummy[]>(
     () => koleksiAsliApk
@@ -121,8 +125,8 @@ export default function FormApk() {
   const refApplicationId = useRef<TextInputInstance>(null);
   const refNama = useRef<TextInputInstance>(null);
   const refSubnama = useRef<TextInputInstance>(null);
-  const refUkuran = useRef<TextInputInstance>(null);
   const refUrlApk = useRef<TextInputInstance>(null);
+  const permintaanUkuranRef = useRef<string | null>(null);
 
   const applicationIdBaru = applicationId.trim();
   const namaBaru = nama.trim();
@@ -133,8 +137,7 @@ export default function FormApk() {
     berkasApkTerpilih.length > 0
       ? (berkasApkTerpilih.split('/').pop() ?? berkasApkTerpilih)
       : '';
-  const ukuranAngka = Number(ukuranTeks.trim());
-  const ukuranValid = Number.isFinite(ukuranAngka) && ukuranAngka > 0;
+  const ukuranValid = ukuranAngka > 0 && Number.isFinite(ukuranAngka);
   const sumberValid =
     modeSumber === 'file'
       ? berkasApkTerpilih.length > 0
@@ -146,6 +149,7 @@ export default function FormApk() {
     subnamaBaru.length > 0 &&
     logoDipilih &&
     ukuranValid &&
+    !sedangMengambilUkuran &&
     sumberValid;
   const jumlahFotoTampil = daftarFotoLama.length + daftarFoto.length;
   const kuotaFotoPenuh = jumlahFotoTampil >= MAKS_FOTO_KOLEKSI;
@@ -158,6 +162,11 @@ export default function FormApk() {
       : !modeUbahApk && pengguna === undefined
         ? 'Pengguna tidak ditemukan'
         : undefined;
+  const teksUkuran = sedangMengambilUkuran
+    ? 'Mengambil ukuran...'
+    : ukuranValid
+      ? formatUkuranDariNilai(ukuranAngka, tipeUkuran)
+      : 'Ukuran belum tersedia';
 
   const pilihUriGambar = async (kuotaPilih: number): Promise<string[]> => {
     try {
@@ -194,6 +203,18 @@ export default function FormApk() {
     }
   };
 
+  const terapkanUkuranByte = (byte: number) => {
+    const hasilUkuran = ukuranDariByte(byte);
+    if (hasilUkuran === undefined) {
+      setUkuranAngka(0);
+      setUkuranTidakDiketahui(true);
+      return;
+    }
+    setUkuranAngka(hasilUkuran.nilai);
+    setTipeUkuran(hasilUkuran.satuan);
+    setUkuranTidakDiketahui(false);
+  };
+
   const tanganiPilihBerkasApk = async () => {
     try {
       const hasil = await File.pickFileAsync({
@@ -202,15 +223,69 @@ export default function FormApk() {
       });
       const dibatalkan = hasil.canceled;
       const uriBerkas = hasil.canceled ? undefined : hasil.result.uri;
+      const ukuranBerkas = hasil.canceled ? 0 : hasil.result.size;
       const punyaBerkas = uriBerkas !== undefined && uriBerkas.length > 0;
-      log.info({ dibatalkan, punyaBerkas });
+      log.info({ dibatalkan, punyaBerkas, ukuranBerkas });
       if (punyaBerkas) {
         setBerkasApkTerpilih(uriBerkas);
+        if (ukuranBerkas > 0) {
+          terapkanUkuranByte(ukuranBerkas);
+        } else {
+          setUkuranAngka(0);
+          setUkuranTidakDiketahui(true);
+        }
       }
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ pesanKesalahan });
       tampilkanToast('Berkas APK tidak dapat dipilih', 'error', 'Coba lagi.');
+    }
+  };
+
+  const ambilUkuranDariTautan = async (alamat: string) => {
+    if (alamat.length === 0) {
+      setUkuranAngka(0);
+      setUkuranTidakDiketahui(false);
+      setSedangMengambilUkuran(false);
+      return;
+    }
+    permintaanUkuranRef.current = alamat;
+    setSedangMengambilUkuran(true);
+    setUkuranTidakDiketahui(false);
+    const byte = await ukuranDariUrl(alamat);
+    if (permintaanUkuranRef.current !== alamat) {
+      return;
+    }
+    setSedangMengambilUkuran(false);
+    if (byte === null) {
+      setUkuranAngka(0);
+      setUkuranTidakDiketahui(true);
+      log.warn({ alamat: alamat.split('?')[0] });
+      return;
+    }
+    terapkanUkuranByte(byte);
+  };
+
+  const tanganiGantiUrl = (teks: string) => {
+    setUrlApkTeks(teks);
+    if (teks.trim() !== urlApkBaru) {
+      setUkuranAngka(0);
+      setUkuranTidakDiketahui(true);
+    }
+  };
+
+  const pindaiModeSumber = (mode: 'file' | 'link') => {
+    setModeSumber(mode);
+    if (mode === 'link') {
+      if (urlApkBaru.length > 0) {
+        void ambilUkuranDariTautan(urlApkBaru);
+      } else {
+        setUkuranAngka(0);
+        setUkuranTidakDiketahui(true);
+      }
+    } else if (berkasApkTerpilih.length === 0) {
+      setUkuranAngka(0);
+      setUkuranTidakDiketahui(true);
     }
   };
 
@@ -551,49 +626,18 @@ export default function FormApk() {
               contentFit="cover"
             />
           ) : null}
-          <InputTeks
-            ref={refUkuran}
-            label="Ukuran"
-            value={ukuranTeks}
-            onChangeText={setUkuranTeks}
-            placeholder="12"
-            keyboardType="decimal-pad"
-            returnKeyType={modeSumber === 'link' ? 'next' : 'done'}
-            submitBehavior={modeSumber === 'link' ? 'submit' : 'blurAndSubmit'}
-            onSubmitEditing={() => {
-              if (modeSumber === 'link') {
-                refUrlApk.current?.focus();
-              } else {
-                Keyboard.dismiss();
-              }
-            }}
-          />
-          <ThemedText type="smallBold">Satuan ukuran</ThemedText>
-          <View style={styles.barSatuan}>
-            {daftarSatuan.map((satuan) => {
-              const terpilih = tipeUkuran === satuan;
-              return (
-                <Pressable
-                  key={satuan}
-                  onPress={() => setTipeUkuran(satuan)}
-                  style={({ pressed }) => [
-                    styles.chipSatuan,
-                    terpilih
-                      ? { backgroundColor: tema.backgroundElement }
-                      : { borderColor: tema.textSecondary, borderWidth: 1 },
-                    pressed ? styles.chipSatuanDitekan : undefined,
-                  ]}
-                >
-                  <ThemedText type="smallBold">{satuan}</ThemedText>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ThemedText type="smallBold">Ukuran</ThemedText>
+          <ThemedText>{teksUkuran}</ThemedText>
+          {ukuranTidakDiketahui ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Ukuran tidak dapat dibaca. Periksa sumbernya lalu coba lagi.
+            </ThemedText>
+          ) : null}
           <ThemedText type="smallBold">Sumber Berkas APK</ThemedText>
           <View style={styles.baraSumber}>
             <Pressable
               onPress={() => {
-                setModeSumber('file');
+                pindaiModeSumber('file');
               }}
               style={({ pressed }) => [
                 styles.chipSumber,
@@ -607,7 +651,7 @@ export default function FormApk() {
             </Pressable>
             <Pressable
               onPress={() => {
-                setModeSumber('link');
+                pindaiModeSumber('link');
               }}
               style={({ pressed }) => [
                 styles.chipSumber,
@@ -654,7 +698,18 @@ export default function FormApk() {
               ref={refUrlApk}
               label="Tautan APK (GitHub Releases)"
               value={urlApkTeks}
-              onChangeText={setUrlApkTeks}
+              onChangeText={tanganiGantiUrl}
+              onBlur={() => {
+                if (urlApkBaru.length === 0) {
+                  setUkuranAngka(0);
+                  setUkuranTidakDiketahui(false);
+                  return;
+                }
+                if (urlApkBaru === (apkDiubah?.urlApk ?? '') && ukuranValid) {
+                  return;
+                }
+                void ambilUkuranDariTautan(urlApkBaru);
+              }}
               placeholder="https://github.com/…/releases/…/app.apk"
               autoCapitalize="none"
               autoCorrect={false}
@@ -662,6 +717,8 @@ export default function FormApk() {
               onSubmitEditing={() => {
                 if (bisaSimpan) {
                   void tanganiSimpan();
+                } else if (urlApkBaru.length > 0) {
+                  void ambilUkuranDariTautan(urlApkBaru);
                 } else {
                   Keyboard.dismiss();
                 }
@@ -806,20 +863,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   chipSumberDitekan: {
-    opacity: 0.7,
-  },
-  barSatuan: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  chipSatuan: {
-    alignItems: 'center',
-    borderRadius: Spacing.two,
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: Spacing.three,
-  },
-  chipSatuanDitekan: {
     opacity: 0.7,
   },
   tombolSimpan: {

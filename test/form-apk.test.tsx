@@ -4,6 +4,7 @@ import FormApk from '../src/app/form-apk';
 import { TipeUkuran, type ApkDummy } from '../src/dummy/apk-dummy';
 import type { KoleksiDummy } from '../src/dummy/koleksi-dummy';
 import type { PenggunaDummy } from '../src/dummy/pengguna-dummy';
+import { formatUkuranDariNilai } from '../src/lib/ukuran-apk';
 
 let mockParamId: string | string[] | undefined;
 let mockParamIdApk: string | string[] | undefined;
@@ -364,7 +365,9 @@ describe('FormApk', () => {
     expect(nilaiKolom).toContain(apkDiubah.applicationId);
     expect(nilaiKolom).toContain(apkDiubah.nama);
     expect(nilaiKolom).toContain(apkDiubah.subnama);
-    expect(nilaiKolom).toContain(String(apkDiubah.ukuran));
+    expect(teks).toContain(
+      formatUkuranDariNilai(apkDiubah.ukuran, apkDiubah.tipeUkuran)
+    );
     expect(teks).toContain('Koleksi Foto');
     expect(teks).toContain('Tambah Foto');
     expect(sumberGambar).toContain(koleksiApkDiubah.gambar);
