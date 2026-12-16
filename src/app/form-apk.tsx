@@ -333,6 +333,41 @@ export default function FormApk() {
     return alamatPublik;
   };
 
+  const ambilUrlLogo = async (idApkTujuan: string): Promise<string> => {
+    if (logoTerpilih.length === 0) {
+      return '';
+    }
+    if (klienSupabase === null) {
+      throw new Error('Supabase belum dikonfigurasi.');
+    }
+    const berkasFile = new File(logoTerpilih);
+    const ukuranBerkas = berkasFile.size;
+    log.info({ idApkTujuan, ukuranBerkas });
+    const ekstensi = logoTerpilih.split('.').pop() ?? 'png';
+    const jalurLogo = `${idApkTujuan}.${ekstensi}`;
+    const urlUnggah = `${urlSupabase}/storage/v1/object/logo-apk/${jalurLogo}`;
+    const hasilUnggah = await berkasFile.upload(urlUnggah, {
+      httpMethod: 'POST',
+      uploadType: UploadType.BINARY_CONTENT,
+      mimeType: 'image/png',
+      headers: {
+        Authorization: `Bearer ${kunciAnonSupabase}`,
+        'Content-Type': 'image/png',
+        'x-upsert': 'true',
+      },
+    });
+    if (hasilUnggah.status >= 400) {
+      const pesanKesalahan = hasilUnggah.body || 'Unggahan logo gagal.';
+      log.error({ idApkTujuan, pesanKesalahan });
+      throw new Error('Unggahan logo gagal.');
+    }
+    const alamatPublik = klienSupabase.storage
+      .from('logo-apk')
+      .getPublicUrl(jalurLogo).data.publicUrl;
+    log.info({ idApkTujuan, alamatPublik });
+    return alamatPublik;
+  };
+
   const tanganiPilihLogo = async () => {
     const daftarUri = await pilihUriGambar(1);
     const punyaLogoTerpilih = daftarUri.length > 0;
@@ -407,6 +442,15 @@ export default function FormApk() {
       return;
     }
     log.info({ idApk, applicationIdBaru });
+    let urlLogoResolusi: string;
+    try {
+      urlLogoResolusi = await ambilUrlLogo(idApk);
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ idApk, pesanKesalahan });
+      tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
+      return;
+    }
     let urlApkResolusi: string;
     try {
       urlApkResolusi = await ambilUrlApk(idApk);
@@ -423,7 +467,7 @@ export default function FormApk() {
         applicationId: applicationIdBaru,
         nama: namaBaru,
         subnama: subnamaBaru,
-        logo: logoTerpilih,
+        logo: urlLogoResolusi,
         urlApk: urlApkResolusi,
         ukuran: ukuranAngka,
         tipeUkuran,
@@ -470,6 +514,15 @@ export default function FormApk() {
       return;
     }
     const idApkBaru = Crypto.randomUUID();
+    let urlLogoResolusi: string;
+    try {
+      urlLogoResolusi = await ambilUrlLogo(idApkBaru);
+    } catch (e) {
+      const pesanKesalahan = ambilPesanKesalahan(e);
+      log.error({ idApkBaru, pesanKesalahan });
+      tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
+      return;
+    }
     let urlApkResolusi: string;
     try {
       urlApkResolusi = await ambilUrlApk(idApkBaru);
@@ -488,7 +541,7 @@ export default function FormApk() {
           applicationId: applicationIdBaru,
           nama: namaBaru,
           subnama: subnamaBaru,
-          logo: logoTerpilih,
+          logo: urlLogoResolusi,
           urlApk: urlApkResolusi,
           ukuran: ukuranAngka,
           tipeUkuran,
@@ -621,7 +674,7 @@ export default function FormApk() {
           </Pressable>
           {logoDipilih ? (
             <Image
-              source={logoTerpilih}
+              source={{ uri: logoTerpilih }}
               style={styles.thumbnail}
               contentFit="cover"
             />

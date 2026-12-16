@@ -124,6 +124,33 @@ create policy "berkas apk hanya dihapus pengguna masuk"
   on storage.objects for delete
   using (bucket_id = 'apk-berkas' and auth.uid() is not null);
 
+-- Bucket gambar logo APK untuk Supabase Storage. Alamat publiknya dibaca
+-- tanpa login lewat kunci anon; unggahan hanya untuk pengguna yang sudah masuk.
+insert into storage.buckets (id, name, public)
+values ('logo-apk', 'logo-apk', true)
+on conflict (id) do nothing;
+
+drop policy if exists "logo apk boleh dibaca siapa saja" on storage.objects;
+create policy "logo apk boleh dibaca siapa saja"
+  on storage.objects for select
+  using (bucket_id = 'logo-apk');
+
+drop policy if exists "logo apk hanya diunggah pengguna masuk" on storage.objects;
+create policy "logo apk hanya diunggah pengguna masuk"
+  on storage.objects for insert
+  with check (bucket_id = 'logo-apk' and auth.uid() is not null);
+
+drop policy if exists "logo apk hanya diubah pengguna masuk" on storage.objects;
+create policy "logo apk hanya diubah pengguna masuk"
+  on storage.objects for update
+  using (bucket_id = 'logo-apk' and auth.uid() is not null)
+  with check (bucket_id = 'logo-apk' and auth.uid() is not null);
+
+drop policy if exists "logo apk hanya dihapus pengguna masuk" on storage.objects;
+create policy "logo apk hanya dihapus pengguna masuk"
+  on storage.objects for delete
+  using (bucket_id = 'logo-apk' and auth.uid() is not null);
+
 alter table public.pengguna enable row level security;
 alter table public.apk enable row level security;
 alter table public.koleksi enable row level security;

@@ -363,7 +363,7 @@ export default function DetailApk() {
     const namaUnduhan = `${idApk}.apk`;
     setPersenUnduhan(0);
     setMengunduh(true);
-    const berkasTujuan = new File(Paths.cache, namaUnduhan);
+    const berkasTujuan = new File(Paths.document, namaUnduhan);
     const berkasSudahAda = berkasTujuan.exists;
     const sudahAdaBerkas = berkasSudahAda === true;
     log.info({ idApk, sudahAdaBerkas });
@@ -396,7 +396,11 @@ export default function DetailApk() {
       }
       setPersenUnduhan(persenMaksimum);
       const alamatBerkasLokal: string = berkasTujuan.uri;
-      log.info({ alamatBerkasLokal });
+      log.info({
+        idApk,
+        alamatBerkasLokal,
+        keterangan: 'berkas APK tersimpan di file lokal',
+      });
       const alamatUntukPemasang = await getContentUriAsync(alamatBerkasLokal);
       log.info({
         idApk,
