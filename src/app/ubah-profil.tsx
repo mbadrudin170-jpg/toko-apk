@@ -73,7 +73,7 @@ export default function UbahProfil() {
         );
         return;
       }
-      
+
       log.info({ izinGaleri });
       const hasil = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
@@ -98,72 +98,72 @@ export default function UbahProfil() {
   return (
     <SafeArea edgesTop={false}>
       <AppBar onKembali={() => router.back()} judul="Ubah Profil" />
-      {pengguna ? (
-        <Column style={styles.wadah}>
-          <InputTeks
-            label="Nama"
-            value={nama}
-            onChangeText={setNama}
-            placeholder="Nama pengguna"
-          />
-          <View style={styles.wadahGambar}>
-            {gambar.length > 0 ? (
-              <View
+      <Column style={styles.wadah}>
+        {pengguna ? (
+          <>
+            <InputTeks
+              label="Nama"
+              value={nama}
+              onChangeText={setNama}
+              placeholder="Nama pengguna"
+            />
+            <View style={styles.wadahGambar}>
+              {gambar.length > 0 ? (
+                <View
+                  style={[
+                    styles.previewKontainer,
+                    { borderColor: tema.textSecondary },
+                  ]}
+                >
+                  <Image
+                    source={{ uri: gambar }}
+                    style={styles.previewGambar}
+                    contentFit="cover"
+                  />
+                  <Pressable
+                    onPress={() => {
+                      setGambar('');
+                    }}
+                    style={styles.tombolHapusGambar}
+                  >
+                    <Ionicons name="close" color={'#fff'} size={12} />
+                  </Pressable>
+                </View>
+              ) : null}
+              <Pressable
+                onPress={pilihGambarDariLokal}
                 style={[
-                  styles.previewKontainer,
+                  styles.tombolPilihGambar,
                   { borderColor: tema.textSecondary },
                 ]}
               >
-                <Image
-                  source={{ uri: gambar }}
-                  style={styles.previewGambar}
-                  contentFit="cover"
+                <Ionicons
+                  name="image-outline"
+                  size={20}
+                  color={tema.textSecondary}
                 />
-                <Pressable
-                  onPress={() => {
-                    setGambar('');
-                  }}
-                  style={styles.tombolHapusGambar}
-                >
-                  <Ionicons name="close" color={'#fff'} size={12} />
-                </Pressable>
-              </View>
-            ) : null}
+                <ThemedText type="small">Pilih gambar dari lokal</ThemedText>
+              </Pressable>
+            </View>
             <Pressable
-              onPress={pilihGambarDariLokal}
-              style={[
-                styles.tombolPilihGambar,
-                { borderColor: tema.textSecondary },
+              disabled={!bisaSimpan}
+              onPress={() => {
+                void tanganiSimpan();
+              }}
+              style={({ pressed }) => [
+                styles.tombolSimpan,
+                { backgroundColor: tema.backgroundElement },
+                pressed ? styles.tombolSimpanDitekan : undefined,
+                bisaSimpan ? undefined : styles.tombolSimpanNonaktif,
               ]}
             >
-              <Ionicons
-                name="image-outline"
-                size={20}
-                color={tema.textSecondary}
-              />
-              <ThemedText type="small">Pilih gambar dari lokal</ThemedText>
+              <ThemedText type="smallBold">Simpan</ThemedText>
             </Pressable>
-          </View>
-          <Pressable
-            disabled={!bisaSimpan}
-            onPress={() => {
-              void tanganiSimpan();
-            }}
-            style={({ pressed }) => [
-              styles.tombolSimpan,
-              { backgroundColor: tema.backgroundElement },
-              pressed ? styles.tombolSimpanDitekan : undefined,
-              bisaSimpan ? undefined : styles.tombolSimpanNonaktif,
-            ]}
-          >
-            <ThemedText type="smallBold">Simpan</ThemedText>
-          </Pressable>
-        </Column>
-      ) : (
-        <Column style={styles.wadah}>
+          </>
+        ) : (
           <ThemedText>Pengguna tidak ditemukan</ThemedText>
-        </Column>
-      )}
+        )}
+      </Column>
     </SafeArea>
   );
 }
