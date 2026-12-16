@@ -352,12 +352,14 @@ export default function FormApk() {
     const ekstensi = logoTerpilih.split('.').pop() ?? 'png';
     const jalurLogo = `${idApkTujuan}.${ekstensi}`;
     const urlUnggah = `${urlSupabase}/storage/v1/object/logo-apk/${jalurLogo}`;
+    const { data: sesi } = await klienSupabase.auth.getSession();
+    const tokenAkses = sesi.session?.access_token ?? '';
     const hasilUnggah = await berkasFile.upload(urlUnggah, {
       httpMethod: 'POST',
       uploadType: UploadType.BINARY_CONTENT,
       mimeType: 'image/png',
       headers: {
-        Authorization: `Bearer ${kunciAnonSupabase}`,
+        Authorization: `Bearer ${tokenAkses}`,
         'Content-Type': 'image/png',
         'x-upsert': 'true',
       },

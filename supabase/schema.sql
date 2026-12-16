@@ -151,6 +151,11 @@ create policy "logo apk hanya dihapus pengguna masuk"
   on storage.objects for delete
   using (bucket_id = 'logo-apk' and auth.uid() is not null);
 
+-- Muat ulang skema PostgREST agar bucket logo-apk segera tersedia tanpa
+-- menunggu penyegaran cache otomatis, sehingga unggah logo dapat dilakukan
+-- segera setelah skema ini dijalankan di SQL Editor.
+notify pgrst, 'reload schema';
+
 alter table public.pengguna enable row level security;
 alter table public.apk enable row level security;
 alter table public.koleksi enable row level security;
