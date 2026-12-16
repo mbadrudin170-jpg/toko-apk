@@ -50,6 +50,12 @@ const rasioGambarAwal = 9 / 16;
 const persenMaksimum = 100;
 const tipeMimeApk = 'application/vnd.android.package-archive';
 const aksiLihatAndroid = 'android.intent.action.VIEW';
+// FLAG_GRANT_READ_URI_PERMISSION (1) agar pemasang APK dapat membaca berkas lewat content URI.
+// FLAG_ACTIVITY_NEW_TASK (0x10000000) diperlukan saat memulai layar pemasangan dari konteks React Native.
+const flagBacaUri = 1;
+const flagTugasBaru = 0x10000000;
+// RESULT_OK (-1) berarti pemasangan berhasil diselesaikan pengguna.
+const kodeHasilBerhasil = -1;
 const sudutAwalProgres = -90;
 const diameterLingkaranProgres = 64;
 const lebarGarisProgres = 4;
@@ -400,12 +406,19 @@ export default function DetailApk() {
         aksiLihatAndroid,
         {
           data: alamatUntukPemasang,
-          flags: 1,
+          flags: flagBacaUri | flagTugasBaru,
           type: tipeMimeApk,
         }
       );
       const kodeHasil = intentHasil.resultCode;
       log.info({ idApk, kodeHasil });
+      if (kodeHasil !== kodeHasilBerhasil) {
+        log.error({
+          idApk,
+          kodeHasil,
+          alasan: 'pemasangan APK dibatalkan atau gagal diselesaikan',
+        });
+      }
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });

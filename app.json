@@ -33,6 +33,7 @@
       "expo-image-picker",
       "./plugins/withProguardR8",
       "./plugins/withSigningKeystore",
+      "./plugins/withIzinMemasangApk",
       "expo-secure-store"
     ],
     "experiments": {
