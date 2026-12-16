@@ -202,6 +202,8 @@ export default function FormApk() {
     const punyaTautan = alamatTautan.length > 0;
     log.info({ idApkTujuan, punyaBerkas, punyaTautan });
     if (!punyaBerkas) {
+      const tidakAdaBerkas = true;
+      log.info({ idApkTujuan, tidakAdaBerkas, alamatTautan });
       return alamatTautan;
     }
     if (klienSupabase === null) {
@@ -285,6 +287,8 @@ export default function FormApk() {
     idApkTujuan: string,
     nomorAwal: number
   ): Promise<void> => {
+    const jumlahFoto = daftarFoto.length;
+    log.info({ idApkTujuan, jumlahFoto, nomorAwal });
     for (const [indeks, gambar] of daftarFoto.entries()) {
       const idKoleksiBaru = Crypto.randomUUID();
       const nomor = nomorAwal + indeks;
@@ -314,7 +318,7 @@ export default function FormApk() {
     const punyaUrlApk = urlApkResolusi.length > 0;
     log.info({ idApk, punyaUrlApk });
     try {
-      await ubahApk(idApk, {
+      const apkTersimpan = await ubahApk(idApk, {
         applicationId: applicationIdBaru,
         nama: namaBaru,
         subnama: subnamaBaru,
@@ -323,13 +327,14 @@ export default function FormApk() {
         ukuran: ukuranAngka,
         tipeUkuran,
       });
+      const idApkHasil = apkTersimpan.id;
+      log.info({ idApk, idApkHasil, applicationIdBaru, namaBaru });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return;
     }
-    log.info({ idApk, applicationIdBaru });
     const idKoleksiTetap = new Set(daftarFotoLama.map((item) => item.id));
     const idKoleksiDihapusDariTampil = koleksiAsliApk
       .filter((item) => !idKoleksiTetap.has(item.id))
@@ -377,7 +382,7 @@ export default function FormApk() {
     const punyaUrlApk = urlApkResolusi.length > 0;
     log.info({ idApkBaru, punyaUrlApk });
     try {
-      await tambahApk(
+      const apkTersimpan = await tambahApk(
         {
           id: idApkBaru,
           applicationId: applicationIdBaru,
@@ -390,12 +395,16 @@ export default function FormApk() {
         },
         id
       );
+      const idApkHasil = apkTersimpan.id;
+      log.info({ idApkBaru, idApkHasil, applicationIdBaru, namaBaru });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return;
     }
+    const jumlahFotoSebelumSimpan = daftarFoto.length;
+    log.info({ idApkBaru, jumlahFotoSebelumSimpan });
     try {
       await simpanKoleksiFoto(idApkBaru, 1);
     } catch (e) {
@@ -423,12 +432,20 @@ export default function FormApk() {
     log.info({ id, idApk, applicationIdBaru, idSudahDipakai });
     const tanpaIdPenggunaTambah = !modeUbahApk && id === undefined;
     const tanpaIdApkUbah = modeUbahApk && idApk === undefined;
-    if (
-      tanpaIdPenggunaTambah ||
-      tanpaIdApkUbah ||
-      !bolehTambahApk ||
-      !bisaSimpan
-    ) {
+    const validasiGagal =
+      tanpaIdPenggunaTambah || tanpaIdApkUbah || !bolehTambahApk || !bisaSimpan;
+    log.info({
+      id,
+      idApk,
+      applicationIdBaru,
+      idSudahDipakai,
+      tanpaIdPenggunaTambah,
+      tanpaIdApkUbah,
+      bolehTambahApk,
+      bisaSimpan,
+      validasiGagal,
+    });
+    if (validasiGagal) {
       return;
     }
     if (idSudahDipakai) {

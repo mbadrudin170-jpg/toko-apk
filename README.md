@@ -2,7 +2,7 @@
 
 Kerangka awal aplikasi mobile `toko-apk` yang dibangun dengan Expo (React Native) dan Expo Router. Aplikasi memakai tema, komponen, dan logger bersama dari submodule `shared_react_native`, serta aturan kerja AI dari submodule `docs`.
 
-Aplikasi sudah mempunyai tiga tab (beranda, cari, dan profil) dengan daftar dan pencarian APK yang bekerja dari state lokal, login pengguna lokal dan Google Sign-In, detail APK dengan galeri koleksi, form tambah APK, ubah profil, dan pengaturan tema. Data awal masih berupa data dummy untuk pengembangan di `src/dummy/`; belum ada backend, sehingga penambahan data hanya tersimpan di memori aplikasi dan hilang saat aplikasi ditutup, kecuali sesi login dan tema yang disimpan ke penyimpanan lokal.
+Aplikasi sudah mempunyai tiga tab (beranda, cari, dan profil) dengan daftar dan pencarian APK yang bekerja dari state lokal, login pengguna lokal dan Google Sign-In, detail APK dengan galeri koleksi, form tambah APK, ubah profil, dan pengaturan tema. Data APK, pengguna, koleksi, dan ulasan dimuat dari Supabase melalui lapisan repository per entitas di `src/repo/` dan disimpan di store Zustand; sesi login dan tema disimpan ke penyimpanan lokal. Jalankan `supabase/schema.sql` di Supabase Dashboard → SQL Editor untuk membuat tabel, RLS, dan bucket penyimpanan sebelum data asli dapat dimuat.
 
 ## Prasyarat
 
@@ -41,7 +41,7 @@ Di lingkungan tanpa emulator, jangan menjalankan `expo start` biasa; gunakan tun
 | `src/app/`           | Layar dengan file-based routing Expo Router: tab beranda, cari, dan profil di `src/app/(tabs)/`, serta `login`, `detail-apk`, `detail-profil`, `form-apk`, `pengaturan`, dan `ubah-profil`                         |
 | `src/components/`    | Komponen aplikasi, misalnya `AppTabs` (tab bawah `NativeTabs`), `BarisApk`, `LabelBintang`, dan `AnimatedSplashOverlay`                                                                                            |
 | `src/constants/`     | Konstanta aplikasi, saat ini `theme.ts`                                                                                                                                                                            |
-| `src/lib/`           | Klien Supabase (`supabase.ts`); CRUD datanya ada di `src/repo/` dan belum dipakai layar                                                                                                                            |
+| `src/lib/`           | Klien Supabase (`supabase.ts`); CRUD datanya ada di `src/repo/` dan dipakai layar lewat store Zustand                                                                                                              |
 | `src/repo/`          | Repository Supabase per entitas: `apk-repo.ts`, `pengguna-repo.ts`, `koleksi-repo.ts`, `ulasan-repo.ts`, plus berkas bersama `baris-supabase.ts` untuk skema Zod, tipe turunan `z.infer`, tipe tabel, dan pemetaan |
 | `src/dummy/`         | Data dummy untuk pengembangan: APK, pengguna, koleksi, ulasan, dan kategori                                                                                                                                        |
 | `src/store/`         | State global Zustand: `apk-store`, `pengguna-store`, `koleksi-store`, `ulasan-store`, dan `sesi-store`; sesi login disimpan ke AsyncStorage, empat store lain masih di memori                                      |
