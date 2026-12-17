@@ -28,22 +28,15 @@ export const useUlasanStore = create<UlasanState>()((set, get) => ({
   sudahDimuatUlasan: false,
   ambilSemuaUlasan: async () => {
     const hasil = await ambilSemuaUlasanDiRepo();
-    const jumlahHasil = hasil.length;
-    log.info({ jumlahHasil });
     set({ daftarUlasan: hasil, sudahDimuatUlasan: true });
   },
   muatUlasan: async () => {
     const sudahDimuatUlasan = get().sudahDimuatUlasan;
-    const daftarUlasanSaatIni = get().daftarUlasan;
-    const jumlahDaftarUlasan = daftarUlasanSaatIni.length;
-    log.info({ sudahDimuatUlasan, jumlahDaftarUlasan });
     if (sudahDimuatUlasan) {
       return;
     }
     try {
       const hasil = await ambilSemuaUlasanDiRepo();
-      const jumlahHasil = hasil.length;
-      log.info({ jumlahHasil });
       set({ daftarUlasan: hasil, sudahDimuatUlasan: true });
     } catch (error) {
       const pesanKesalahan = ambilPesanKesalahan(error);
@@ -78,8 +71,6 @@ export const useUlasanStore = create<UlasanState>()((set, get) => ({
     const daftarHasil = get().daftarUlasan.filter(
       (item) => item.idApk === idApk
     );
-    const jumlahHasil = daftarHasil.length;
-    log.info({ idApk, jumlahHasil });
     return daftarHasil;
   },
   hitungRataRataBintangBerdasarkanIdApk: (idApk) => {
@@ -92,7 +83,6 @@ export const useUlasanStore = create<UlasanState>()((set, get) => ({
       0
     );
     const rataRataBintang = jumlahHasil === 0 ? 0 : totalBintang / jumlahHasil;
-    log.info({ idApk, jumlahHasil, rataRataBintang });
     return rataRataBintang;
   },
 }));
