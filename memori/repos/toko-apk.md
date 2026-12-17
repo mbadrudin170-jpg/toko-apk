@@ -1,6 +1,6 @@
 # Memori Proyek toko-apk
 
-> Diperbarui: 2026-12-17 20:11:22 WIB (Asia/Jakarta)
+> Diperbarui: 2026-12-17 20:49:50 WIB (Asia/Jakarta)
 
 ### Perbaikan Google Sign-In DEVELOPER_ERROR
 
@@ -13,3 +13,7 @@ P2-02 menutup celah bahwa aksi `hapusUlasan` pada store ulasan hanya menyaring a
 #### P2-06 ID Dummy dan Verifikasi
 
 P2-06 sudah diperbaiki dengan mengganti 24 dari 30 konstanta ID dummy yang nibble variannya bukan 8, 9, a, atau b pada `src/dummy/pengguna-dummy.ts:8-12`, `src/dummy/apk-dummy.ts:22-26`, `src/dummy/koleksi-dummy.ts:11-27`, dan `src/dummy/ulasan-dummy.ts:13-23`, sementara enam nilai yang sudah memenuhi pola UUID v4 tetap dipertahankan; `test/repo/id-uuid-dummy.test.ts` memverifikasi ketiga puluh nilai pada empat class diterima `idUuidUntukInsert`, keunikan semua ID di antara empat entitas, dan keterkaitan setiap baris serta kunci foreign dengan daftar ID tersebut, sehingga 33 tes lulus. Verifikasi non-build menunjukkan Prettier `--check` bersih untuk lima file yang diubah, `npx eslint` 0 error dengan 5 peringatan yang sudah ada di berkas lain, dan `npx tsc --noEmit` lolos; tiga kegagalan pada `test/repo/supabase-crud.test.ts` tetap prasyarat dan tidak berhubungan dengan P2-06 karena fixture APK belum memakai `jumlah_unduhan` serta ekspektasi `boleh_tambah_apk` pada `tambahPengguna`, sehingga bukan regresi. Skenario database uji tambah semua, ambil data, dan hapus semua belum dijalankan karena `.env` memuat URL dan anon key Supabase tetapi tidak ada kredensial akun uji terautentikasi dan RLS hanya mengizinkan penulisan oleh pengguna masuk; selain itu P2-05 masih berlaku di `src/app/dummy.tsx:366-374` karena pemetaan pengguna memakai kunci dummy `id` dibanding kunci database `nama`, sehingga `tambahSemua` belum dapat menyelesaikan foreign key APK, koleksi, dan ulasan. Perubahan konstanta tidak menghapus baris lama yang pernah dibuat dengan ID acak, sehingga data dummy lama harus dibersihkan terpisah sebelum atau setelah penerapan konstanta baru.
+
+### Konfigurasi Symlink Skill dan Snippet
+
+Symlink `.agents/skills/react_expo` dan `.vscode/react-expo.code-snippets` di submodul `docs` wajib memakai target relatif terhadap folder tempat tautan berada, yaitu `../../skills/react_expo` dan `../snippets/react-expo.code-snippets`; target seperti `docs/skills/react_expo` rusak karena dibaca dari `docs/.agents/skills/` atau `docs/.vscode/`, bukan dari root repositori. Skrip `docs/script/buat_symlink.sh` telah diperbaiki pada commit c8d3918 agar pasangan Flutter dan Expo memakai target tersebut, dan tautan yang sudah ada diverifikasi dapat mengakses `supabase-expo/SKILL.md` serta file snippet; root repository masih menunjuk ke pointer submodul lama sehingga perubahan tersebut belum tercommit di index root.
