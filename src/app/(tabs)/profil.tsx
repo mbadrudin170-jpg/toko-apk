@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -25,13 +26,21 @@ import { useSesiStore } from '@/store/sesi-store';
 // keluar di bawah, agar tombol Keluar dapat dibedakan tanpa warna latar.
 const WARNA_BERISIKO = '#FF3B30';
 
+const JUDUL_KONFIRMASI_KELUAR = 'Keluar dari aplikasi?';
+const PESAN_KONFIRMASI_KELUAR = 'Anda akan keluar dari akun ini.';
+
 // Ikon dekoratif untuk baris yang dapat ditekan; label aksesibilitasnya
 // sudah disampaikan oleh Pressable induk.
 function IkonLanjut() {
   const tema = useTheme();
 
   return (
-    <Ionicons name="chevron-forward" size={24} color={tema.textSecondary} />
+    <Ionicons
+      name="chevron-forward"
+      size={24}
+      color={tema.textSecondary}
+      accessible={false}
+    />
   );
 }
 
@@ -46,19 +55,19 @@ export default function Profil() {
   const tutupKonfirmasi = useDialogKonfirmasiStore(
     (state) => state.tutupKonfirmasi
   );
+
   const sudahMasuk = idPenggunaMasuk !== undefined;
-  const pengguna = sudahMasuk
-    ? daftarPengguna.find((item) => item.id === idPenggunaMasuk)
-    : undefined;
+  const pengguna = useMemo(() => {
+    if (!sudahMasuk) {
+      return undefined;
+    }
+    return daftarPengguna.find((item) => item.id === idPenggunaMasuk);
+  }, [daftarPengguna, idPenggunaMasuk, sudahMasuk]);
 
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
-  const labelKeluar = 'Keluar';
-  const labelPengaturan = 'Pengaturan';
-  const labelDummy = 'Dummy';
-  const judulKonfirmasiKeluar = 'Keluar dari aplikasi?';
-  const pesanKonfirmasiKeluar = 'Anda akan keluar dari akun ini.';
+
   const subJudulProfil =
     pengguna !== undefined
       ? 'Ketuk untuk mengubah profil'
@@ -66,7 +75,7 @@ export default function Profil() {
         ? 'Data profil tidak ditemukan'
         : 'Masuk untuk mengelola profil dan APK Anda';
 
-  const tanganiTekan = () => {
+  const tanganiTekan = useCallback(() => {
     if (!sudahMasuk) {
       router.push('/login');
       return;
@@ -76,14 +85,14 @@ export default function Profil() {
       return;
     }
     router.push({ pathname: '/detail-profil', params: { id: idPengguna } });
-  };
+  }, [sudahMasuk, pengguna]);
 
-  const tanganiKonfirmasiKeluar = async () => {
+  const tanganiKonfirmasiKeluar = useCallback(async () => {
     try {
       await GoogleSignin.signOut();
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);
-      log.error({ pesanKesalahan });
+      log.warn({ pesanKesalahan });
     }
     if (klienSupabase !== null) {
       const hasilKeluar = await klienSupabase.auth.signOut();
@@ -94,15 +103,15 @@ export default function Profil() {
       }
     }
     keluar();
-  };
+  }, [keluar]);
 
-  const tanganiKeluar = () => {
+  const tanganiKeluar = useCallback(() => {
     tampilkanKonfirmasi({
-      judul: judulKonfirmasiKeluar,
-      pesan: pesanKonfirmasiKeluar,
+      judul: JUDUL_KONFIRMASI_KELUAR,
+      pesan: PESAN_KONFIRMASI_KELUAR,
       tombolBatal: { teks: 'Batal' },
       tombolBaik: {
-        teks: labelKeluar,
+        teks: 'Keluar',
         gaya: 'destructive',
         padaTekan: () => {
           tutupKonfirmasi();
@@ -110,15 +119,15 @@ export default function Profil() {
         },
       },
     });
-  };
+  }, [tampilkanKonfirmasi, tutupKonfirmasi, tanganiKonfirmasiKeluar]);
 
-  const tanganiTekanPengaturan = () => {
+  const tanganiTekanPengaturan = useCallback(() => {
     router.push({ pathname: '/pengaturan' });
-  };
+  }, []);
 
-  const tanganiTekanDummy = () => {
+  const tanganiTekanDummy = useCallback(() => {
     router.push({ pathname: '/dummy' });
-  };
+  }, []);
 
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>
@@ -161,10 +170,13 @@ export default function Profil() {
             pressed ? styles.barisDitekan : undefined,
           ]}
         >
-          <Ionicons name="settings" size={24} color={tema.textSecondary} />
-          <ThemedText style={styles.teksPengaturan}>
-            {labelPengaturan}
-          </ThemedText>
+          <Ionicons
+            name="settings"
+            size={24}
+            color={tema.textSecondary}
+            accessible={false}
+          />
+          <ThemedText style={styles.teksAksi}>Pengaturan</ThemedText>
           <IkonLanjut />
         </Pressable>
         {sudahMasuk ? (
@@ -176,8 +188,15 @@ export default function Profil() {
               pressed ? styles.barisDitekan : undefined,
             ]}
           >
-            <Ionicons name="log-out-outline" size={24} color={WARNA_BERISIKO} />
-            <ThemedText style={styles.teksKeluar}>{labelKeluar}</ThemedText>
+            <Ionicons
+              name="log-out-outline"
+              size={24}
+              color={WARNA_BERISIKO}
+              accessible={false}
+            />
+            <ThemedText style={[styles.teksAksi, styles.teksKeluar]}>
+              Keluar
+            </ThemedText>
           </Pressable>
         ) : null}
         <Pressable
@@ -188,8 +207,13 @@ export default function Profil() {
             pressed ? styles.barisDitekan : undefined,
           ]}
         >
-          <Ionicons name="flask-outline" size={24} color={tema.textSecondary} />
-          <ThemedText style={styles.teksDummy}>{labelDummy}</ThemedText>
+          <Ionicons
+            name="flask-outline"
+            size={24}
+            color={tema.textSecondary}
+            accessible={false}
+          />
+          <ThemedText style={styles.teksAksi}>Dummy</ThemedText>
           <IkonLanjut />
         </Pressable>
       </Column>
@@ -224,15 +248,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
   },
-  teksPengaturan: {
-    flex: 1,
-  },
-  teksDummy: {
+  teksAksi: {
     flex: 1,
   },
   teksKeluar: {
     color: WARNA_BERISIKO,
-    flex: 1,
   },
   avatar: {
     borderRadius: 24,

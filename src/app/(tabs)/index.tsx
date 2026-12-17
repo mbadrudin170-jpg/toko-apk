@@ -1,5 +1,5 @@
 import { LegendList } from '@legendapp/list/react-native';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 
 import {
@@ -16,14 +16,33 @@ import { useApkStore } from '@/store/apk-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
 export default function Index() {
+  // Selektor store: nilai diambil dari state terbaru setiap render.
   const daftarApk = useApkStore((state) => state.daftarApk);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
+
+  // Nilai turunan dihitung sekali dan di-memo agar tidak diulang setiap render.
   const rataRataBintangPerApk = useMemo(
     () => buatPetaRataRataBintang(daftarApk, daftarUlasan),
     [daftarApk, daftarUlasan]
   );
-  const jumlahDaftarApk = daftarApk.length;
-  log.info({ jumlahDaftarApk, jumlahRataRata: rataRataBintangPerApk.size });
+
+  // Pemisah dan renderer baris di-memo agar referensi tetap stabil
+  // saat LegendList mendaur ulang item, mencegah re-render yang tidak perlu.
+  const pemisahBaris = useCallback(() => <SizedBox height={Spacing.one} />, []);
+  const tampilkanBaris = useCallback(
+    ({ item }: { item: NonNullable<typeof daftarApk>[number] }) => (
+      <BarisApk
+        item={item}
+        rataRataBintangTeks={rataRataBintangPerApk.get(item.id) ?? '0,0'}
+      />
+    ),
+    [rataRataBintangPerApk]
+  );
+
+  log.info({
+    jumlahDaftarApk: daftarApk.length,
+    jumlahRataRataBintang: rataRataBintangPerApk.size,
+  });
 
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>
@@ -34,13 +53,8 @@ export default function Index() {
           keyExtractor={(apk) => apk.id}
           recycleItems
           estimatedItemSize={80}
-          renderItem={({ item }) => (
-            <BarisApk
-              item={item}
-              rataRataBintangTeks={rataRataBintangPerApk.get(item.id) ?? '0,0'}
-            />
-          )}
-          ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
+          renderItem={tampilkanBaris}
+          ItemSeparatorComponent={pemisahBaris}
           ListEmptyComponent={
             <Column style={styles.kontainerKosong}>
               <ThemedText type="subtitle" style={styles.ikonKosong}>

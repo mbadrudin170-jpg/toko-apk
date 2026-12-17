@@ -47,17 +47,12 @@ import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
-// ApkDummy belum memiliki field jumlah unduhan, jadi nilainya terpusat di sini.
-const jumlahUnduhanDetail = 100;
-const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhanDetail);
 const rasioGambarAwal = 9 / 16;
 const persenMaksimum = 100;
 const tipeMimeApk = 'application/vnd.android.package-archive';
 const aksiLihatAndroid = 'android.intent.action.VIEW';
 // FLAG_GRANT_READ_URI_PERMISSION (1) agar pemasang APK dapat membaca berkas lewat content URI.
-// FLAG_ACTIVITY_NEW_TASK (0x10000000) diperlukan saat memulai layar pemasangan dari konteks React Native.
 const flagBacaUri = 1;
-const flagTugasBaru = 0x10000000;
 // RESULT_OK (-1) berarti pemasangan berhasil diselesaikan pengguna.
 const kodeHasilBerhasil = -1;
 const sudutAwalProgres = -90;
@@ -85,8 +80,9 @@ const BagianDetailApk = memo(function BagianDetailApk({
   const tema = useTheme();
   const { logo, nama, subnama, tipeUkuran, ukuran, urlApk } = apk;
   const ukuranTeks = `${ukuran} ${tipeUkuran}`;
+  const jumlahUnduhanTeks = pemformatJumlahRingkas.format(100);
   const punyaUrlApk = urlApk.length > 0;
-  log.info({
+  log.debug({
     nama,
     rataRataBintangTeks,
     jumlahUlasanTeks,
@@ -138,7 +134,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
         <Ionicons name="download-outline" size={20} color={tema.text} />
         <ThemedText>Install</ThemedText>
       </TouchableOpacity>
-      {punyaUrlApk ? null : (
+      {!punyaUrlApk ? (
         <ThemedText
           type="small"
           themeColor="textSecondary"
@@ -146,7 +142,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
         >
           Berkas APK belum tersedia untuk aplikasi ini.
         </ThemedText>
-      )}
+      ) : null}
     </Column>
   );
 });
@@ -164,7 +160,7 @@ const BagianMengunduh = memo(function BagianMengunduh({
 }: BagianMengunduhProps) {
   const tema = useTheme();
   const { logo, nama, tipeUkuran, ukuran } = apk;
-  log.info({ nama });
+  log.debug({ nama });
 
   const persenTerjepit = jepitAngka(persenUnduhan, 0, persenMaksimum);
   const ukuranUnduhanTeks = `${ukuran} ${tipeUkuran}`;
@@ -264,7 +260,7 @@ const BarisKoleksi = memo(function BarisKoleksi({
   const { gambar, nomor } = koleksi;
   const tema = useTheme();
   const [gagalMuatGambar, setGagalMuatGambar] = useState<boolean>(false);
-  log.info({ nomor, tinggiGambar, gambar });
+  log.debug({ nomor, tinggiGambar, gambar });
 
   const tanganiMuatGambar = (lebar: number, tinggi: number) => {
     if (lebar > 0 && tinggi > 0) {
@@ -296,8 +292,9 @@ const BarisKoleksi = memo(function BarisKoleksi({
         setDataUri(null);
       }
     };
-    konversiKeDataUri().catch(() => {
-      // Tangkap error yang tidak tertangani di dalam konversiKeDataUri
+    konversiKeDataUri().catch((e) => {
+      const pesan = ambilPesanKesalahan(e);
+      log.error({ nomor, gambar, pesanKesalahan: pesan });
     });
   }, [gambar, nomor]);
 
@@ -349,7 +346,7 @@ export default function DetailApk() {
     id?: string | string[];
   }>().id;
   const id = Array.isArray(paramIdMentah) ? paramIdMentah[0] : paramIdMentah;
-  log.info({ id });
+  log.debug({ id });
 
   const [mengunduh, setMengunduh] = useState(false);
   const [persenUnduhan, setPersenUnduhan] = useState(0);
@@ -364,7 +361,7 @@ export default function DetailApk() {
 
   const apk =
     id === undefined ? undefined : daftarApk.find((item) => item.id === id);
-  log.info({ id, apk });
+  log.debug({ id, apk });
 
   const statistikUlasan = useMemo(() => {
     const daftarHasil =
@@ -389,13 +386,10 @@ export default function DetailApk() {
 
   const daftarKoleksi = useMemo(() => {
     if (!id) {
-      log.info({ id });
-      log.debug({ id });
       return [];
     }
     const hasil = semuaKoleksi.filter((item) => item.idApk === id);
     const jumlahHasil = hasil.length;
-    log.info({ id, jumlahHasil });
     log.debug({ id, jumlahHasil });
     return hasil;
   }, [id, semuaKoleksi]);
@@ -405,7 +399,7 @@ export default function DetailApk() {
 
   const kembali = useCallback(() => {
     const bisaKembali = router.canGoBack();
-    log.info({ bisaKembali });
+    log.debug({ bisaKembali });
     if (bisaKembali) {
       router.back();
     } else {
@@ -414,10 +408,16 @@ export default function DetailApk() {
   }, []);
 
   const berkasUnduhanRef = useRef<DownloadTask | null>(null);
+  const mengunduhRef = useRef(mengunduh);
+  const persenUnduhanRef = useRef(persenUnduhan);
   const unduh = useCallback(async () => {
     const alamatBerkas = apk?.urlApk ?? '';
     const punyaAlamatBerkas = alamatBerkas.length > 0;
-    log.info({ mengunduh, persenUnduhan, punyaAlamatBerkas });
+    log.debug({
+      mengunduh: mengunduhRef.current,
+      persenUnduhan: persenUnduhanRef.current,
+      punyaAlamatBerkas,
+    });
     if (!punyaAlamatBerkas || apk === undefined) {
       return;
     }
@@ -430,7 +430,7 @@ export default function DetailApk() {
       const berkasTujuan = new File(Paths.document, namaUnduhan);
       const berkasSudahAda = berkasTujuan.exists;
       const sudahAdaBerkas = berkasSudahAda === true;
-      log.info({ idApk, sudahAdaBerkas });
+      log.debug({ idApk, sudahAdaBerkas });
       if (sudahAdaBerkas) {
         berkasTujuan.delete();
       }
@@ -443,27 +443,28 @@ export default function DetailApk() {
               ? Math.round((totalBaik / totalHarapan) * persenMaksimum)
               : 0;
           const persenBaru = jepitAngka(persenHitung, 0, persenMaksimum);
-          log.info({ idApk, totalBaik, totalHarapan, persenBaru });
+          log.debug({ idApk, totalBaik, totalHarapan, persenBaru });
           setPersenUnduhan(persenBaru);
         },
       });
       berkasUnduhanRef.current = tugasUnduh;
       const berkasHasil = await tugasUnduh.downloadAsync();
-      berhasilUnduh = berkasHasil !== null;
-      log.info({ idApk, berhasilUnduh });
-      if (!berhasilUnduh) {
+      if (berkasHasil === null) {
+        berhasilUnduh = false;
         log.error({ idApk, alasan: 'unduhan tidak menghasilkan berkas' });
         return;
       }
+      berhasilUnduh = true;
+      log.debug({ idApk, berhasilUnduh });
       setPersenUnduhan(persenMaksimum);
-      const alamatBerkasLokal: string = berkasTujuan.uri;
-      log.info({
+      const alamatBerkasLokal: string = berkasHasil.uri;
+      log.debug({
         idApk,
         alamatBerkasLokal,
         keterangan: 'berkas APK tersimpan di file lokal',
       });
       const alamatUntukPemasang = await getContentUriAsync(alamatBerkasLokal);
-      log.info({
+      log.debug({
         idApk,
         punyaAlamatUntukPemasang: alamatUntukPemasang.length > 0,
       });
@@ -471,12 +472,12 @@ export default function DetailApk() {
         aksiLihatAndroid,
         {
           data: alamatUntukPemasang,
-          flags: flagBacaUri | flagTugasBaru,
+          flags: flagBacaUri,
           type: tipeMimeApk,
         }
       );
       const kodeHasil = intentHasil.resultCode;
-      log.info({ idApk, kodeHasil });
+      log.debug({ idApk, kodeHasil });
       if (kodeHasil !== kodeHasilBerhasil) {
         log.error({
           idApk,
@@ -491,20 +492,29 @@ export default function DetailApk() {
       berkasUnduhanRef.current = null;
       setMengunduh(false);
     }
-  }, [apk, mengunduh, persenUnduhan]);
+  }, [apk]);
 
   const batal = useCallback(() => {
     const tugasAktif = berkasUnduhanRef.current;
     const adaTugasAktif = tugasAktif !== null;
-    log.info({ mengunduh, persenUnduhan, adaTugasAktif });
+    log.debug({
+      mengunduh: mengunduhRef.current,
+      persenUnduhan: persenUnduhanRef.current,
+      adaTugasAktif,
+    });
     tugasAktif?.pause();
     setPersenUnduhan(0);
     setMengunduh(false);
+  }, []);
+
+  useEffect(() => {
+    mengunduhRef.current = mengunduh;
+    persenUnduhanRef.current = persenUnduhan;
   }, [mengunduh, persenUnduhan]);
 
   const pilihKoleksi = useCallback((koleksi: KoleksiDummy) => {
     const idKoleksi = koleksi.id;
-    log.info({ idKoleksi });
+    log.debug({ idKoleksi });
     setGagalMuatModal(false);
     setDataUriModal(null);
     setKoleksiDipilih(koleksi);
@@ -512,9 +522,8 @@ export default function DetailApk() {
   }, []);
 
   const tutupModal = useCallback(() => {
-    log.info({ modalTampil });
     setModalTampil(false);
-  }, [modalTampil]);
+  }, []);
 
   useEffect(() => {
     if (!koleksiDipilih) return;
@@ -541,16 +550,15 @@ export default function DetailApk() {
         setDataUriModal(null);
       }
     };
-    konversiKeDataUri().catch(() => {
-      // Tangkap error yang tidak tertangani di dalam konversiKeDataUri
+    konversiKeDataUri().catch((e) => {
+      const pesan = ambilPesanKesalahan(e);
+      log.error({
+        nomor: koleksiDipilih.nomor,
+        gambar: koleksiDipilih.gambar,
+        pesanKesalahan: pesan,
+      });
     });
   }, [koleksiDipilih]);
-
-  useEffect(() => {
-    if (mengunduh && persenUnduhan === persenMaksimum) {
-      log.info({ persenUnduhan });
-    }
-  }, [mengunduh, persenUnduhan]);
 
   if (!apk) {
     return (

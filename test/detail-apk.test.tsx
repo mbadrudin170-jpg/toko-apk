@@ -189,8 +189,8 @@ jest.mock('../src/store/apk-store', () => ({
 
 jest.mock('../src/store/koleksi-store', () => ({
   useKoleksiStore: (
-    pemilih: (keadaan: { daftarKoleksi: KoleksiDummy[] }) => KoleksiDummy[]
-  ) => pemilih({ daftarKoleksi: mockSemuaKoleksiLet }),
+    pemilih: (keadaan: { daftarKoleksiStore: KoleksiDummy[] }) => KoleksiDummy[]
+  ) => pemilih({ daftarKoleksiStore: mockSemuaKoleksiLet }),
 }));
 
 jest.mock('../src/store/ulasan-store', () => ({
