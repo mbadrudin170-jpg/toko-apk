@@ -674,3 +674,54 @@ Ganti baris tabel CI:
 
 ---
 
+## Hal yang sudah baik
+
+- TypeScript strict pada [tsconfig.json:1-13](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/tsconfig.json#L1-L13).
+- Pemisahan layar, komponen, store, repository, model, dan utilitas cukup jelas.
+- Validasi respons Supabase memakai Zod dan query memilih kolom eksplisit pada [src/repo/baris-supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/baris-supabase.ts).
+- Klien Supabase memakai SecureStore pada [src/lib/supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/lib/supabase.ts).
+- Foreign key, unique constraint, validasi rating, indeks, dan trigger tersedia pada [supabase/schema.sql:20-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/schema.sql#L20-L104).
+- CI memisahkan job ESLint, Jest, dan TypeScript.
+- Submodule docs yang sebelumnya menghambat checkout CI kini dapat di-checkout.
+
+## Urutan perbaikan
+
+1. Perketat RLS tabel/Storage dan hak kolom profil; uji memakai dua akun.
+2. Pastikan release gagal jika secret signing tidak lengkap.
+3. Ganti symlink ESLint ke path relatif.
+4. Selaraskan mock dan ekspektasi Jest.
+5. Jadikan operasi koleksi massal satu request database.
+6. Selaraskan autentikasi, MIME, dan path upload dengan policy Storage.
+7. Sambungkan store ulasan jika UI tulis disediakan; rapikan file kosong dan README.
+
+## Status verifikasi dan keterbatasan
+
+| Pemeriksaan | Status |
+|---|---|
+| Pohon Git | Lengkap, tidak terpotong |
+| Aturan dan skill docs relevan | Dibaca dari docs SHA d44e561 |
+| Source aplikasi | Parsial; alur utama dan berkas terkait temuan diperiksa |
+| Submodule shared_react_native | SHA dicatat; isi tidak diaudit |
+| referensi_github | Tidak ditemukan |
+| Riwayat commit | 7 commit sejak audit sebelumnya |
+| CI terbaru | Gagal; run #171 pada main, SHA sama dengan snapshot |
+| ESLint | Gagal memuat konfigurasi |
+| Jest | 6 suite gagal; 33/88 tes gagal |
+| TypeScript | Lulus |
+| Build Android/release | Tidak dijalankan |
+| Tes lokal/perangkat | Tidak dijalankan |
+| Migrasi SQL | Belum diuji dan belum diterapkan |
+
+### Status CI terbaru
+
+- Workflow [ci.yml](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml), branch main, event push.
+- [Run #171 / 49992890624](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/49992890624).
+- Dibuat 17 Desember 2026 pukul 13:32:48 WIB.
+- Status completed; conclusion failure.
+- Head SHA 059ca49bc31317b540fb669dc7e4f9aa4a2f6591, sama dengan commit audit.
+- ESLint gagal saat memuat konfigurasi.
+- Jest gagal 33 dan lulus 55 tes.
+- TypeScript lulus.
+- Hanya run CI paling baru diperiksa; riwayat sebelumnya tidak diperiksa.
+
+**Kesimpulan:** kebijakan Supabase saat ini tidak layak untuk aplikasi dengan pengguna yang saling tidak dipercaya. Prioritas tertinggi adalah membatasi kepemilikan tabel dan Storage, lalu mencegah release diterbitkan dengan kunci debug. Setelah itu pulihkan ESLint dan selaraskan Jest. Tidak ada source code, konfigurasi, SQL, dependency, atau workflow yang diubah selama audit; hanya laporan audit ini yang diperbarui.
