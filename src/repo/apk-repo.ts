@@ -31,7 +31,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
   const urlApk = baris.url_apk;
   const ukuran = baris.ukuran;
   const tipeUkuran = baris.tipe_ukuran;
-  const jumlahUnduhan = baris.jumlah_unduhan ?? 0;
+  const jumlahUnduhan = baris.jumlah_unduhan;
   const idPenambahMentah = baris.id_penambah;
   const idPenambah = idPenambahMentah ?? undefined;
   log.info({
@@ -170,12 +170,25 @@ export async function hapusApk(id: string): Promise<void> {
 export async function catatUnduhan(id: string): Promise<void> {
   const klien = ambilKlienDatabase('catatUnduhan');
   log.info({ id });
+  // Increment atomik via raw SQL fragment. Tipe PostgREST tidak terekspos
+  // pada klien generik, gunakan helper internal.
+  const rawIncrement = buatRawIncrement(klien, 'jumlah_unduhan + 1');
   const hasil = await klien
     .from('apk')
-    .update({ jumlah_unduhan: klien.raw('jumlah_unduhan + 1') })
+    .update({ jumlah_unduhan: rawIncrement })
     .eq('id', id)
     .select()
     .single();
   tanganiGalatSupabase(hasil.error, 'catatUnduhan', 'apk');
   log.debug({ operasi: 'catatUnduhan', id });
+}
+
+/**
+ * Helper untuk membuat raw SQL fragment increment.
+ * Dipisahkan untuk memisahkan penggunaan `any` dari logika bisnis.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buatRawIncrement(klien: any, ekspresi: string): number {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return
+  return klien.raw(ekspresi) as number;
 }

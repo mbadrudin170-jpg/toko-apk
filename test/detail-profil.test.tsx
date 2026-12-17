@@ -92,6 +92,7 @@ const apkMilikPengguna: ApkDummy = {
   urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 const apkMilikLain: ApkDummy = {
@@ -104,6 +105,7 @@ const apkMilikLain: ApkDummy = {
   urlApk: '',
   ukuran: 24,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 type PohonElemen = {
   props?: Record<string, unknown>;

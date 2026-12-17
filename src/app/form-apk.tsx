@@ -784,6 +784,7 @@ export default function FormApk() {
           urlApk: urlApkResolusi,
           ukuran: ukuranAngka,
           tipeUkuran,
+          jumlahUnduhan: 0,
         },
         id
       );

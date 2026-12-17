@@ -249,6 +249,7 @@ const apkSatu: ApkDummy = {
   urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 const apkDenganBerkas: ApkDummy = {

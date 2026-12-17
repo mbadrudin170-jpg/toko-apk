@@ -99,6 +99,7 @@ const apkSatu: ApkDummy = {
   urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 const apkTanpaSubnama: ApkDummy = {
@@ -110,6 +111,7 @@ const apkTanpaSubnama: ApkDummy = {
   urlApk: '',
   ukuran: 24,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 const koleksiDuaApkSatu: KoleksiDummy = {

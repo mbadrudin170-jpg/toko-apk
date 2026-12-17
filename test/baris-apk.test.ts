@@ -49,6 +49,7 @@ const apkSatu: ApkDummy = {
   urlApk: '',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 const apkDua: ApkDummy = {
@@ -60,6 +61,7 @@ const apkDua: ApkDummy = {
   urlApk: '',
   ukuran: 24,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 function buatUlasan(id: string, idApk: string, bintang: number): UlasanDummy {

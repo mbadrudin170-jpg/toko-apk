@@ -217,6 +217,7 @@ const apkDiubah: ApkDummy = {
     'https://github.com/bsmcoc1/aplikasi-satu/releases/download/v1/app.apk',
   ukuran: 12,
   tipeUkuran: TipeUkuran.MB,
+  jumlahUnduhan: 0,
 };
 
 const koleksiApkDiubah: KoleksiDummy = {
