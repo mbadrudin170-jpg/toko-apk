@@ -1,14 +1,13 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { memo } from 'react';
-import { StyleSheet, Pressable } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import {
   Column,
   Row,
   ThemedText,
 } from '../../shared_react_native/src/componen';
-import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -62,11 +61,7 @@ export const BarisApk = memo(function BarisApk({
 }) {
   const { id, logo, nama, subnama, ukuran, tipeUkuran } = item;
   const tema = useTheme();
-  log.info({ nama, rataRataBintangTeks });
-
   const tanganiTekan = () => {
-    log.info({ nama });
-    log.info({ id });
     router.push({ pathname: '/detail-apk', params: { id } });
     padaTekan?.();
   };
