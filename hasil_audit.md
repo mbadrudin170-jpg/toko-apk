@@ -50,3 +50,52 @@ Akun terautentikasi berpotensi mengubah atau menghapus data serta objek Storage 
 
 Migrasi ini perlu diuji pada proyek Supabase nonproduksi. Format path objek baru: APK user-id/apk-id.apk; logo user-id/apk-id-random.ext; foto user-id/apk-id/random.ext. Objek lama harus dipindahkan/dibersihkan sebelum policy folder baru diterapkan.
 
+~~~sql
+BEGIN;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.pengguna, public.apk, public.koleksi, public.ulasan
+FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.pengguna, public.apk, public.koleksi, public.ulasan TO anon, authenticated;
+GRANT INSERT (id, nama, gambar) ON public.pengguna TO authenticated;
+GRANT UPDATE (nama, gambar) ON public.pengguna TO authenticated;
+GRANT INSERT (id, id_penambah, application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran) ON public.apk TO authenticated;
+GRANT UPDATE (application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran) ON public.apk TO authenticated;
+GRANT DELETE ON public.apk TO authenticated;
+GRANT INSERT (id, id_apk, gambar, nomor) ON public.koleksi TO authenticated;
+GRANT UPDATE (id_apk, gambar, nomor) ON public.koleksi TO authenticated;
+GRANT DELETE ON public.koleksi TO authenticated;
+GRANT INSERT (id, id_pengguna, id_apk, ulasan, bintang) ON public.ulasan TO authenticated;
+GRANT UPDATE (id_apk, ulasan, bintang) ON public.ulasan TO authenticated;
+GRANT DELETE ON public.ulasan TO authenticated;
+
+DROP POLICY IF EXISTS "pengguna hanya diubah pengguna masuk" ON public.pengguna;
+DROP POLICY IF EXISTS "pengguna hanya ditulis pengguna masuk" ON public.pengguna;
+DROP POLICY IF EXISTS "pengguna hanya dihapus pengguna masuk" ON public.pengguna;
+DROP POLICY IF EXISTS "apk hanya ditulis pengguna masuk" ON public.apk;
+DROP POLICY IF EXISTS "apk hanya diubah pengguna masuk" ON public.apk;
+DROP POLICY IF EXISTS "apk hanya dihapus pengguna masuk" ON public.apk;
+DROP POLICY IF EXISTS "koleksi hanya ditulis pengguna masuk" ON public.koleksi;
+DROP POLICY IF EXISTS "koleksi hanya diubah pengguna masuk" ON public.koleksi;
+DROP POLICY IF EXISTS "koleksi hanya dihapus pengguna masuk" ON public.koleksi;
+DROP POLICY IF EXISTS "ulasan hanya ditulis pengguna masuk" ON public.ulasan;
+DROP POLICY IF EXISTS "ulasan hanya diubah pengguna masuk" ON public.ulasan;
+DROP POLICY IF EXISTS "ulasan hanya dihapus pengguna masuk" ON public.ulasan;
+
+CREATE POLICY pengguna_insert_milik_sendiri ON public.pengguna
+  FOR INSERT TO authenticated WITH CHECK (id = auth.uid());
+CREATE POLICY pengguna_update_milik_sendiri ON public.pengguna
+  FOR UPDATE TO authenticated USING (id = auth.uid())
+  WITH CHECK (id = auth.uid());
+
+CREATE POLICY apk_insert_pengembang_sendiri ON public.apk
+  FOR INSERT TO authenticated WITH CHECK (
+    id_penambah = auth.uid()
+    AND EXISTS (SELECT 1 FROM public.pengguna p
+      WHERE p.id = auth.uid() AND p.boleh_tambah_apk = true)
+  );
+CREATE POLICY apk_update_pengembang_sendiri ON public.apk
+  FOR UPDATE TO authenticated USING (id_penambah = auth.uid())
+  WITH CHECK (id_penambah = auth.uid());
+CREATE POLICY apk_delete_pengembang_sendiri ON public.apk
+  FOR DELETE TO authenticated USING (id_penambah = auth.uid());
+~~~
+
