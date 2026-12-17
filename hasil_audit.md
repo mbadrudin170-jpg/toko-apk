@@ -579,3 +579,98 @@ const ambilUrlLogo = async (
 };
 ~~~
 
+**Solusi: ganti fungsi foto koleksi dan selaraskan path pemilik**
+
+~~~ts
+const ambilUrlKoleksiFoto = async (
+  idApkTujuan: string,
+  gambar: string,
+  idKoleksiTujuan: string
+): Promise<string> => {
+  if (gambar.startsWith('http://') || gambar.startsWith('https://')) {
+    return gambar;
+  }
+  if (klienSupabase === null) throw new Error('Supabase belum dikonfigurasi.');
+
+  const namaBerkas = gambar.split(/[?#]/, 1)[0] ?? '';
+  const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+  const mimePerEkstensi: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+  };
+  const tipeMime = mimePerEkstensi[ekstensi];
+  if (tipeMime === undefined) throw new Error('Format foto koleksi tidak didukung.');
+
+  const berkasFile = new File(gambar);
+  const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+  const jalurFoto =
+    konteksStorage.idPengguna + '/' + idApkTujuan + '/' +
+    Crypto.randomUUID() + '.' + ekstensi;
+  const urlUnggah = urlSupabase + '/storage/v1/object/koleksi-foto/' + jalurFoto;
+  const hasilUnggah = await berkasFile.upload(urlUnggah, {
+    httpMethod: 'POST',
+    uploadType: UploadType.BINARY_CONTENT,
+    mimeType: tipeMime,
+    headers: konteksStorage.headers,
+  });
+
+  if (hasilUnggah.status >= 400) {
+    const pesanKesalahan = hasilUnggah.body || 'Unggahan foto koleksi gagal.';
+    log.error({ idApkTujuan, idKoleksiTujuan, pesanKesalahan });
+    throw new Error('Unggahan foto koleksi gagal.');
+  }
+
+  const hasilUrl = klienSupabase.storage.from('koleksi-foto').getPublicUrl(jalurFoto);
+  const alamatPublik = hasilUrl.data.publicUrl;
+  if (!alamatPublik) throw new Error('Gagal mendapatkan URL publik foto koleksi.');
+
+  log.debug({ idApkTujuan, idKoleksiTujuan, jalurFoto, alamatPublik });
+  return alamatPublik;
+};
+~~~
+
+Kode foto koleksi membatasi PNG/JPG/JPEG. Untuk HEIC atau WebP, teruskan MIME asli dari metadata picker. Perubahan path harus dilakukan bersamaan dengan policy Storage P1-01 dan strategi migrasi file lama. Dokumentasi: https://supabase.com/docs/guides/storage/uploads/standard-uploads dan https://supabase.com/docs/guides/storage/security/access-control.
+
+---
+
+## P3-01 — Store ulasan belum menyimpan ke Supabase
+
+[src/store/ulasan-store.ts:50-63](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/ulasan-store.ts#L50-L63) hanya mengubah array lokal, sedangkan [src/repo/ulasan-repo.ts:89-125](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/ulasan-repo.ts#L89-L125) sudah memiliki repository tulis. README: [README.md:13-21](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/README.md#L13-L21).
+
+Solusi saat UI tulis ulasan diaktifkan: gunakan repository yang ada, ubah tipe method ke Promise<void>, dan perbarui state hanya setelah request berhasil:
+
+~~~ts
+tambahUlasan: async (ulasan) => {
+  const ulasanTersimpan = await tambahUlasanDiRepo(ulasan);
+  set((state) => ({
+    daftarUlasan: [...state.daftarUlasan, ulasanTersimpan],
+  }));
+},
+
+hapusUlasan: async (id) => {
+  await hapusUlasanDiRepo(id);
+  set((state) => ({
+    daftarUlasan: state.daftarUlasan.filter((item) => item.id !== id),
+  }));
+},
+~~~
+
+Tambahkan import repository tambahUlasan/hapusUlasan. UI pemanggil harus menunggu Promise dan menangani error. Audit tidak menemukan alur UI tulis ulasan yang lengkap; ini kesenjangan persistensi store.
+
+## P3-02 — Berkas repository kosong
+
+[src/lib/supabase-repo.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/lib/supabase-repo.ts) berukuran 0 byte dan pencarian kode tidak menemukan pemakainya. Tidak ada dampak runtime jika tidak diimpor. Hapus hanya setelah pemeriksaan rg lokal memastikan tidak ada impor dinamis, dokumentasi, atau skrip yang merujuknya. Belum dihapus.
+
+## P3-03 — Dokumentasi README tidak sesuai CI
+
+[README.md:110-115](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/README.md#L110-L115) menyatakan CI hanya menjalankan TypeScript. Workflow [ci.yml:25-106](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml#L25-L106) menjalankan ESLint, Jest, dan TypeScript.
+
+Ganti baris tabel CI:
+
+~~~md
+| ci.yml — CI | Push ke main, pull request, atau pemicu manual. Push/PR yang hanya mengubah Markdown atau docs/** diabaikan. | ESLint melalui npm run lint, tes Jest melalui npm test -- --ci, dan pemeriksaan tipe melalui npx tsc --noEmit. |
+~~~
+
+---
+
