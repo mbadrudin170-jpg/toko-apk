@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { EncodingType, readAsStringAsync } from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import type { ComponentProps } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
@@ -22,15 +23,20 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 
+const RUTE_FORM_APK = '/form-apk';
+
 export default function DetailApkPengembang() {
   const tema = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const daftarApk = useApkStore((s) => s.daftarApk);
-  const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
+  const ambilDaftarKoleksiBerdasarkanIdApk = useKoleksiStore(
+    (s) => s.ambilDaftarKoleksiBerdasarkanIdApk
+  );
 
   const apk =
     id === undefined ? undefined : daftarApk.find((item) => item.id === id);
   const punyaApk = apk !== undefined;
+
   const namaApk = apk?.nama;
   const subnamaApk = apk?.subnama;
   const punyaSubnama = subnamaApk !== undefined && subnamaApk.length > 0;
@@ -42,7 +48,42 @@ export default function DetailApkPengembang() {
     alamatBerkasApk !== undefined && alamatBerkasApk.length > 0;
   const logoApk = apk?.logo;
   const punyaLogoApk = logoApk !== undefined && logoApk.length > 0;
-  log.info({
+
+  const daftarKoleksiApk = useMemo(() => {
+    if (apk === undefined) {
+      return [];
+    }
+    const koleksiMentah = ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
+    return [...koleksiMentah].sort(
+      (pertama, kedua) => pertama.nomor - kedua.nomor
+    );
+  }, [apk, ambilDaftarKoleksiBerdasarkanIdApk]);
+
+  const jumlahKoleksiApk = daftarKoleksiApk.length;
+  const punyaKoleksi = jumlahKoleksiApk > 0;
+
+  const [dataUriKoleksiMap, setDataUriKoleksiMap] = useState<
+    Record<string, string>
+  >({});
+  const [gagalMuatKoleksi, setGagalMuatKoleksi] = useState<
+    Record<string, boolean>
+  >({});
+
+  // Log diagnostik setelah data siap, bukan pada setiap render.
+  useEffect(() => {
+    log.info({
+      id,
+      punyaApk,
+      namaApk,
+      punyaSubnama,
+      applicationIdApk,
+      ukuranApkTeks,
+      punyaUrlApk,
+      punyaLogoApk,
+      logoApkPanjang: logoApk?.length ?? 0,
+    });
+    log.debug({ id, jumlahKoleksiApk, punyaKoleksi });
+  }, [
     id,
     punyaApk,
     namaApk,
@@ -51,26 +92,12 @@ export default function DetailApkPengembang() {
     ukuranApkTeks,
     punyaUrlApk,
     punyaLogoApk,
-    logoApkPanjang: logoApk?.length ?? 0,
-  });
-  const daftarKoleksiApk = useMemo(() => {
-    const koleksiMentah =
-      apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
-    return [...koleksiMentah].sort(
-      (pertama, kedua) => pertama.nomor - kedua.nomor
-    );
-  }, [apk, ambilDaftarKoleksiBerdasarkanIdApk]);
+    logoApk,
+    jumlahKoleksiApk,
+    punyaKoleksi,
+  ]);
 
-  const jumlahKoleksiApk = daftarKoleksiApk.length;
-  const punyaKoleksi = jumlahKoleksiApk > 0;
-  const [dataUriKoleksiMap, setDataUriKoleksiMap] = useState<
-    Record<string, string>
-  >({});
-  const [gagalMuatKoleksi, setGagalMuatKoleksi] = useState<
-    Record<string, boolean>
-  >({});
-  log.debug({ id, jumlahKoleksiApk, punyaKoleksi });
-
+  // Konversi gambar koleksi berkas lokal ke data URI saat daftar berubah.
   useEffect(() => {
     const konversiSemuaKeDataUri = async () => {
       const mapBaru: Record<string, string> = {};
@@ -94,11 +121,13 @@ export default function DetailApkPengembang() {
           }
         }
       }
+
       const kunciBaru = Object.keys(mapBaru).sort();
       const kunciLama = Object.keys(dataUriKoleksiMap).sort();
       const sama =
         kunciBaru.length === kunciLama.length &&
         kunciBaru.every((kunci, indeks) => kunci === kunciLama[indeks]);
+
       if (!sama) {
         setDataUriKoleksiMap(mapBaru);
         log.debug({
@@ -107,19 +136,35 @@ export default function DetailApkPengembang() {
         });
       }
     };
-    konversiSemuaKeDataUri().catch(() => {
-      // Tangkap error yang tidak tertangani di dalam konversiSemuaKeDataUri
+
+    konversiSemuaKeDataUri().catch((e) => {
+      const pesan = ambilPesanKesalahan(e);
+      log.error({ operasi: 'konversiSemuaKeDataUri', pesanKesalahan: pesan });
     });
   }, [daftarKoleksiApk, dataUriKoleksiMap]);
 
-  const tanganiEdit = () => {
+  const tanganiEdit = useCallback(() => {
     const idApk = apk?.id;
-    log.info({ idApk });
     if (idApk === undefined) {
       return;
     }
-    router.push({ pathname: '/form-apk', params: { idApk } });
-  };
+    router.push({ pathname: RUTE_FORM_APK, params: { idApk } });
+  }, [apk?.id]);
+
+  const renderBarisDetail = (
+    ikon: ComponentProps<typeof Ionicons>['name'],
+    label: string,
+    nilai: string | number | undefined
+  ) => (
+    <Row style={[styles.barisDetail, { justifyContent: 'space-between' }]}>
+      <Row style={styles.grupLabel}>
+        <Ionicons name={ikon} size={16} color={tema.textSecondary} />
+        <ThemedText type="smallBold">{label}</ThemedText>
+      </Row>
+      <ThemedText style={styles.nilaiDetail}>{nilai}</ThemedText>
+    </Row>
+  );
+
   return (
     <SafeArea edgesTop={false}>
       <AppBar
@@ -135,13 +180,13 @@ export default function DetailApkPengembang() {
       />
       <ScrollView contentContainerStyle={styles.isiGulir}>
         <Image
-          key={`logo-${apk?.logo ?? ''}`}
-          source={{ uri: apk?.logo }}
+          key={`logo-${logoApk ?? ''}`}
+          source={{ uri: logoApk }}
           contentFit="cover"
-          accessibilityLabel={apk?.nama}
+          accessibilityLabel={namaApk ?? 'Logo APK'}
           style={[styles.logo, { backgroundColor: tema.backgroundElement }]}
         />
-        {apk !== undefined ? (
+        {punyaApk ? (
           <Column style={styles.detailApk}>
             <ThemedText type="subtitle" style={styles.teksTengah}>
               {namaApk}
@@ -161,60 +206,17 @@ export default function DetailApkPengembang() {
                 { backgroundColor: tema.backgroundElement },
               ]}
             >
-              <Row
-                style={[
-                  styles.barisDetail,
-                  { justifyContent: 'space-between' },
-                ]}
-              >
-                <Row style={styles.grupLabel}>
-                  <Ionicons
-                    name="code-outline"
-                    size={16}
-                    color={tema.textSecondary}
-                  />
-                  <ThemedText type="smallBold">Application ID</ThemedText>
-                </Row>
-                <ThemedText style={styles.nilaiDetail}>
-                  {applicationIdApk}
-                </ThemedText>
-              </Row>
-              <Row
-                style={[
-                  styles.barisDetail,
-                  { justifyContent: 'space-between' },
-                ]}
-              >
-                <Row style={styles.grupLabel}>
-                  <Ionicons
-                    name="cube-sharp"
-                    size={16}
-                    color={tema.textSecondary}
-                  />
-                  <ThemedText type="smallBold">Ukuran</ThemedText>
-                </Row>
-                <ThemedText style={styles.nilaiDetail}>
-                  {ukuranApkTeks}
-                </ThemedText>
-              </Row>
-              <Row
-                style={[
-                  styles.barisDetail,
-                  { justifyContent: 'space-between' },
-                ]}
-              >
-                <Row style={styles.grupLabel}>
-                  <Ionicons
-                    name="file-tray-sharp"
-                    size={16}
-                    color={tema.textSecondary}
-                  />
-                  <ThemedText type="smallBold">Berkas APK</ThemedText>
-                </Row>
-                <ThemedText style={styles.nilaiDetail}>
-                  {punyaUrlApk ? 'Tersedia' : 'Belum tersedia'}
-                </ThemedText>
-              </Row>
+              {renderBarisDetail(
+                'code-outline',
+                'Application ID',
+                applicationIdApk
+              )}
+              {renderBarisDetail('cube-sharp', 'Ukuran', ukuranApkTeks)}
+              {renderBarisDetail(
+                'file-tray-sharp',
+                'Berkas APK',
+                punyaUrlApk ? 'Tersedia' : 'Belum tersedia'
+              )}
             </View>
           </Column>
         ) : (
@@ -231,14 +233,14 @@ export default function DetailApkPengembang() {
             </ThemedText>
           </Column>
         )}
-        {apk !== undefined ? (
+        {punyaApk ? (
           <Column style={styles.wadahKoleksi}>
             <ThemedText type="smallBold">Koleksi</ThemedText>
             {punyaKoleksi ? (
               daftarKoleksiApk.map((koleksi) => {
                 const labelFoto = `Foto ${koleksi.nomor}`;
-                const nomorUrut = koleksi.nomor;
-                log.info({ nomorUrut, punyaKoleksi, gambar: koleksi.gambar });
+                const uriGambar =
+                  dataUriKoleksiMap[koleksi.id] ?? koleksi.gambar;
                 return (
                   <View key={koleksi.id} style={styles.itemKoleksi}>
                     {gagalMuatKoleksi[koleksi.id] ? (
@@ -258,9 +260,7 @@ export default function DetailApkPengembang() {
                       </View>
                     ) : (
                       <Image
-                        source={{
-                          uri: dataUriKoleksiMap[koleksi.id] ?? koleksi.gambar,
-                        }}
+                        source={{ uri: uriGambar }}
                         contentFit="cover"
                         style={[
                           styles.gambarKoleksi,
@@ -274,7 +274,7 @@ export default function DetailApkPengembang() {
                             [koleksi.id]: true,
                           }));
                           log.warn({
-                            nomorUrut,
+                            nomorUrut: koleksi.nomor,
                             gambar: koleksi.gambar,
                             keterangan:
                               'gagal memuat gambar koleksi pengembang',
