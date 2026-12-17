@@ -19,45 +19,45 @@ import {
   validasiBarisKoleksi,
 } from './baris-supabase';
 
+const KOLOM_KOLEKSI = 'id, id_apk, gambar, nomor';
+
 export function petakanBarisKoleksi(baris: BarisKoleksi): KoleksiDummy {
-  const barisTervalidasi = validasiBarisKoleksi(baris);
-  const punyaBarisTervalidasi = barisTervalidasi !== undefined;
-  const id = baris.id;
-  const idApk = baris.id_apk;
-  const gambar = baris.gambar;
-  const nomor = baris.nomor;
-  log.info({ id, idApk, nomor, punyaBarisTervalidasi });
-  return { id, idApk, gambar, nomor };
+  const { id, id_apk, gambar, nomor } = baris;
+  log.debug({ id, idApk: id_apk, nomor });
+  return { id, idApk: id_apk, gambar, nomor };
 }
 
 function bangunBarisKoleksiLengkap(
   koleksi: KoleksiDummy
 ): TabelKoleksi['Insert'] {
-  const id = koleksi.id;
-  const idKoleksi = idUuidUntukInsert(id);
-  const baris: TabelKoleksi['Insert'] = {
+  const idKoleksi = idUuidUntukInsert(koleksi.id);
+  return {
     id: idKoleksi,
     id_apk: koleksi.idApk,
     gambar: koleksi.gambar,
     nomor: koleksi.nomor,
   };
-  return baris;
 }
 
-export async function ambilSemuaKoleksi(): Promise<KoleksiDummy[]> {
-  const klien = ambilKlienDatabase('ambilSemuaKoleksi');
-  log.debug({ operasi: 'ambilSemuaKoleksi' });
-  const hasil = await klien
-    .from('koleksi')
-    .select('id, id_apk, gambar, nomor')
-    .order('nomor');
-  tanganiGalatSupabase(hasil.error, 'ambilSemuaKoleksi', 'koleksi');
+async function ambilBarisKoleksiDariSupabase(
+  idApk: string | null,
+  namaOperasi: string
+): Promise<KoleksiDummy[]> {
+  const klien = ambilKlienDatabase(namaOperasi);
+  log.debug({ operasi: namaOperasi, idApk });
+
+  let query = klien.from('koleksi').select(KOLOM_KOLEKSI).order('nomor');
+  if (idApk !== null) {
+    query = query.eq('id_apk', idApk);
+  }
+
+  const hasil = await query;
+  tanganiGalatSupabase(hasil.error, namaOperasi, 'koleksi');
+
   const dataMentah: unknown = hasil.data;
   const jumlahDataMentah = Array.isArray(dataMentah) ? dataMentah.length : 0;
-  log.debug({
-    operasi: 'ambilSemuaKoleksi',
-    jumlahDataMentah,
-  });
+  log.debug({ operasi: namaOperasi, idApk, jumlahDataMentah });
+
   const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
     dataMentah,
     validasiBarisKoleksi,
@@ -65,42 +65,19 @@ export async function ambilSemuaKoleksi(): Promise<KoleksiDummy[]> {
   );
   const daftarKoleksi = daftarBaris.map(petakanBarisKoleksi);
   const jumlahKoleksi = daftarKoleksi.length;
-  log.info({ jumlahKoleksi });
-  log.debug({ jumlahKoleksi });
+  log.info({ operasi: namaOperasi, idApk, jumlahKoleksi });
+
   return daftarKoleksi;
+}
+
+export async function ambilSemuaKoleksi(): Promise<KoleksiDummy[]> {
+  return ambilBarisKoleksiDariSupabase(null, 'ambilSemuaKoleksi');
 }
 
 export async function ambilKoleksiBerdasarkanIdApk(
   idApk: string
 ): Promise<KoleksiDummy[]> {
-  const klien = ambilKlienDatabase('ambilKoleksiBerdasarkanIdApk');
-  log.debug({
-    operasi: 'ambilKoleksiBerdasarkanIdApk',
-    idApk,
-  });
-  const hasil = await klien
-    .from('koleksi')
-    .select('id, id_apk, gambar, nomor')
-    .eq('id_apk', idApk)
-    .order('nomor');
-  tanganiGalatSupabase(hasil.error, 'ambilKoleksiBerdasarkanIdApk', 'koleksi');
-  const dataMentah: unknown = hasil.data;
-  const jumlahDataMentah = Array.isArray(dataMentah) ? dataMentah.length : 0;
-  log.debug({
-    operasi: 'ambilKoleksiBerdasarkanIdApk',
-    idApk,
-    jumlahDataMentah,
-  });
-  const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
-    dataMentah,
-    validasiBarisKoleksi,
-    'koleksi'
-  );
-  const daftarKoleksi = daftarBaris.map(petakanBarisKoleksi);
-  const jumlahKoleksi = daftarKoleksi.length;
-  log.info({ idApk, jumlahKoleksi });
-  log.debug({ idApk, jumlahKoleksi });
-  return daftarKoleksi;
+  return ambilBarisKoleksiDariSupabase(idApk, 'ambilKoleksiBerdasarkanIdApk');
 }
 
 export async function tambahKoleksi(
@@ -108,19 +85,18 @@ export async function tambahKoleksi(
 ): Promise<KoleksiDummy> {
   const klien = ambilKlienDatabase('tambahKoleksi');
   const barisMasuk = bangunBarisKoleksiLengkap(koleksi);
-  const idApk = koleksi.idApk;
-  const nomor = koleksi.nomor;
+  const { idApk, nomor } = koleksi;
   log.info({ idApk, nomor });
-  log.debug({ idApk, nomor });
+
   const hasil = await klien
     .from('koleksi')
     .insert(barisMasuk)
     .select()
     .single();
   tanganiGalatSupabase(hasil.error, 'tambahKoleksi', 'koleksi');
-  const dataMentah: unknown = hasil.data;
+
   const baris = ambilBarisTunggal<BarisKoleksi>(
-    dataMentah,
+    hasil.data,
     validasiBarisKoleksi,
     'koleksi',
     'tambahKoleksi'
@@ -133,20 +109,21 @@ export async function ubahKoleksi(
   perubahan: Partial<KoleksiDummy>
 ): Promise<KoleksiDummy> {
   const klien = ambilKlienDatabase('ubahKoleksi');
-  const idApkBaru = perubahan.idApk;
-  const nomorBaru = perubahan.nomor;
+  const { idApk: idApkBaru, nomor: nomorBaru } = perubahan;
   const punyaPerubahan = Object.keys(perubahan).length > 0;
   log.debug({ id, idApkBaru, nomorBaru, punyaPerubahan });
+
+  if (!punyaPerubahan) {
+    const pesanKesalahan = `Tidak ada perubahan yang dikirim untuk koleksi id ${id}.`;
+    log.warn({ id, pesanKesalahan });
+    throw new Error(pesanKesalahan);
+  }
+
   const barisUbah: TabelKoleksi['Update'] = {};
-  if (perubahan.idApk !== undefined) {
-    barisUbah.id_apk = perubahan.idApk;
-  }
-  if (perubahan.gambar !== undefined) {
-    barisUbah.gambar = perubahan.gambar;
-  }
-  if (perubahan.nomor !== undefined) {
-    barisUbah.nomor = perubahan.nomor;
-  }
+  if (perubahan.idApk !== undefined) barisUbah.id_apk = perubahan.idApk;
+  if (perubahan.gambar !== undefined) barisUbah.gambar = perubahan.gambar;
+  if (perubahan.nomor !== undefined) barisUbah.nomor = perubahan.nomor;
+
   const hasil = await klien
     .from('koleksi')
     .update(barisUbah)
@@ -154,9 +131,9 @@ export async function ubahKoleksi(
     .select()
     .single();
   tanganiGalatSupabase(hasil.error, 'ubahKoleksi', 'koleksi');
-  const dataMentah: unknown = hasil.data;
+
   const baris = ambilBarisTunggal<BarisKoleksi>(
-    dataMentah,
+    hasil.data,
     validasiBarisKoleksi,
     'koleksi',
     'ubahKoleksi'
@@ -167,7 +144,9 @@ export async function ubahKoleksi(
 export async function hapusKoleksi(id: string): Promise<void> {
   const klien = ambilKlienDatabase('hapusKoleksi');
   log.debug({ id });
+
   const hasil = await klien.from('koleksi').delete().eq('id', id);
   tanganiGalatSupabase(hasil.error, 'hapusKoleksi', 'koleksi');
-  log.debug({ id });
+
+  log.info({ id, operasi: 'hapusKoleksi', berhasil: true });
 }

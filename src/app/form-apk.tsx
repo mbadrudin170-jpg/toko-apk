@@ -64,8 +64,8 @@ export default function FormApk() {
   const tambahBanyakKoleksi = useKoleksiStore(
     (state) => state.tambahBanyakKoleksi
   );
-  const hapusBanyakKoeleksi = useKoleksiStore(
-    (state) => state.hapusBanyakKoeleksi
+  const hapusBanyakKoleksi = useKoleksiStore(
+    (state) => state.hapusBanyakKoleksi
   );
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
@@ -691,7 +691,7 @@ export default function FormApk() {
       idKoleksiDihapus.includes(item.id)
     );
     try {
-      await hapusBanyakKoeleksi(koleksiDihapus);
+      await hapusBanyakKoleksi(koleksiDihapus);
       const koleksiTetap = koleksiAsliApk.filter(
         (item) => !idKoleksiDihapus.includes(item.id)
       );

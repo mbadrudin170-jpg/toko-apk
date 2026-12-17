@@ -3,6 +3,10 @@
 // galat yang dipakai keempat berkas repo per entitas. Pemetaan baris ke
 // model aplikasi per entitas tinggal di berkas repo entitasnya masing-masing
 // (apk-repo.ts, pengguna-repo.ts, koleksi-repo.ts, ulasan-repo.ts).
+//
+// Catatan: tipe Tabel* di bawah ditulis secara manual dan harus selaras dengan
+// skema Zod di atasnya. Jika skema berubah, periksa apakah TabelInsert/TabelUpdate
+// masih mencakup field yang sama agar keamanan tipe tidak tertinggal.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -11,9 +15,8 @@ import { log } from '../../shared_react_native/src/log/logger';
 import { TipeUkuran } from '../dummy/apk-dummy';
 import { klienSupabase } from '../lib/supabase';
 
-// Tipe baris diturunkan dari skema Zod lewat z.infer di bagian skema
-// berkas ini, agar bentuk baris database hanya mempunyai satu sumber
-// kebenaran yaitu skema validasinya.
+// Tipe baris diturunkan dari skema Zod lewat z.infer agar bentuk baris database
+// hanya mempunyai satu sumber kebenaran yaitu skema validasinya.
 
 export type TabelPengguna = {
   Row: BarisPengguna;
@@ -111,9 +114,8 @@ const PESAN_BELUM_DIKONFIGURASI =
 
 export function ambilKlienDatabase(namaOperasi: string): KlienDatabase {
   const klien = klienSupabase;
-  const supabaseSiap = klien !== null;
-  log.info({ namaOperasi, supabaseSiap });
-  if (!supabaseSiap) {
+  log.info({ namaOperasi, supabaseSiap: klien !== null });
+  if (klien === null) {
     throw new Error(PESAN_BELUM_DIKONFIGURASI);
   }
   return klien;
@@ -175,26 +177,57 @@ export type BarisKoleksi = z.infer<typeof skemaBarisKoleksi>;
 
 export type BarisUlasan = z.infer<typeof skemaBarisUlasan>;
 
+/**
+ * Validasi satu baris data mentah terhadap skema Zod entitas.
+ *
+ * @param skema - skema Zod yang menjadi sumber kebenaran bentuk baris
+ * @param nilai - data mentah dari Supabase yang akan divalidasi
+ * @returns baris yang tervalidasi, atau undefined bila data tidak cocok skema
+ */
+function validasiBarisDenganSkema<Baris>(
+  skema: z.ZodType<Baris>,
+  nilai: unknown
+): Baris | undefined {
+  const hasil = skema.safeParse(nilai);
+  return hasil.success ? hasil.data : undefined;
+}
+
+/**
+ * Validasi baris pengguna. Delegasi ke validasiBarisDenganSkema untuk
+ * menjaga satu sumber kebenaran logika safeParse sambil tetap mengekspos
+ * tipe kembali BarisPengguna untuk pemanggil.
+ */
 export function validasiBarisPengguna(
   nilai: unknown
 ): BarisPengguna | undefined {
-  const hasil = skemaBarisPengguna.safeParse(nilai);
-  return hasil.success ? hasil.data : undefined;
+  return validasiBarisDenganSkema(skemaBarisPengguna, nilai);
 }
 
+/**
+ * Validasi baris APK. Delegasi ke validasiBarisDenganSkema untuk
+ * menjaga satu sumber kebenaran logika safeParse sambil tetap mengekspos
+ * tipe kembali BarisApk untuk pemanggil.
+ */
 export function validasiBarisApk(nilai: unknown): BarisApk | undefined {
-  const hasil = skemaBarisApk.safeParse(nilai);
-  return hasil.success ? hasil.data : undefined;
+  return validasiBarisDenganSkema(skemaBarisApk, nilai);
 }
 
+/**
+ * Validasi baris koleksi. Delegasi ke validasiBarisDenganSkema untuk
+ * menjaga satu sumber kebenaran logika safeParse sambil tetap mengekspos
+ * tipe kembali BarisKoleksi untuk pemanggil.
+ */
 export function validasiBarisKoleksi(nilai: unknown): BarisKoleksi | undefined {
-  const hasil = skemaBarisKoleksi.safeParse(nilai);
-  return hasil.success ? hasil.data : undefined;
+  return validasiBarisDenganSkema(skemaBarisKoleksi, nilai);
 }
 
+/**
+ * Validasi baris ulasan. Delegasi ke validasiBarisDenganSkema untuk
+ * menjaga satu sumber kebenaran logika safeParse sambil tetap mengekspos
+ * tipe kembali BarisUlasan untuk pemanggil.
+ */
 export function validasiBarisUlasan(nilai: unknown): BarisUlasan | undefined {
-  const hasil = skemaBarisUlasan.safeParse(nilai);
-  return hasil.success ? hasil.data : undefined;
+  return validasiBarisDenganSkema(skemaBarisUlasan, nilai);
 }
 
 export function saringBarisTervalidasi<Baris>(
@@ -208,17 +241,23 @@ export function saringBarisTervalidasi<Baris>(
     throw new Error(pesanKesalahan);
   }
   const hasil: Baris[] = [];
-  for (const barisMentah of daftarMentah) {
-    const barisValid = validasiBaris(barisMentah);
+  let jumlahTidakValid = 0;
+  for (
+    let indeksBaris = 0;
+    indeksBaris < daftarMentah.length;
+    indeksBaris += 1
+  ) {
+    const barisValid = validasiBaris(daftarMentah[indeksBaris]);
     if (barisValid === undefined) {
-      log.warn({ namaEntitas });
+      jumlahTidakValid += 1;
+      log.warn({ namaEntitas, indeksBaris });
       continue;
     }
     hasil.push(barisValid);
   }
   const jumlahHasil = hasil.length;
   const jumlahMentah = daftarMentah.length;
-  log.info({ namaEntitas, jumlahMentah, jumlahHasil });
+  log.info({ namaEntitas, jumlahMentah, jumlahHasil, jumlahTidakValid });
   return hasil;
 }
 
