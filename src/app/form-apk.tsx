@@ -88,7 +88,6 @@ export default function FormApk() {
     (terbesar, item) => Math.max(terbesar, item.nomor),
     0
   );
-  log.info({ idApk, jumlahKoleksiAsli, nomorKoleksiTerakhir });
   const idPenggunaAcuan = modeUbahApk ? idPenggunaMasuk : id;
   const pengguna =
     idPenggunaAcuan === undefined
@@ -96,16 +95,6 @@ export default function FormApk() {
       : daftarPengguna.find((item) => item.id === idPenggunaAcuan);
   const punyaPengguna = pengguna !== undefined;
   const bolehTambahApk = pengguna?.bolehTambahApk === true;
-  log.info({
-    id,
-    idApk,
-    modeUbahApk,
-    punyaApkDiubah,
-    idPenggunaAcuan,
-    punyaPengguna,
-    bolehTambahApk,
-  });
-
   const [applicationId, setApplicationId] = useState(
     () => apkDiubah?.applicationId ?? ''
   );
@@ -186,7 +175,6 @@ export default function FormApk() {
         );
         return [];
       }
-      log.info({ izinGaleri, kuotaPilih });
       const hasil = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
         allowsMultipleSelection: kuotaPilih > 1,
@@ -195,7 +183,6 @@ export default function FormApk() {
       });
       const dibatalkan = hasil.canceled;
       const jumlahBaru = hasil.assets?.length ?? 0;
-      log.info({ dibatalkan, jumlahBaru });
       if (dibatalkan) {
         return [];
       }
@@ -230,7 +217,6 @@ export default function FormApk() {
       const uriBerkas = hasil.canceled ? undefined : hasil.result.uri;
       const ukuranBerkas = hasil.canceled ? 0 : hasil.result.size;
       const punyaBerkas = uriBerkas !== undefined && uriBerkas.length > 0;
-      log.info({ dibatalkan, punyaBerkas, ukuranBerkas });
       if (punyaBerkas) {
         setBerkasApkTerpilih(uriBerkas);
         if (ukuranBerkas > 0) {
@@ -336,7 +322,6 @@ export default function FormApk() {
       return;
     }
     await hapusBerkasDariSupabase(bucket, jalur);
-    log.info({ urlPublik, bucket, jalur, tindakan: 'berkas dihapus' });
   };
 
   const ambilUrlApk = async (
@@ -346,7 +331,6 @@ export default function FormApk() {
     const alamatTautan = urlApkBaru;
     const punyaBerkas = berkasApkTerpilih.length > 0;
     const punyaTautan = alamatTautan.length > 0;
-    log.info({ idApkTujuan, modeSumber, punyaBerkas, punyaTautan });
     if (modeSumber === 'link') {
       if (!punyaTautan) {
         throw new Error('Tautan APK belum diisi.');
@@ -355,7 +339,6 @@ export default function FormApk() {
     }
     if (!punyaBerkas) {
       if (urlApkLama !== undefined) {
-        log.info({ idApkTujuan, tindakan: 'pertahankan url apk lama' });
         return urlApkLama;
       }
       throw new Error('Berkas APK belum dipilih.');
@@ -365,7 +348,6 @@ export default function FormApk() {
     }
     const berkasFile = new File(berkasApkTerpilih);
     const ukuranBerkas = berkasFile.size;
-    log.info({ idApkTujuan, ukuranBerkas });
     const jalurBerkas = `${idApkTujuan}.apk`;
     const urlUnggah = `${urlSupabase}/storage/v1/object/apk-berkas/${jalurBerkas}`;
     const hasilUnggah = await berkasFile.upload(urlUnggah, {
@@ -386,7 +368,6 @@ export default function FormApk() {
     const alamatPublik = klienSupabase.storage
       .from('apk-berkas')
       .getPublicUrl(jalurBerkas).data.publicUrl;
-    log.info({ idApkTujuan, alamatPublik });
     return alamatPublik;
   };
 
@@ -408,7 +389,6 @@ export default function FormApk() {
     }
     const berkasFile = new File(logoTerpilih);
     const ukuranBerkas = berkasFile.size;
-    log.info({ idApkTujuan, ukuranBerkas });
     const ekstensi = logoTerpilih.split('.').pop() ?? 'png';
     const jalurLogo = `${idApkTujuan}.${ekstensi}`;
     const urlUnggah = `${urlSupabase}/storage/v1/object/logo-apk/${jalurLogo}`;
@@ -431,12 +411,10 @@ export default function FormApk() {
     }
     if (logoLama !== undefined && logoLama.length > 0) {
       await hapusBerkasDariUrlPublik(logoLama, 'logo-apk');
-      log.info({ idApkTujuan, logoLama, tindakan: 'logo lama dihapus' });
     }
     const alamatPublik = klienSupabase.storage
       .from('logo-apk')
       .getPublicUrl(jalurLogo).data.publicUrl;
-    log.info({ idApkTujuan, alamatPublik });
     return alamatPublik;
   };
 
@@ -453,7 +431,6 @@ export default function FormApk() {
     }
     const berkasFile = new File(gambar);
     const ukuranBerkas = berkasFile.size;
-    log.info({ idApkTujuan, indeks, ukuranBerkas });
     const ekstensi = (gambar.split('.').pop() ?? 'jpg').toLowerCase();
     const tipeMime = ekstensi === 'png' ? 'image/png' : 'image/jpeg';
     const jalurFoto = `${idApkTujuan}/${indeks}.${ekstensi}`;
@@ -485,7 +462,6 @@ export default function FormApk() {
   const tanganiPilihLogo = async () => {
     const daftarUri = await pilihUriGambar(1);
     const punyaLogoTerpilih = daftarUri.length > 0;
-    log.info({ punyaLogoTerpilih });
     if (punyaLogoTerpilih) {
       const uriLogoBaru = daftarUri[0];
       setLogoTerpilih(uriLogoBaru);
@@ -525,7 +501,6 @@ export default function FormApk() {
       : [...idKoleksiYangDihapus, idKoleksi];
     const jumlahFotoLamaSesudahHapus = daftarFotoLamaBaru.length;
     const jumlahIdDihapus = daftarIdDihapusBaru.length;
-    log.info({ idKoleksi, jumlahFotoLamaSesudahHapus, jumlahIdDihapus });
     if (itemDihapus) {
       await hapusBerkasDariUrlPublik(itemDihapus.gambar, 'koleksi-foto');
       log.debug({
@@ -568,7 +543,6 @@ export default function FormApk() {
     if (idApk === undefined) {
       return false;
     }
-    log.info({ idApk, applicationIdBaru });
     let urlLogoResolusi: string;
     try {
       urlLogoResolusi = await ambilUrlLogo(idApk, apkDiubah?.logo);
@@ -594,7 +568,6 @@ export default function FormApk() {
       apkDiubah.urlApk.length > 0
     ) {
       await hapusBerkasDariSupabase('apk-berkas', `${idApk}.apk`);
-      log.info({ idApk, tindakan: 'berkas apk lama dihapus dari storage' });
     }
     try {
       await ubahApk(idApk, {
@@ -606,7 +579,6 @@ export default function FormApk() {
         ukuran: ukuranAngka,
         tipeUkuran,
       });
-      log.info({ idApk, applicationIdBaru, namaBaru });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });
@@ -622,7 +594,6 @@ export default function FormApk() {
     ];
     const jumlahKoleksiDihapus = idKoleksiDihapus.length;
     const jumlahFotoBaru = daftarFoto.length;
-    log.info({ idKoleksiDihapus, jumlahKoleksiDihapus, jumlahFotoBaru });
     try {
       for (const idKoleksi of idKoleksiDihapus) {
         await hapusKoleksi(idKoleksi);
@@ -693,15 +664,12 @@ export default function FormApk() {
         },
         id
       );
-      log.info({ idApkBaru, applicationIdBaru, namaBaru });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApkBaru, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return false;
     }
-    const jumlahFotoSebelumSimpan = daftarFoto.length;
-    log.info({ idApkBaru, jumlahFotoSebelumSimpan });
     try {
       await simpanKoleksiFoto(idApkBaru, 1);
     } catch (e) {
@@ -939,7 +907,6 @@ export default function FormApk() {
           <View style={styles.wadahThumbnail}>
             {daftarFotoLama.map((koleksi) => {
               const idKoleksi = koleksi.id;
-              log.info({ idKoleksi });
               return (
                 <View key={idKoleksi} style={styles.itemFoto}>
                   <Image
