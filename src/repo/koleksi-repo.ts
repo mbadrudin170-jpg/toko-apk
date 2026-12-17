@@ -136,7 +136,6 @@ export async function ubahKoleksi(
   const idApkBaru = perubahan.idApk;
   const nomorBaru = perubahan.nomor;
   const punyaPerubahan = Object.keys(perubahan).length > 0;
-  log.info({ id, idApkBaru, nomorBaru, punyaPerubahan });
   log.debug({ id, idApkBaru, nomorBaru, punyaPerubahan });
   const barisUbah: TabelKoleksi['Update'] = {};
   if (perubahan.idApk !== undefined) {
@@ -167,10 +166,8 @@ export async function ubahKoleksi(
 
 export async function hapusKoleksi(id: string): Promise<void> {
   const klien = ambilKlienDatabase('hapusKoleksi');
-  log.info({ id });
   log.debug({ id });
   const hasil = await klien.from('koleksi').delete().eq('id', id);
   tanganiGalatSupabase(hasil.error, 'hapusKoleksi', 'koleksi');
-  log.info({ id });
   log.debug({ id });
 }

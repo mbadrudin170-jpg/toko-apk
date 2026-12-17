@@ -61,8 +61,12 @@ export default function FormApk() {
 
   const tambahApk = useApkStore((state) => state.tambahApk);
   const ubahApk = useApkStore((state) => state.ubahApk);
-  const tambahKoleksi = useKoleksiStore((state) => state.tambahKoleksi);
-  const hapusKoleksi = useKoleksiStore((state) => state.hapusKoleksi);
+  const tambahBanyakKoleksi = useKoleksiStore(
+    (state) => state.tambahBanyakKoleksi
+  );
+  const hapusBanyakKoeleksi = useKoleksiStore(
+    (state) => state.hapusBanyakKoeleksi
+  );
   const tampilkanToast = useToastStore((state) => state.tampilkanToast);
   const tampilkanSukses = useToastStore((state) => state.tampilkanSukses);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
@@ -597,6 +601,7 @@ export default function FormApk() {
     nomorAwal: number
   ): Promise<void> => {
     let jumlahFotoTerupload = 0;
+    const koleksiBaru: KoleksiDummy[] = [];
     for (const gambar of daftarFoto) {
       const idKoleksiBaru = Crypto.randomUUID();
       const urlFoto = await ambilUrlKoleksiFoto(
@@ -611,7 +616,7 @@ export default function FormApk() {
         idKoleksi: idKoleksiBaru,
         urlFoto,
       });
-      await tambahKoleksi({
+      koleksiBaru.push({
         gambar: urlFoto,
         id: idKoleksiBaru,
         idApk: idApkTujuan,
@@ -619,6 +624,7 @@ export default function FormApk() {
       });
       jumlahFotoTerupload += 1;
     }
+    await tambahBanyakKoleksi(koleksiBaru);
     log.debug({ idApkTujuan, jumlahFotoTerupload });
   };
 
@@ -685,9 +691,7 @@ export default function FormApk() {
       idKoleksiDihapus.includes(item.id)
     );
     try {
-      for (const item of koleksiDihapus) {
-        await hapusKoleksi(item.id);
-      }
+      await hapusBanyakKoeleksi(koleksiDihapus);
       const koleksiTetap = koleksiAsliApk.filter(
         (item) => !idKoleksiDihapus.includes(item.id)
       );
