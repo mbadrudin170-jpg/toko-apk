@@ -1,6 +1,6 @@
 # Memori Proyek toko-apk
 
-> Diperbarui: 2026-12-17 20:49:50 WIB (Asia/Jakarta)
+> Diperbarui: 2026-12-17 20:59:40 WIB (Asia/Jakarta)
 
 ### Perbaikan Google Sign-In DEVELOPER_ERROR
 
@@ -16,4 +16,4 @@ P2-06 sudah diperbaiki dengan mengganti 24 dari 30 konstanta ID dummy yang nibbl
 
 ### Konfigurasi Symlink Skill dan Snippet
 
-Symlink `.agents/skills/react_expo` dan `.vscode/react-expo.code-snippets` di submodul `docs` wajib memakai target relatif terhadap folder tempat tautan berada, yaitu `../../skills/react_expo` dan `../snippets/react-expo.code-snippets`; target seperti `docs/skills/react_expo` rusak karena dibaca dari `docs/.agents/skills/` atau `docs/.vscode/`, bukan dari root repositori. Skrip `docs/script/buat_symlink.sh` telah diperbaiki pada commit c8d3918 agar pasangan Flutter dan Expo memakai target tersebut, dan tautan yang sudah ada diverifikasi dapat mengakses `supabase-expo/SKILL.md` serta file snippet; root repository masih menunjuk ke pointer submodul lama sehingga perubahan tersebut belum tercommit di index root.
+Symlink `.agents/skills/react_expo` dan `.vscode/react-expo.code-snippets` di submodul `docs` wajib memakai target relatif terhadap folder tempat tautan berada, yaitu `../../skills/react_expo` dan `../snippets/react-expo.code-snippets`; target seperti `docs/skills/react_expo` rusak karena dibaca dari `docs/.agents/skills/` atau `docs/.vscode/`, bukan dari root repositori. Skrip `docs/script/buat_symlink.sh` diperbaiki pada commit c8d3918, lalu commit itu di-rebase menjadi 90e59f2 di atas origin/main dan di-push ke docs; root di-update ke pointer 90e59f2 pada commit a4e29ce dan di-push, sehingga docs dan pointer root sudah sinkron dengan origin/main, dan tautan yang sudah ada diverifikasi dapat mengakses `supabase-expo/SKILL.md` serta file snippet.
