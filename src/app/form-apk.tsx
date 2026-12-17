@@ -97,7 +97,7 @@ export default function FormApk() {
   );
   const [nama, setNama] = useState(() => apkDiubah?.nama ?? '');
   const [subnama, setSubnama] = useState(() => apkDiubah?.subnama ?? '');
-  const [logoTerpilih, setLogoTerpilih] = useState(() => apkDiubah?.logo ?? '');
+  const [logoTerpilih, setLogoTerpilih] = useState('');
   const [urlApkTeks, setUrlApkTeks] = useState(() => apkDiubah?.urlApk ?? '');
   const [modeSumber, setModeSumber] = useState<'file' | 'link'>(() =>
     apkDiubah !== undefined && apkDiubah.urlApk.length > 0 ? 'link' : 'file'
@@ -123,7 +123,8 @@ export default function FormApk() {
   const namaBaru = nama.trim();
   const subnamaBaru = subnama.trim();
   const urlApkBaru = urlApkTeks.trim();
-  const logoDipilih = logoTerpilih.length > 0;
+  const logoTersedia =
+    logoTerpilih.length > 0 || (apkDiubah?.logo.length ?? 0) > 0;
   const namaBerkasApk =
     berkasApkTerpilih.length > 0
       ? (berkasApkTerpilih.split('/').pop() ?? berkasApkTerpilih)
@@ -138,7 +139,7 @@ export default function FormApk() {
     applicationIdBaru.length > 0 &&
     namaBaru.length > 0 &&
     subnamaBaru.length > 0 &&
-    logoDipilih &&
+    logoTersedia &&
     ukuranValid &&
     !sedangMengambilUkuran &&
     sumberValid;
@@ -845,12 +846,12 @@ export default function FormApk() {
             ]}
           >
             <ThemedText type="smallBold">
-              {logoDipilih ? 'Ganti Logo' : 'Pilih Logo'}
+              {logoTersedia ? 'Ganti Logo' : 'Pilih Logo'}
             </ThemedText>
           </Pressable>
-          {logoDipilih ? (
+          {logoTersedia ? (
             <Image
-              source={{ uri: logoTerpilih }}
+              source={{ uri: logoTerpilih || apkDiubah?.logo || '' }}
               style={styles.thumbnail}
               contentFit="cover"
             />
