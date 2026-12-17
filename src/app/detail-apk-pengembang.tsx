@@ -26,7 +26,7 @@ export default function DetailApkPengembang() {
   const tema = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const daftarApk = useApkStore((s) => s.daftarApk);
-  const daftarKoleksiStore = useKoleksiStore((s) => s.daftarKoleksiStore);
+  const { ambilDaftarKoleksiBerdasarkanIdApk } = useKoleksiStore();
 
   const apk =
     id === undefined ? undefined : daftarApk.find((item) => item.id === id);
@@ -55,13 +55,11 @@ export default function DetailApkPengembang() {
   });
   const daftarKoleksiApk = useMemo(() => {
     const koleksiMentah =
-      apk === undefined
-        ? []
-        : daftarKoleksiStore.filter((item) => item.idApk === apk.id);
+      apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
     return [...koleksiMentah].sort(
       (pertama, kedua) => pertama.nomor - kedua.nomor
     );
-  }, [apk, daftarKoleksiStore]);
+  }, [apk, ambilDaftarKoleksiBerdasarkanIdApk]);
 
   const jumlahKoleksiApk = daftarKoleksiApk.length;
   const punyaKoleksi = jumlahKoleksiApk > 0;
