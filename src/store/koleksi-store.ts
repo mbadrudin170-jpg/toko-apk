@@ -19,7 +19,10 @@ interface KoleksiState {
   muatKoleksi: () => Promise<void>;
   tambahKoleksi: (koleksi: KoleksiDummy) => Promise<void>;
   hapusKoleksi: (id: string) => Promise<void>;
-  ambilKoleksiBerdasarkanId: (id: string) => KoleksiDummy | undefined;
+  ambilKoleksiBerdasarkanId: (
+    id: string,
+    list: KoleksiDummy[]
+  ) => KoleksiDummy | undefined;
   ambilDaftarKoleksiBerdasarkanIdApk: (
     idApk: string,
     list: KoleksiDummy[]
@@ -69,8 +72,8 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
     log.debug({ id, jumlahDaftarKoleksi });
     set({ daftarKoleksiStore: daftarBaru });
   },
-  ambilKoleksiBerdasarkanId: (id) => {
-    const koleksi = get().daftarKoleksiStore.find((item) => item.id === id);
+  ambilKoleksiBerdasarkanId: (id, daftar) => {
+    const koleksi = daftar.find((item) => item.id === id);
     const punyaKoleksi = koleksi !== undefined;
     log.debug({ id, punyaKoleksi });
     return koleksi;
