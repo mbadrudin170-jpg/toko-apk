@@ -1,1 +1,1 @@
-/home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js
+docs/react_expo/eslint.config.js

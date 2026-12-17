@@ -1,1 +1,1 @@
-/home/thefarmercompanyba/toko-apk/docs/AGENTS.md
+docs/AGENTS.md
