@@ -19,7 +19,7 @@
 | Stack | Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6, Supabase JS 2, Zustand 5 |
 | Inventaris | Pohon Git tidak terpotong; 109 blob terlacak, 67 berkas kode/konfigurasi/SQL/workflow/tes |
 | docs submodule | `debb8b46d7c04875fc44875bb315e451ea385869` |
-| shared_react_native submodule | 7fcc62d7f28a104248f9b71814660c8489f3c68d; isi tidak diaudit |
+| shared_react_native submodule | `7fcc62d7f28a104248f9b71814660c8489f3c68d`; isi tidak dapat diakses karena repository privat |
 | referensi_github | Tidak ditemukan |
 
 Submodule `docs` terpasang pada SHA `debb8b46d7c04875fc44875bb315e451ea385869`; root `AGENTS.md` dan `MEMORI.md` mengarah ke submodule tersebut. Isi `shared_react_native` tidak dapat diaudit karena repository privat tidak tersedia melalui koneksi ini. Folder `referensi_github/` tidak ditemukan. Audit tetap parsial karena tidak seluruh implementasi, dependensi privat, dan jalur runtime dapat diperiksa.
@@ -529,121 +529,169 @@ Satu request metadata mengurangi risiko perubahan batch parsial. Upload Storage 
 
 ---
 
-## P2-04 — Unggah logo tidak memakai helper autentikasi Storage
+## P2-04 — Unggah logo belum memakai helper autentikasi dan path pemilik
 
-[src/app/form-apk.tsx:122-156](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L122-L156) sudah menyediakan helper autentikasi Storage. Namun [src/app/form-apk.tsx:512-576](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L512-L576) mengunggah logo tanpa helper, mengabaikan error sesi, tidak mengirim apikey, dan selalu memakai MIME PNG. [src/app/form-apk.tsx:437-475](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L437-L475) memakai helper untuk foto koleksi tetapi path belum memuat folder pemilik.
+Bukti pada snapshot terbaru:
 
-**Solusi: ganti fungsi ambilUrlLogo**
+- [src/app/form-apk.tsx:122-156](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L122-L156) sudah menyediakan helper autentikasi Storage yang memeriksa sesi, mengambil ID pengguna, dan menyertakan apikey serta token akses.
+- [src/app/form-apk.tsx:512-576](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L512-L576) pada fungsi ambilUrlLogo mengambil sesi secara terpisah, memakai token kosong sebagai fallback, mengisi idPengguna kosong, tidak menyertakan apikey, dan selalu memakai MIME image/png. Path logo tidak memuat folder ID pemilik.
+- [src/app/form-apk.tsx:437-475](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L437-L475) pada simpanKoleksiFoto sudah memakai helper autentikasi, tetapi path hanya berisi ID APK dan nama berkas, belum menyertakan folder ID pemilik.
+- Policy Storage di [supabase/schema.sql:107-184](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/schema.sql#L107-L184) saat ini hanya memeriksa status login, bukan kepemilikan objek. Perubahan path harus diterapkan bersama P1-01 dan migrasi objek lama.
 
-~~~ts
-const ambilUrlLogo = async (
-  idApkTujuan: string,
-  logoLama?: string
-): Promise<string> => {
-  log.debug({
-    operasi: 'ambilUrlLogoMasuk',
-    idApkTujuan,
-    logoTerpilihPanjang: logoTerpilih.length,
-    logoLamaPanjang: logoLama?.length ?? 0,
-  });
+**Dampak**
 
-  if (logoTerpilih.length === 0) return logoLama ?? '';
-  if (logoTerpilih.startsWith('http://') || logoTerpilih.startsWith('https://')) {
-    return logoTerpilih;
-  }
-  if (klienSupabase === null) throw new Error('Supabase belum dikonfigurasi.');
+Unggah logo berpotensi gagal karena header autentikasi tidak konsisten dengan helper yang sudah tersedia. MIME yang selalu PNG membuat metadata berkas JPG/WebP tidak akurat. Setelah policy Storage diperketat berdasarkan folder pemilik, path logo dan foto koleksi saat ini tidak akan memenuhi policy tersebut.
 
-  const namaBerkas = logoTerpilih.split(/[?#]/, 1)[0] ?? '';
-  const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
-  const mimePerEkstensi: Record<string, string> = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    webp: 'image/webp',
-  };
-  const tipeMime = mimePerEkstensi[ekstensi];
-  if (tipeMime === undefined) throw new Error('Format logo tidak didukung.');
+**Solusi kode lengkap — ganti fungsi ambilUrlLogo**
 
-  const berkasFile = new File(logoTerpilih);
-  const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
-  const jalurLogo =
-    konteksStorage.idPengguna + '/' + idApkTujuan + '-' +
-    Crypto.randomUUID() + '.' + ekstensi;
-  const urlUnggah = urlSupabase + '/storage/v1/object/logo-apk/' + jalurLogo;
-  const hasilUnggah = await berkasFile.upload(urlUnggah, {
-    httpMethod: 'POST',
-    uploadType: UploadType.BINARY_CONTENT,
-    mimeType: tipeMime,
-    headers: konteksStorage.headers,
-  });
+Ganti fungsi pada [src/app/form-apk.tsx:512-576](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L512-L576). Implementasi berikut menggunakan helper autentikasi dan unggah yang sudah tersedia, serta mempertahankan pemeriksaan URL logo lama:
 
-  if (hasilUnggah.status >= 400) {
-    const pesanKesalahan = hasilUnggah.body || 'Unggahan logo gagal.';
-    log.error({ idApkTujuan, jalurLogo, pesanKesalahan });
-    throw new Error('Unggahan logo gagal.');
-  }
+~~~tsx
+  const ambilUrlLogo = useCallback(
+    async (idApkTujuan: string, logoLama?: string): Promise<string> => {
+      if (logoTerpilih.length === 0) {
+        return logoLama ?? '';
+      }
 
-  const hasilUrl = klienSupabase.storage.from('logo-apk').getPublicUrl(jalurLogo);
-  const alamatPublik = hasilUrl.data.publicUrl;
-  if (!alamatPublik) throw new Error('Gagal mendapatkan URL publik logo.');
+      if (
+        logoTerpilih.startsWith('http://') ||
+        logoTerpilih.startsWith('https://')
+      ) {
+        return logoTerpilih;
+      }
 
-  log.debug({ operasi: 'ambilUrlLogoKembali', idApkTujuan, jalurLogo, alamatPublik });
-  return alamatPublik;
-};
+      const namaBerkas = logoTerpilih.split(/[?#]/, 1)[0] ?? '';
+      const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+      const mimePerEkstensi: Record<string, string> = {
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        webp: 'image/webp',
+      };
+      const tipeMime = mimePerEkstensi[ekstensi];
+
+      if (tipeMime === undefined) {
+        throw new Error('Format logo tidak didukung.');
+      }
+
+      const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+      const jalurLogo =
+        konteksStorage.idPengguna +
+        '/' +
+        idApkTujuan +
+        '-' +
+        Crypto.randomUUID() +
+        '.' +
+        ekstensi;
+      const jalurStorage = BUKET_LOGO + '/' + jalurLogo;
+      const alamatPublik = await unggahBerkasKeStorage(
+        logoTerpilih,
+        jalurStorage,
+        tipeMime,
+        idApkTujuan,
+        konteksStorage
+      );
+
+      if (logoLama !== undefined && logoLama.length > 0) {
+        const jalurLama = ekstrakJalurDariUrlPublik(logoLama);
+        const samaDenganBaru = jalurLama !== null && jalurLama === jalurLogo;
+        log.debug({
+          operasi: 'hapusLogoLamaDibandingkan',
+          idApkTujuan,
+          jalurLogo,
+          jalurLama,
+          samaDenganBaru,
+        });
+      }
+
+      if (!alamatPublik) {
+        throw new Error(PESAN_GAGAL_MENDAPATKAN_URL_PUBLIK_LOGO);
+      }
+
+      log.debug({
+        operasi: 'ambilUrlLogoKembali',
+        idApkTujuan,
+        jalurLogo,
+        alamatPublik,
+      });
+      return alamatPublik;
+    },
+    [logoTerpilih]
+  );
 ~~~
 
-**Solusi: ganti fungsi foto koleksi dan selaraskan path pemilik**
+**Solusi kode lengkap — ganti fungsi simpanKoleksiFoto**
 
-~~~ts
-const ambilUrlKoleksiFoto = async (
-  idApkTujuan: string,
-  gambar: string,
-  idKoleksiTujuan: string
-): Promise<string> => {
-  if (gambar.startsWith('http://') || gambar.startsWith('https://')) {
-    return gambar;
-  }
-  if (klienSupabase === null) throw new Error('Supabase belum dikonfigurasi.');
+Ganti fungsi pada [src/app/form-apk.tsx:437-475](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L437-L475). Path foto menyertakan ID pengguna yang didapat dari helper sesi:
 
-  const namaBerkas = gambar.split(/[?#]/, 1)[0] ?? '';
-  const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
-  const mimePerEkstensi: Record<string, string> = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-  };
-  const tipeMime = mimePerEkstensi[ekstensi];
-  if (tipeMime === undefined) throw new Error('Format foto koleksi tidak didukung.');
+~~~tsx
+  const simpanKoleksiFoto = useCallback(
+    async (idApkTujuan: string, nomorAwal: number): Promise<void> => {
+      let jumlahFotoTerupload = 0;
+      const koleksiBaru: KoleksiDummy[] = [];
 
-  const berkasFile = new File(gambar);
-  const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
-  const jalurFoto =
-    konteksStorage.idPengguna + '/' + idApkTujuan + '/' +
-    Crypto.randomUUID() + '.' + ekstensi;
-  const urlUnggah = urlSupabase + '/storage/v1/object/koleksi-foto/' + jalurFoto;
-  const hasilUnggah = await berkasFile.upload(urlUnggah, {
-    httpMethod: 'POST',
-    uploadType: UploadType.BINARY_CONTENT,
-    mimeType: tipeMime,
-    headers: konteksStorage.headers,
-  });
+      for (const gambar of daftarFoto) {
+        const idKoleksiBaru = Crypto.randomUUID();
+        const namaBerkas = gambar.split(/[?#]/, 1)[0] ?? '';
+        const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+        const mimePerEkstensi: Record<string, string> = {
+          png: 'image/png',
+          jpg: 'image/jpeg',
+          jpeg: 'image/jpeg',
+          webp: 'image/webp',
+        };
+        const tipeMime = mimePerEkstensi[ekstensi];
 
-  if (hasilUnggah.status >= 400) {
-    const pesanKesalahan = hasilUnggah.body || 'Unggahan foto koleksi gagal.';
-    log.error({ idApkTujuan, idKoleksiTujuan, pesanKesalahan });
-    throw new Error('Unggahan foto koleksi gagal.');
-  }
+        if (tipeMime === undefined) {
+          throw new Error('Format foto koleksi tidak didukung.');
+        }
 
-  const hasilUrl = klienSupabase.storage.from('koleksi-foto').getPublicUrl(jalurFoto);
-  const alamatPublik = hasilUrl.data.publicUrl;
-  if (!alamatPublik) throw new Error('Gagal mendapatkan URL publik foto koleksi.');
+        const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+        const jalurFoto =
+          konteksStorage.idPengguna +
+          '/' +
+          idApkTujuan +
+          '/' +
+          Crypto.randomUUID() +
+          '.' +
+          ekstensi;
+        const jalurStorage = BUKET_KOLEKSI_FOTO + '/' + jalurFoto;
+        const urlFoto = await unggahBerkasKeStorage(
+          gambar,
+          jalurStorage,
+          tipeMime,
+          idApkTujuan,
+          konteksStorage
+        );
+        const nomor = nomorAwal + jumlahFotoTerupload;
 
-  log.debug({ idApkTujuan, idKoleksiTujuan, jalurFoto, alamatPublik });
-  return alamatPublik;
-};
+        log.debug({
+          idApkTujuan,
+          nomor,
+          idKoleksi: idKoleksiBaru,
+          urlFoto,
+        });
+        koleksiBaru.push({
+          gambar: urlFoto,
+          id: idKoleksiBaru,
+          idApk: idApkTujuan,
+          nomor,
+        });
+        jumlahFotoTerupload += 1;
+      }
+
+      await tambahBanyakKoleksi(koleksiBaru);
+      log.debug({ idApkTujuan, jumlahFotoTerupload });
+    },
+    [daftarFoto, tambahBanyakKoleksi]
+  );
 ~~~
 
-Kode foto koleksi membatasi PNG/JPG/JPEG. Untuk HEIC atau WebP, teruskan MIME asli dari metadata picker. Perubahan path harus dilakukan bersamaan dengan policy Storage P1-01 dan strategi migrasi file lama. Dokumentasi: https://supabase.com/docs/guides/storage/uploads/standard-uploads dan https://supabase.com/docs/guides/storage/security/access-control.
+Kode tersebut mengasumsikan URI picker memiliki ekstensi PNG, JPG/JPEG, atau WebP. Jika format tambahan diizinkan, gunakan MIME dari metadata aset picker, bukan menebak MIME dari ekstensi. Perubahan path harus diterapkan bersama policy Storage P1-01 dan strategi migrasi objek lama.
+
+**Verifikasi**
+
+Uji sesi kosong, token valid, PNG, JPG, WebP, serta dua akun berbeda pada proyek Supabase nonproduksi setelah migrasi policy. Tes unggah dan migrasi belum dijalankan selama audit.
 
 ---
 
@@ -728,13 +776,13 @@ Ganti baris tabel CI:
 ### Status CI terbaru
 
 - Workflow [ci.yml](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/.github/workflows/ci.yml), branch main, event push.
-- [Run #171 / 49992890624](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/49992890624).
-- Dibuat 17 Desember 2026 pukul 13:32:48 WIB.
+- [Run #178 / 50028460963](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50028460963).
+- Dibuat 17 Desember 2026 pukul 17:10:43 WIB (10:10:43 UTC).
 - Status completed; conclusion failure.
 - Head SHA fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd, sama dengan commit audit.
-- ESLint gagal saat memuat konfigurasi.
-- Jest gagal 33 dan lulus 55 tes.
+- ESLint gagal dengan ENOENT karena target symlink /home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js tidak ada pada runner GitHub.
+- Jest gagal: 6 suite gagal, 7 lulus; 29 tes gagal dan 51 lulus dari 80 tes.
 - TypeScript lulus.
-- Hanya run CI paling baru diperiksa; riwayat sebelumnya tidak diperiksa.
+- Hanya run CI paling baru diperiksa; riwayat run sebelumnya tidak diperiksa.
 
 **Kesimpulan audit terbaru:** tiga risiko tertinggi tetap belum tertangani: kebijakan RLS dan Storage tidak membatasi pemilik, workflow release masih dapat menerbitkan APK bertanda tangan debug, dan CI gagal pada ESLint serta Jest. Commit terbaru memperbaiki pemeriksaan gambar lokal dan orientasi daftar ulasan; tes pencarian tidak lagi gagal pada CI terbaru. TypeScript lulus. Source code, konfigurasi, SQL, dependency, dan workflow tidak diubah; hanya `hasil_audit.md` yang diperbarui.
