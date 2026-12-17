@@ -24,12 +24,10 @@ export type TabelPengguna = {
     id?: string;
     nama: string;
     gambar?: string | null;
-    boleh_tambah_apk?: boolean;
   };
   Update: {
     nama?: string;
     gambar?: string | null;
-    boleh_tambah_apk?: boolean;
   };
   Relationships: [];
 };

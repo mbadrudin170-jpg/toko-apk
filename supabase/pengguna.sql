@@ -5,9 +5,10 @@
 -- Isinya diambil persis dari supabase/schema.sql.
 --
 -- RLS (Row Level Security): keamanan baris per baris di sisi database.
--- Kebijakan di bawah bersifat aplikasi pribadi: siapa pun yang memegang
--- anon key boleh membaca tabel ini, dan hanya pengguna yang sudah masuk
--- (auth.uid() tidak null) yang boleh menulis, mengubah, atau menghapus.
+-- Kebijakan di bawah membatasi kepemilikan data:
+-- - SELECT publik untuk tabel pengguna.
+-- - INSERT/UPDATE/DELETE hanya oleh pemilik baris (auth.uid() = id).
+-- - Kolom boleh_tambah_apk tidak dapat diubah pengguna biasa; hanya admin melalui SQL.
 
 create extension if not exists pgcrypto;
 
@@ -39,26 +40,26 @@ create trigger trg_pengguna_updated_at
 
 alter table public.pengguna enable row level security;
 
+-- Revoke default grants and grant column-level permissions
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.pengguna FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.pengguna TO anon, authenticated;
+GRANT INSERT (id, nama, gambar) ON public.pengguna TO authenticated;
+GRANT UPDATE (nama, gambar) ON public.pengguna TO authenticated;
+
 drop policy if exists "pengguna boleh dibaca siapa saja" on public.pengguna;
 create policy "pengguna boleh dibaca siapa saja"
   on public.pengguna for select
   using (true);
 
 drop policy if exists "pengguna hanya diubah pengguna masuk" on public.pengguna;
-create policy "pengguna hanya diubah pengguna masuk"
-  on public.pengguna for update
-  using (auth.uid() is not null)
-  with check (auth.uid() is not null);
-
 drop policy if exists "pengguna hanya ditulis pengguna masuk" on public.pengguna;
-create policy "pengguna hanya ditulis pengguna masuk"
-  on public.pengguna for insert
-  with check (auth.uid() is not null);
-
 drop policy if exists "pengguna hanya dihapus pengguna masuk" on public.pengguna;
-create policy "pengguna hanya dihapus pengguna masuk"
-  on public.pengguna for delete
-  using (auth.uid() is not null);
+
+CREATE POLICY pengguna_insert_milik_sendiri ON public.pengguna
+  FOR INSERT TO authenticated WITH CHECK (id = auth.uid());
+CREATE POLICY pengguna_update_milik_sendiri ON public.pengguna
+  FOR UPDATE TO authenticated USING (id = auth.uid())
+  WITH CHECK (id = auth.uid());
 
 -- Muat ulang daftar tabel pada PostgREST agar tabel yang baru dibuat
 -- langsung dikenal API tanpa menunggu.

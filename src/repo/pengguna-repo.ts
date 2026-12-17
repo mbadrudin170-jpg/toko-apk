@@ -77,17 +77,10 @@ export async function tambahPengguna(pengguna: PenggunaDummy): Promise<void> {
   const id = pengguna.id;
   const idPengguna = idUuidUntukInsert(id);
   const nama = pengguna.nama;
-  log.info({ id, nama });
   const gambarMentah = pengguna.gambar;
   const gambar = gambarMentah ?? null;
-  const bolehTambahMentah = pengguna.bolehTambahApk;
-  const bolehTambahApk = bolehTambahMentah ?? false;
-  const barisMasuk: TabelPengguna['Insert'] = {
-    id: idPengguna,
-    nama,
-    gambar,
-    boleh_tambah_apk: bolehTambahApk,
-  };
+  log.info({ id, nama });
+  const barisMasuk: TabelPengguna['Insert'] = { id: idPengguna, nama, gambar };
   const hasil = await klien
     .from('pengguna')
     .insert(barisMasuk)
@@ -111,9 +104,6 @@ export async function ubahPengguna(
   }
   if (perubahan.gambar !== undefined) {
     barisUbah.gambar = perubahan.gambar;
-  }
-  if (perubahan.bolehTambahApk !== undefined) {
-    barisUbah.boleh_tambah_apk = perubahan.bolehTambahApk;
   }
   const hasil = await klien
     .from('pengguna')

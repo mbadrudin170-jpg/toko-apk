@@ -91,7 +91,7 @@ export default function Login() {
         id: idProfil,
         nama: namaProfil,
         gambar: punyaGambarProfil ? gambarRapi : undefined,
-        bolehTambahApk: true,
+        bolehTambahApk: false,
       });
     }
   };

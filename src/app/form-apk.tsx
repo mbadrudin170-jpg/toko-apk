@@ -72,6 +72,28 @@ const PESAN_MASUK_KEMBALI_SEBELUM_UNGGAH =
 const PESAN_GAGAL_MENDAPATKAN_URL_PUBLIK_LOGO =
   'Gagal mendapatkan URL publik logo.';
 
+const mimePerEkstensi = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+} as const;
+
+type EkstensiDukungan = keyof typeof mimePerEkstensi;
+
+function adalahEkstensiDukungan(
+  ekstensi: string
+): ekstensi is EkstensiDukungan {
+  return Object.hasOwn(mimePerEkstensi, ekstensi);
+}
+
+function ambilMimeType(ekstensi: string): string {
+  if (!adalahEkstensiDukungan(ekstensi)) {
+    throw new Error('Format tidak didukung.');
+  }
+  return mimePerEkstensi[ekstensi];
+}
+
 const ambilNamaBerkasDariUri = (uri: string): string => {
   return uri.split('/').pop() ?? uri;
 };
@@ -438,13 +460,23 @@ export default function FormApk() {
     async (idApkTujuan: string, nomorAwal: number): Promise<void> => {
       let jumlahFotoTerupload = 0;
       const koleksiBaru: KoleksiDummy[] = [];
+
       for (const gambar of daftarFoto) {
         const idKoleksiBaru = Crypto.randomUUID();
-        const ekstensi = (gambar.split('.').pop() ?? 'jpg').toLowerCase();
-        const tipeMime = ekstensi === 'png' ? 'image/png' : 'image/jpeg';
-        const jalurFoto = `${idApkTujuan}/${Crypto.randomUUID()}.${ekstensi}`;
-        const jalurStorage = `${BUKET_KOLEKSI_FOTO}/${jalurFoto}`;
+        const namaBerkas = gambar.split(/[?#]/, 1)[0] ?? '';
+        const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+        const tipeMime = ambilMimeType(ekstensi);
+
         const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+        const jalurFoto =
+          konteksStorage.idPengguna +
+          '/' +
+          idApkTujuan +
+          '/' +
+          Crypto.randomUUID() +
+          '.' +
+          ekstensi;
+        const jalurStorage = BUKET_KOLEKSI_FOTO + '/' + jalurFoto;
         const urlFoto = await unggahBerkasKeStorage(
           gambar,
           jalurStorage,
@@ -453,6 +485,7 @@ export default function FormApk() {
           konteksStorage
         );
         const nomor = nomorAwal + jumlahFotoTerupload;
+
         log.debug({
           idApkTujuan,
           nomor,
@@ -467,6 +500,7 @@ export default function FormApk() {
         });
         jumlahFotoTerupload += 1;
       }
+
       await tambahBanyakKoleksi(koleksiBaru);
       log.debug({ idApkTujuan, jumlahFotoTerupload });
     },
@@ -511,56 +545,39 @@ export default function FormApk() {
 
   const ambilUrlLogo = useCallback(
     async (idApkTujuan: string, logoLama?: string): Promise<string> => {
-      log.debug({
-        operasi: 'ambilUrlLogoMasuk',
-        idApkTujuan,
-        logoTerpilihPanjang: logoTerpilih.length,
-        logoLamaPanjang: logoLama?.length ?? 0,
-      });
       if (logoTerpilih.length === 0) {
-        log.debug({
-          operasi: 'ambilUrlLogoCabang',
-          idApkTujuan,
-          cabang: 'tidakAdaLogoTerpilih',
-          kembalikanLogoLama: !!logoLama,
-        });
         return logoLama ?? '';
       }
+
       if (
         logoTerpilih.startsWith('http://') ||
         logoTerpilih.startsWith('https://')
       ) {
-        log.debug({
-          operasi: 'ambilUrlLogoCabang',
-          idApkTujuan,
-          cabang: 'logoSudahUrl',
-          mengembalikanSebagaimanaAdanya: true,
-        });
         return logoTerpilih;
       }
-      if (klienSupabase === null) {
-        throw new Error(PESAN_SUPABASE_TIDAK_DIKONFIGURASI);
-      }
-      const ekstensi = logoTerpilih.split('.').pop() ?? 'png';
-      const jalurLogo = `${idApkTujuan}-${Crypto.randomUUID()}.${ekstensi}`;
-      const jalurStorage = `${BUKET_LOGO}/${jalurLogo}`;
-      const { data: sesi } = await klienSupabase.auth.getSession();
-      const tokenAkses = sesi.session?.access_token ?? '';
-      const konteksStorage = {
-        idPengguna: '',
-        headers: {
-          Authorization: `Bearer ${tokenAkses}`,
-          'Content-Type': 'image/png',
-          'x-upsert': 'true',
-        },
-      };
+
+      const namaBerkas = logoTerpilih.split(/[?#]/, 1)[0] ?? '';
+      const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+      const tipeMime = ambilMimeType(ekstensi);
+
+      const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+      const jalurLogo =
+        konteksStorage.idPengguna +
+        '/' +
+        idApkTujuan +
+        '-' +
+        Crypto.randomUUID() +
+        '.' +
+        ekstensi;
+      const jalurStorage = BUKET_LOGO + '/' + jalurLogo;
       const alamatPublik = await unggahBerkasKeStorage(
         logoTerpilih,
         jalurStorage,
-        'image/png',
+        tipeMime,
         idApkTujuan,
         konteksStorage
       );
+
       if (logoLama !== undefined && logoLama.length > 0) {
         const jalurLama = ekstrakJalurDariUrlPublik(logoLama);
         const samaDenganBaru = jalurLama !== null && jalurLama === jalurLogo;
@@ -572,15 +589,11 @@ export default function FormApk() {
           samaDenganBaru,
         });
       }
-      log.debug({
-        operasi: 'ambilUrlLogoUploadSelesai',
-        idApkTujuan,
-        jalurLogo,
-        alamatPublikPanjang: alamatPublik.length,
-      });
+
       if (!alamatPublik) {
         throw new Error(PESAN_GAGAL_MENDAPATKAN_URL_PUBLIK_LOGO);
       }
+
       log.debug({
         operasi: 'ambilUrlLogoKembali',
         idApkTujuan,
@@ -816,7 +829,8 @@ export default function FormApk() {
     const idSudahDipakai = daftarApk.some(
       (item) => item.applicationId === applicationIdBaru && item.id !== idApk
     );
-    const tanpaIdPenggunaTambah = !modeUbahApk && id === undefined;
+    const tanpaIdPenggunaTambah =
+      !modeUbahApk && (id === undefined || id !== idPenggunaMasuk);
     const tanpaIdApkUbah = modeUbahApk && idApk === undefined;
     const validasiGagal =
       tanpaIdPenggunaTambah || tanpaIdApkUbah || !bolehTambahApk || !bisaSimpan;
@@ -848,6 +862,7 @@ export default function FormApk() {
   }, [
     sudahMasuk,
     id,
+    idPenggunaMasuk,
     idApk,
     modeUbahApk,
     daftarApk,
