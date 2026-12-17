@@ -280,6 +280,7 @@ describe('tambah data', () => {
       urlApk: '',
       ukuran: 12,
       tipeUkuran: TipeUkuran.MB,
+      jumlahUnduhan: 0,
     });
 
     const nilaiPertama: unknown = nilaiMasuk[0];
@@ -303,6 +304,7 @@ describe('tambah data', () => {
       urlApk: '',
       ukuran: 10,
       tipeUkuran: TipeUkuran.MB,
+      jumlahUnduhan: 0,
     });
 
     const nilaiPertama: unknown = nilaiMasuk[0];
@@ -325,6 +327,7 @@ describe('tambah data', () => {
       urlApk: '',
       ukuran: 10,
       tipeUkuran: TipeUkuran.MB,
+      jumlahUnduhan: 0,
     });
 
     const nilaiPertama: unknown = nilaiMasuk[0];
@@ -346,6 +349,7 @@ describe('tambah data', () => {
       urlApk: '',
       ukuran: 10,
       tipeUkuran: TipeUkuran.MB,
+      jumlahUnduhan: 0,
     });
 
     const nilaiPertama: unknown = nilaiMasuk[0];

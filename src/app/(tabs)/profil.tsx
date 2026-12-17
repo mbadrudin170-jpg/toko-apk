@@ -199,23 +199,25 @@ export default function Profil() {
             </ThemedText>
           </Pressable>
         ) : null}
-        <Pressable
-          onPress={tanganiTekanDummy}
-          style={({ pressed }) => [
-            styles.barAksi,
-            { backgroundColor: tema.backgroundElement },
-            pressed ? styles.barisDitekan : undefined,
-          ]}
-        >
-          <Ionicons
-            name="flask-outline"
-            size={24}
-            color={tema.textSecondary}
-            accessible={false}
-          />
-          <ThemedText style={styles.teksAksi}>Dummy</ThemedText>
-          <IkonLanjut />
-        </Pressable>
+        {__DEV__ && (
+          <Pressable
+            onPress={tanganiTekanDummy}
+            style={({ pressed }) => [
+              styles.barAksi,
+              { backgroundColor: tema.backgroundElement },
+              pressed ? styles.barisDitekan : undefined,
+            ]}
+          >
+            <Ionicons
+              name="flask-outline"
+              size={24}
+              color={tema.textSecondary}
+              accessible={false}
+            />
+            <ThemedText style={styles.teksAksi}>Dummy</ThemedText>
+            <IkonLanjut />
+          </Pressable>
+        )}
       </Column>
     </SafeArea>
   );

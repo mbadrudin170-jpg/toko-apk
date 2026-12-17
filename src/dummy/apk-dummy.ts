@@ -1,3 +1,5 @@
+import { PenggunaDummyId } from './pengguna-dummy';
+
 export enum TipeUkuran {
   KB = 'KB',
   MB = 'MB',
@@ -17,9 +19,16 @@ export interface ApkDummy {
   jumlahUnduhan: number;
 }
 
+export class ApkDummyId {
+  static readonly SATU = 'd4e5f6a7-b8c9-4012-def0-456789012345';
+  static readonly DUA = 'e5f6a7b8-c9d0-4123-ef01-567890123456';
+  static readonly TIGA = 'f6a7b8c9-d0e1-4234-f012-678901234567';
+}
+
 export const daftarApkDummy: ApkDummy[] = [
   {
-    id: '1',
+    id: ApkDummyId.SATU,
+    idPenambah: PenggunaDummyId.SATU,
     applicationId: 'com.toko.aplikasisatu',
     nama: 'Aplikasi Satu',
     subnama: 'Sosial',
@@ -30,7 +39,8 @@ export const daftarApkDummy: ApkDummy[] = [
     jumlahUnduhan: 0,
   },
   {
-    id: '2',
+    id: ApkDummyId.DUA,
+    idPenambah: PenggunaDummyId.SATU,
     applicationId: 'com.toko.aplikasidua',
     nama: 'Aplikasi Dua',
     subnama: 'Hiburan',
@@ -41,7 +51,8 @@ export const daftarApkDummy: ApkDummy[] = [
     jumlahUnduhan: 0,
   },
   {
-    id: '3',
+    id: ApkDummyId.TIGA,
+    idPenambah: PenggunaDummyId.SATU,
     applicationId: 'com.toko.aplikasitiga',
     nama: 'Aplikasi Tiga',
     subnama: 'Produktivitas',
