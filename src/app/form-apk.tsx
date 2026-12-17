@@ -76,14 +76,12 @@ export default function FormApk() {
     idApk === undefined
       ? undefined
       : daftarApk.find((item) => item.id === idApk);
-  const punyaApkDiubah = apkDiubah !== undefined;
   const koleksiAsliApk =
     idApk === undefined
       ? []
       : [...daftarKoleksi.filter((item) => item.idApk === idApk)].sort(
           (pertama, kedua) => pertama.nomor - kedua.nomor
         );
-  const jumlahKoleksiAsli = koleksiAsliApk.length;
   const nomorKoleksiTerakhir = koleksiAsliApk.reduce(
     (terbesar, item) => Math.max(terbesar, item.nomor),
     0
@@ -93,7 +91,6 @@ export default function FormApk() {
     idPenggunaAcuan === undefined
       ? undefined
       : daftarPengguna.find((item) => item.id === idPenggunaAcuan);
-  const punyaPengguna = pengguna !== undefined;
   const bolehTambahApk = pengguna?.bolehTambahApk === true;
   const [applicationId, setApplicationId] = useState(
     () => apkDiubah?.applicationId ?? ''
@@ -182,7 +179,6 @@ export default function FormApk() {
         selectionLimit: kuotaPilih,
       });
       const dibatalkan = hasil.canceled;
-      const jumlahBaru = hasil.assets?.length ?? 0;
       if (dibatalkan) {
         return [];
       }
@@ -213,7 +209,6 @@ export default function FormApk() {
         mimeTypes: ['application/vnd.android.package-archive'],
         multipleFiles: false,
       });
-      const dibatalkan = hasil.canceled;
       const uriBerkas = hasil.canceled ? undefined : hasil.result.uri;
       const ukuranBerkas = hasil.canceled ? 0 : hasil.result.size;
       const punyaBerkas = uriBerkas !== undefined && uriBerkas.length > 0;
@@ -347,7 +342,6 @@ export default function FormApk() {
       throw new Error('Supabase belum dikonfigurasi.');
     }
     const berkasFile = new File(berkasApkTerpilih);
-    const ukuranBerkas = berkasFile.size;
     const jalurBerkas = `${idApkTujuan}.apk`;
     const urlUnggah = `${urlSupabase}/storage/v1/object/apk-berkas/${jalurBerkas}`;
     const hasilUnggah = await berkasFile.upload(urlUnggah, {
@@ -388,7 +382,6 @@ export default function FormApk() {
       throw new Error('Supabase belum dikonfigurasi.');
     }
     const berkasFile = new File(logoTerpilih);
-    const ukuranBerkas = berkasFile.size;
     const ekstensi = logoTerpilih.split('.').pop() ?? 'png';
     const jalurLogo = `${idApkTujuan}.${ekstensi}`;
     const urlUnggah = `${urlSupabase}/storage/v1/object/logo-apk/${jalurLogo}`;
@@ -430,7 +423,6 @@ export default function FormApk() {
       throw new Error('Supabase belum dikonfigurasi.');
     }
     const berkasFile = new File(gambar);
-    const ukuranBerkas = berkasFile.size;
     const ekstensi = (gambar.split('.').pop() ?? 'jpg').toLowerCase();
     const tipeMime = ekstensi === 'png' ? 'image/png' : 'image/jpeg';
     const jalurFoto = `${idApkTujuan}/${indeks}.${ekstensi}`;
@@ -499,8 +491,6 @@ export default function FormApk() {
     const daftarIdDihapusBaru = idKoleksiYangDihapus.includes(idKoleksi)
       ? idKoleksiYangDihapus
       : [...idKoleksiYangDihapus, idKoleksi];
-    const jumlahFotoLamaSesudahHapus = daftarFotoLamaBaru.length;
-    const jumlahIdDihapus = daftarIdDihapusBaru.length;
     if (itemDihapus) {
       await hapusBerkasDariUrlPublik(itemDihapus.gambar, 'koleksi-foto');
       log.debug({
