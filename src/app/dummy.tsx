@@ -16,16 +16,22 @@ import {
 import {
   tambahPengguna,
   ambilSemuaPengguna,
+  hapusPengguna,
 } from '../repo/pengguna-repo';
 import {
   tambahApk,
   ambilSemuaApk,
+  hapusApk,
 } from '../repo/apk-repo';
 import {
   tambahKoleksi,
+  hapusKoleksi,
+  ambilSemuaKoleksi,
 } from '../repo/koleksi-repo';
 import {
   tambahUlasan,
+  hapusUlasan,
+  ambilSemuaUlasan,
 } from '../repo/ulasan-repo';
 
 async function tambahSemuaDummy(): Promise<void> {
@@ -158,6 +164,96 @@ async function tambahSemuaDummy(): Promise<void> {
   log.info({ operasi: 'tambahSemuaDummy', tahap: 'selesai' });
 }
 
+async function hapusSemuaDummy(): Promise<void> {
+  const siap = supabaseSiap();
+  if (!siap) {
+    log.warn({ operasi: 'hapusSemuaDummy', alasan: 'Supabase belum dikonfigurasi' });
+    return;
+  }
+
+  log.info({ operasi: 'hapusSemuaDummy', tahap: 'mulai' });
+
+  // Urutan hapus: ulasan → koleksi → apk → pengguna (respect FK constraints)
+
+  // 1. Hapus ulasan
+  log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusUlasan' });
+  try {
+    const semuaUlasan = await import('../repo/ulasan-repo').then((m) => m.ambilSemuaUlasan());
+    for (const ulasan of semuaUlasan) {
+      try {
+        await hapusUlasan(ulasan.id);
+        log.info({ operasi: 'hapusUlasan', id: ulasan.id, status: 'berhasil' });
+      } catch (galat) {
+        const pesan = galat instanceof Error ? galat.message : String(galat);
+        log.error({ operasi: 'hapusUlasan', id: ulasan.id, pesan });
+      }
+    }
+    log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusUlasan', jumlah: semuaUlasan.length, status: 'selesai' });
+  } catch (galat) {
+    const pesan = galat instanceof Error ? galat.message : String(galat);
+    log.error({ operasi: 'ambilSemuaUlasan', pesan });
+  }
+
+  // 2. Hapus koleksi
+  log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusKoleksi' });
+  try {
+    const semuaKoleksi = await import('../repo/koleksi-repo').then((m) => m.ambilSemuaKoleksi());
+    for (const koleksi of semuaKoleksi) {
+      try {
+        await hapusKoleksi(koleksi.id);
+        log.info({ operasi: 'hapusKoleksi', id: koleksi.id, status: 'berhasil' });
+      } catch (galat) {
+        const pesan = galat instanceof Error ? galat.message : String(galat);
+        log.error({ operasi: 'hapusKoleksi', id: koleksi.id, pesan });
+      }
+    }
+    log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusKoleksi', jumlah: semuaKoleksi.length, status: 'selesai' });
+  } catch (galat) {
+    const pesan = galat instanceof Error ? galat.message : String(galat);
+    log.error({ operasi: 'ambilSemuaKoleksi', pesan });
+  }
+
+  // 3. Hapus APK
+  log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusApk' });
+  try {
+    const semuaApk = await ambilSemuaApk();
+    for (const apk of semuaApk) {
+      try {
+        await hapusApk(apk.id);
+        log.info({ operasi: 'hapusApk', id: apk.id, applicationId: apk.applicationId, status: 'berhasil' });
+      } catch (galat) {
+        const pesan = galat instanceof Error ? galat.message : String(galat);
+        log.error({ operasi: 'hapusApk', id: apk.id, applicationId: apk.applicationId, pesan });
+      }
+    }
+    log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusApk', jumlah: semuaApk.length, status: 'selesai' });
+  } catch (galat) {
+    const pesan = galat instanceof Error ? galat.message : String(galat);
+    log.error({ operasi: 'ambilSemuaApk', pesan });
+  }
+
+  // 4. Hapus pengguna
+  log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusPengguna' });
+  try {
+    const semuaPengguna = await ambilSemuaPengguna();
+    for (const pengguna of semuaPengguna) {
+      try {
+        await hapusPengguna(pengguna.id);
+        log.info({ operasi: 'hapusPengguna', id: pengguna.id, nama: pengguna.nama, status: 'berhasil' });
+      } catch (galat) {
+        const pesan = galat instanceof Error ? galat.message : String(galat);
+        log.error({ operasi: 'hapusPengguna', id: pengguna.id, nama: pengguna.nama, pesan });
+      }
+    }
+    log.info({ operasi: 'hapusSemuaDummy', tahap: 'hapusPengguna', jumlah: semuaPengguna.length, status: 'selesai' });
+  } catch (galat) {
+    const pesan = galat instanceof Error ? galat.message : String(galat);
+    log.error({ operasi: 'ambilSemuaPengguna', pesan });
+  }
+
+  log.info({ operasi: 'hapusSemuaDummy', tahap: 'selesai' });
+}
+
 function tanganiTekanTombol(teks: string) {
   const tambahSemua = teks === 'Tambah semua';
   const hapusSemua = teks === 'Hapus semua';
@@ -171,6 +267,7 @@ function tanganiTekanTombol(teks: string) {
   }
   if (hapusSemua) {
     log.info({ teks, hapusSemua });
+    hapusSemuaDummy();
     return;
   }
   if (reset) {

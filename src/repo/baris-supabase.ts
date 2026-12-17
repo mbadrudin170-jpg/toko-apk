@@ -44,6 +44,7 @@ export type TabelApk = {
     url_apk?: string;
     ukuran: number;
     tipe_ukuran: TipeUkuran;
+    jumlah_unduhan?: number;
   };
   Update: {
     id_penambah?: string | null;
@@ -54,6 +55,7 @@ export type TabelApk = {
     url_apk?: string;
     ukuran?: number;
     tipe_ukuran?: TipeUkuran;
+    jumlah_unduhan?: number;
   };
   Relationships: [];
 };
@@ -146,6 +148,7 @@ export const skemaBarisApk = z.object({
   url_apk: z.string(),
   ukuran: z.number().nonnegative(),
   tipe_ukuran: z.enum(TipeUkuran),
+  jumlah_unduhan: z.number().nonnegative(),
 });
 
 // Daftar kolom dipilih dari kunci skema agar permintaan dan skema

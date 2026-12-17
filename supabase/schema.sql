@@ -99,6 +99,10 @@ create trigger trg_ulasan_updated_at
 -- tombol Install menampilkan keadaan alamat berkas belum tersedia.
 alter table public.apk add column if not exists url_apk text not null default '';
 
+-- Kolom jumlah unduhan untuk pangkalan data lama yang tabel apk-nya sudah
+-- dibuat sebelum kolom ini ada; baris lama mendapat nilai 0.
+alter table public.apk add column if not exists jumlah_unduhan integer not null default 0;
+
 -- Bucket berkas APK untuk Supabase Storage. Alamat publiknya dibaca tanpa
 -- login lewat kunci anon; unggahan hanya untuk pengguna yang sudah masuk.
 insert into storage.buckets (id, name, public)
@@ -219,8 +223,8 @@ FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.pengguna, public.apk, public.koleksi, public.ulasan TO anon, authenticated;
 GRANT INSERT (id, nama, gambar) ON public.pengguna TO authenticated;
 GRANT UPDATE (nama, gambar) ON public.pengguna TO authenticated;
-GRANT INSERT (id, id_penambah, application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran) ON public.apk TO authenticated;
-GRANT UPDATE (application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran) ON public.apk TO authenticated;
+GRANT INSERT (id, id_penambah, application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran, jumlah_unduhan) ON public.apk TO authenticated;
+GRANT UPDATE (application_id, nama, subnama, logo, url_apk, ukuran, tipe_ukuran, jumlah_unduhan) ON public.apk TO authenticated;
 GRANT DELETE ON public.apk TO authenticated;
 GRANT INSERT (id, id_apk, gambar, nomor) ON public.koleksi TO authenticated;
 GRANT UPDATE (id_apk, gambar, nomor) ON public.koleksi TO authenticated;

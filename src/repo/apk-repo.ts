@@ -31,9 +31,17 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
   const urlApk = baris.url_apk;
   const ukuran = baris.ukuran;
   const tipeUkuran = baris.tipe_ukuran;
+  const jumlahUnduhan = baris.jumlah_unduhan ?? 0;
   const idPenambahMentah = baris.id_penambah;
   const idPenambah = idPenambahMentah ?? undefined;
-  log.info({ id, applicationId, ukuran, tipeUkuran, punyaBarisTervalidasi });
+  log.info({
+    id,
+    applicationId,
+    ukuran,
+    tipeUkuran,
+    jumlahUnduhan,
+    punyaBarisTervalidasi,
+  });
   return {
     id,
     idPenambah,
@@ -44,6 +52,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
     urlApk,
     ukuran,
     tipeUkuran,
+    jumlahUnduhan,
   };
 }
 
@@ -156,4 +165,17 @@ export async function hapusApk(id: string): Promise<void> {
   const hasil = await klien.from('apk').delete().eq('id', id);
   tanganiGalatSupabase(hasil.error, 'hapusApk', 'apk');
   log.info({ id });
+}
+
+export async function catatUnduhan(id: string): Promise<void> {
+  const klien = ambilKlienDatabase('catatUnduhan');
+  log.info({ id });
+  const hasil = await klien
+    .from('apk')
+    .update({ jumlah_unduhan: klien.raw('jumlah_unduhan + 1') })
+    .eq('id', id)
+    .select()
+    .single();
+  tanganiGalatSupabase(hasil.error, 'catatUnduhan', 'apk');
+  log.debug({ operasi: 'catatUnduhan', id });
 }

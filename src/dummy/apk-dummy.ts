@@ -14,6 +14,7 @@ export interface ApkDummy {
   urlApk: string;
   ukuran: number;
   tipeUkuran: TipeUkuran;
+  jumlahUnduhan: number;
 }
 
 export const daftarApkDummy: ApkDummy[] = [
@@ -26,6 +27,7 @@ export const daftarApkDummy: ApkDummy[] = [
     urlApk: '',
     ukuran: 12,
     tipeUkuran: TipeUkuran.MB,
+    jumlahUnduhan: 0,
   },
   {
     id: '2',
@@ -36,6 +38,7 @@ export const daftarApkDummy: ApkDummy[] = [
     urlApk: '',
     ukuran: 24,
     tipeUkuran: TipeUkuran.MB,
+    jumlahUnduhan: 0,
   },
   {
     id: '3',
@@ -46,5 +49,6 @@ export const daftarApkDummy: ApkDummy[] = [
     urlApk: '',
     ukuran: 8,
     tipeUkuran: TipeUkuran.MB,
+    jumlahUnduhan: 0,
   },
 ];
