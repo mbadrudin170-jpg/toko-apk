@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo } from 'react';
+import { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -79,10 +79,6 @@ export default function DetailProfil() {
     ? 'Boleh menambah APK'
     : 'Tidak boleh menambah APK';
   const idPenggunaProfil = pengguna?.id;
-  const daftarAplikasiPengguna =
-    idPenggunaProfil === undefined
-      ? []
-      : daftarApk.filter((item) => item.idPenambah === idPenggunaProfil);
   const tanganiEdit = () => {
     const idPengguna = pengguna?.id;
     if (idPengguna === undefined) {
@@ -99,6 +95,13 @@ export default function DetailProfil() {
     router.push({ pathname: '/form-apk', params: { id: idPengguna } });
   };
 
+  const daftarAplikasiPengguna = useCallback(() => {
+    const hasil =
+      idPenggunaProfil === undefined
+        ? []
+        : daftarApk.filter((item) => item.idPenambah === idPenggunaProfil);
+    return hasil;
+  }, [daftarApk, idPenggunaProfil]);
   return (
     <SafeArea edgesTop={false}>
       <AppBar
@@ -147,7 +150,7 @@ export default function DetailProfil() {
               </Pressable>
               <LegendList
                 style={styles.daftarAplikasi}
-                data={daftarAplikasiPengguna}
+                data={daftarAplikasiPengguna()}
                 keyExtractor={(item) => item.id}
                 recycleItems
                 estimatedItemSize={72}

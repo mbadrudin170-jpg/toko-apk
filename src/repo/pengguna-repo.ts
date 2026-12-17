@@ -72,9 +72,7 @@ export async function ambilPenggunaBerdasarkanId(
   return pengguna;
 }
 
-export async function tambahPengguna(
-  pengguna: PenggunaDummy
-): Promise<PenggunaDummy> {
+export async function tambahPengguna(pengguna: PenggunaDummy): Promise<void> {
   const klien = ambilKlienDatabase('tambahPengguna');
   const id = pengguna.id;
   const idPengguna = idUuidUntukInsert(id);
@@ -96,20 +94,13 @@ export async function tambahPengguna(
     .select()
     .single();
   tanganiGalatSupabase(hasil.error, 'tambahPengguna', 'pengguna');
-  const dataMentah: unknown = hasil.data;
-  const baris = ambilBarisTunggal<BarisPengguna>(
-    dataMentah,
-    validasiBarisPengguna,
-    'pengguna',
-    'tambahPengguna'
-  );
-  return petakanBarisPengguna(baris);
+  log.debug({ operasi: 'tambahPengguna', id: idPengguna, nama });
 }
 
 export async function ubahPengguna(
   id: string,
   perubahan: Partial<PenggunaDummy>
-): Promise<PenggunaDummy> {
+): Promise<void> {
   const klien = ambilKlienDatabase('ubahPengguna');
   const namaBaru = perubahan.nama;
   const punyaPerubahan = Object.keys(perubahan).length > 0;
@@ -131,14 +122,7 @@ export async function ubahPengguna(
     .select()
     .single();
   tanganiGalatSupabase(hasil.error, 'ubahPengguna', 'pengguna');
-  const dataMentah: unknown = hasil.data;
-  const baris = ambilBarisTunggal<BarisPengguna>(
-    dataMentah,
-    validasiBarisPengguna,
-    'pengguna',
-    'ubahPengguna'
-  );
-  return petakanBarisPengguna(baris);
+  log.debug({ operasi: 'ubahPengguna', id, punyaPerubahan });
 }
 
 export async function hapusPengguna(id: string): Promise<void> {
