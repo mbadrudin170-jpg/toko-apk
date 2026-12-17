@@ -359,9 +359,14 @@ export default function FormApk() {
       log.error({ idApkTujuan, pesanKesalahan });
       throw new Error('Unggahan berkas APK gagal.');
     }
-    const alamatPublik = klienSupabase.storage
+    const hasilUrl = klienSupabase.storage
       .from('apk-berkas')
-      .getPublicUrl(jalurBerkas).data.publicUrl;
+      .getPublicUrl(jalurBerkas);
+    const alamatPublik = hasilUrl.data.publicUrl;
+    if (!alamatPublik) {
+      throw new Error('Gagal mendapatkan URL publik berkas APK.');
+    }
+    log.debug({ idApkTujuan, jalurBerkas, alamatPublik });
     return alamatPublik;
   };
 
@@ -405,9 +410,14 @@ export default function FormApk() {
     if (logoLama !== undefined && logoLama.length > 0) {
       await hapusBerkasDariUrlPublik(logoLama, 'logo-apk');
     }
-    const alamatPublik = klienSupabase.storage
+    const hasilUrl = klienSupabase.storage
       .from('logo-apk')
-      .getPublicUrl(jalurLogo).data.publicUrl;
+      .getPublicUrl(jalurLogo);
+    const alamatPublik = hasilUrl.data.publicUrl;
+    if (!alamatPublik) {
+      throw new Error('Gagal mendapatkan URL publik logo.');
+    }
+    log.debug({ idApkTujuan, jalurLogo, alamatPublik });
     return alamatPublik;
   };
 
@@ -444,9 +454,13 @@ export default function FormApk() {
       log.error({ idApkTujuan, indeks, pesanKesalahan });
       throw new Error('Unggahan foto koleksi gagal.');
     }
-    const alamatPublik = klienSupabase.storage
+    const hasilUrl = klienSupabase.storage
       .from('koleksi-foto')
-      .getPublicUrl(jalurFoto).data.publicUrl;
+      .getPublicUrl(jalurFoto);
+    const alamatPublik = hasilUrl.data.publicUrl;
+    if (!alamatPublik) {
+      throw new Error('Gagal mendapatkan URL publik foto koleksi.');
+    }
     log.debug({ idApkTujuan, indeks, jalurFoto, alamatPublik });
     return alamatPublik;
   };
