@@ -420,3 +420,308 @@ Verifikasi yang direkomendasikan: npm test -- --ci. Tidak dijalankan ulang selam
 
 ---
 
+## P2-03 — Operasi koleksi massal dapat tersimpan sebagian
+
+[src/store/koleksi-store.ts:81-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/koleksi-store.ts#L81-L103) menjalankan insert per item dengan Promise.all. [src/store/koleksi-store.ts:121-145](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/koleksi-store.ts#L121-L145) juga menjalankan delete terpisah. Jika satu request gagal, operasi lain mungkin telah berhasil di server dan state lokal tidak diperbarui.
+
+**Solusi repository batch**
+
+~~~ts
+export async function tambahBanyakKoleksi(
+  daftar: KoleksiDummy[]
+): Promise<KoleksiDummy[]> {
+  if (daftar.length === 0) return [];
+  const klien = ambilKlienDatabase('tambahBanyakKoleksi');
+  const barisMasuk = daftar.map(bangunBarisKoleksiLengkap);
+  const hasil = await klien.from('koleksi')
+    .insert(barisMasuk).select(KOLOM_KOLEKSI);
+  tanganiGalatSupabase(hasil.error, 'tambahBanyakKoleksi', 'koleksi');
+  const dataMentah: unknown = hasil.data;
+  const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
+    dataMentah, validasiBarisKoleksi, 'koleksi'
+  );
+  return daftarBaris.map(petakanBarisKoleksi);
+}
+
+export async function hapusBanyakKoleksi(
+  daftar: KoleksiDummy[]
+): Promise<void> {
+  const idKoleksi = [...new Set(daftar.map((item) => item.id))];
+  if (idKoleksi.length === 0) return;
+  const klien = ambilKlienDatabase('hapusBanyakKoleksi');
+  const hasil = await klien.from('koleksi').delete().in('id', idKoleksi);
+  tanganiGalatSupabase(hasil.error, 'hapusBanyakKoleksi', 'koleksi');
+}
+~~~
+
+Tambahkan alias import pada src/store/koleksi-store.ts:
+
+~~~ts
+import {
+  ambilSemuaKoleksi as ambilSemuaKoleksiDiRepo,
+  hapusBanyakKoleksi as hapusBanyakKoleksiDiRepo,
+  hapusKoleksi as hapusKoleksiDiRepo,
+  tambahBanyakKoleksi as tambahBanyakKoleksiDiRepo,
+  tambahKoleksi as tambahKoleksiDiRepo,
+} from '../repo/koleksi-repo';
+~~~
+
+Ganti method batch store:
+
+~~~ts
+tambahBanyakKoleksi: async (daftar: KoleksiDummy[]) => {
+  const jumlahInput = daftar.length;
+  log.debug({ jumlahInput });
+  if (jumlahInput === 0) return;
+  try {
+    const hasilTersimpan = await tambahBanyakKoleksiDiRepo(daftar);
+    const daftarBaru = [...get().daftarKoleksiStore, ...hasilTersimpan];
+    log.debug({
+      jumlahInput,
+      jumlahTersimpan: hasilTersimpan.length,
+      jumlahDaftarKoleksi: daftarBaru.length,
+    });
+    set({ daftarKoleksiStore: daftarBaru });
+  } catch (error) {
+    const pesanKesalahan = ambilPesanKesalahan(error);
+    log.error({ jumlahInput, pesanKesalahan });
+    throw error;
+  }
+},
+
+hapusBanyakKoleksi: async (daftar: KoleksiDummy[]) => {
+  const jumlahInput = daftar.length;
+  const idYangDihapus = new Set(daftar.map((item) => item.id));
+  log.debug({ jumlahInput, idYangDihapus });
+  if (idYangDihapus.size === 0) return;
+  try {
+    await hapusBanyakKoleksiDiRepo(daftar);
+    const daftarSaatIni = get().daftarKoleksiStore;
+    const daftarBaru = daftarSaatIni.filter((item) => !idYangDihapus.has(item.id));
+    log.debug({
+      jumlahInput,
+      jumlahDihapus: daftarSaatIni.length - daftarBaru.length,
+      jumlahDaftarKoleksi: daftarBaru.length,
+    });
+    set({ daftarKoleksiStore: daftarBaru });
+  } catch (error) {
+    const pesanKesalahan = ambilPesanKesalahan(error);
+    log.error({ jumlahInput, pesanKesalahan });
+    throw error;
+  }
+},
+~~~
+
+Satu request metadata mengurangi risiko perubahan batch parsial. Upload Storage tetap terpisah dari transaksi database.
+
+---
+
+## P2-04 — Unggah logo tidak memakai helper autentikasi Storage
+
+[src/app/form-apk.tsx:335-369](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L335-L369) sudah menyediakan helper autentikasi Storage. Namun [src/app/form-apk.tsx:422-509](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L422-L509) mengunggah logo tanpa helper, mengabaikan error sesi, tidak mengirim apikey, dan selalu memakai MIME PNG. [src/app/form-apk.tsx:510-549](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L510-L549) memakai helper untuk foto koleksi tetapi path belum memuat folder pemilik.
+
+**Solusi: ganti fungsi ambilUrlLogo**
+
+~~~ts
+const ambilUrlLogo = async (
+  idApkTujuan: string,
+  logoLama?: string
+): Promise<string> => {
+  log.debug({
+    operasi: 'ambilUrlLogoMasuk',
+    idApkTujuan,
+    logoTerpilihPanjang: logoTerpilih.length,
+    logoLamaPanjang: logoLama?.length ?? 0,
+  });
+
+  if (logoTerpilih.length === 0) return logoLama ?? '';
+  if (logoTerpilih.startsWith('http://') || logoTerpilih.startsWith('https://')) {
+    return logoTerpilih;
+  }
+  if (klienSupabase === null) throw new Error('Supabase belum dikonfigurasi.');
+
+  const namaBerkas = logoTerpilih.split(/[?#]/, 1)[0] ?? '';
+  const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+  const mimePerEkstensi: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+  };
+  const tipeMime = mimePerEkstensi[ekstensi];
+  if (tipeMime === undefined) throw new Error('Format logo tidak didukung.');
+
+  const berkasFile = new File(logoTerpilih);
+  const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+  const jalurLogo =
+    konteksStorage.idPengguna + '/' + idApkTujuan + '-' +
+    Crypto.randomUUID() + '.' + ekstensi;
+  const urlUnggah = urlSupabase + '/storage/v1/object/logo-apk/' + jalurLogo;
+  const hasilUnggah = await berkasFile.upload(urlUnggah, {
+    httpMethod: 'POST',
+    uploadType: UploadType.BINARY_CONTENT,
+    mimeType: tipeMime,
+    headers: konteksStorage.headers,
+  });
+
+  if (hasilUnggah.status >= 400) {
+    const pesanKesalahan = hasilUnggah.body || 'Unggahan logo gagal.';
+    log.error({ idApkTujuan, jalurLogo, pesanKesalahan });
+    throw new Error('Unggahan logo gagal.');
+  }
+
+  const hasilUrl = klienSupabase.storage.from('logo-apk').getPublicUrl(jalurLogo);
+  const alamatPublik = hasilUrl.data.publicUrl;
+  if (!alamatPublik) throw new Error('Gagal mendapatkan URL publik logo.');
+
+  log.debug({ operasi: 'ambilUrlLogoKembali', idApkTujuan, jalurLogo, alamatPublik });
+  return alamatPublik;
+};
+~~~
+
+**Solusi: ganti fungsi foto koleksi dan selaraskan path pemilik**
+
+~~~ts
+const ambilUrlKoleksiFoto = async (
+  idApkTujuan: string,
+  gambar: string,
+  idKoleksiTujuan: string
+): Promise<string> => {
+  if (gambar.startsWith('http://') || gambar.startsWith('https://')) {
+    return gambar;
+  }
+  if (klienSupabase === null) throw new Error('Supabase belum dikonfigurasi.');
+
+  const namaBerkas = gambar.split(/[?#]/, 1)[0] ?? '';
+  const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+  const mimePerEkstensi: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+  };
+  const tipeMime = mimePerEkstensi[ekstensi];
+  if (tipeMime === undefined) throw new Error('Format foto koleksi tidak didukung.');
+
+  const berkasFile = new File(gambar);
+  const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+  const jalurFoto =
+    konteksStorage.idPengguna + '/' + idApkTujuan + '/' +
+    Crypto.randomUUID() + '.' + ekstensi;
+  const urlUnggah = urlSupabase + '/storage/v1/object/koleksi-foto/' + jalurFoto;
+  const hasilUnggah = await berkasFile.upload(urlUnggah, {
+    httpMethod: 'POST',
+    uploadType: UploadType.BINARY_CONTENT,
+    mimeType: tipeMime,
+    headers: konteksStorage.headers,
+  });
+
+  if (hasilUnggah.status >= 400) {
+    const pesanKesalahan = hasilUnggah.body || 'Unggahan foto koleksi gagal.';
+    log.error({ idApkTujuan, idKoleksiTujuan, pesanKesalahan });
+    throw new Error('Unggahan foto koleksi gagal.');
+  }
+
+  const hasilUrl = klienSupabase.storage.from('koleksi-foto').getPublicUrl(jalurFoto);
+  const alamatPublik = hasilUrl.data.publicUrl;
+  if (!alamatPublik) throw new Error('Gagal mendapatkan URL publik foto koleksi.');
+
+  log.debug({ idApkTujuan, idKoleksiTujuan, jalurFoto, alamatPublik });
+  return alamatPublik;
+};
+~~~
+
+Kode foto koleksi membatasi PNG/JPG/JPEG. Untuk HEIC atau WebP, teruskan MIME asli dari metadata picker. Perubahan path harus dilakukan bersamaan dengan policy Storage P1-01 dan strategi migrasi file lama. Dokumentasi: https://supabase.com/docs/guides/storage/uploads/standard-uploads dan https://supabase.com/docs/guides/storage/security/access-control.
+
+---
+
+## P3-01 — Store ulasan belum menyimpan ke Supabase
+
+[src/store/ulasan-store.ts:50-63](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/ulasan-store.ts#L50-L63) hanya mengubah array lokal, sedangkan [src/repo/ulasan-repo.ts:89-125](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/ulasan-repo.ts#L89-L125) sudah memiliki repository tulis. README: [README.md:13-21](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/README.md#L13-L21).
+
+Solusi saat UI tulis ulasan diaktifkan: gunakan repository yang ada, ubah tipe method ke Promise<void>, dan perbarui state hanya setelah request berhasil:
+
+~~~ts
+tambahUlasan: async (ulasan) => {
+  const ulasanTersimpan = await tambahUlasanDiRepo(ulasan);
+  set((state) => ({
+    daftarUlasan: [...state.daftarUlasan, ulasanTersimpan],
+  }));
+},
+
+hapusUlasan: async (id) => {
+  await hapusUlasanDiRepo(id);
+  set((state) => ({
+    daftarUlasan: state.daftarUlasan.filter((item) => item.id !== id),
+  }));
+},
+~~~
+
+Tambahkan import repository tambahUlasan/hapusUlasan. UI pemanggil harus menunggu Promise dan menangani error. Audit tidak menemukan alur UI tulis ulasan yang lengkap; ini kesenjangan persistensi store.
+
+## P3-02 — Berkas repository kosong
+
+[src/lib/supabase-repo.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/lib/supabase-repo.ts) berukuran 0 byte dan pencarian kode tidak menemukan pemakainya. Tidak ada dampak runtime jika tidak diimpor. Hapus hanya setelah pemeriksaan rg lokal memastikan tidak ada impor dinamis, dokumentasi, atau skrip yang merujuknya. Belum dihapus.
+
+## P3-03 — Dokumentasi README tidak sesuai CI
+
+[README.md:110-115](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/README.md#L110-L115) menyatakan CI hanya menjalankan TypeScript. Workflow [ci.yml:25-106](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml#L25-L106) menjalankan ESLint, Jest, dan TypeScript.
+
+Ganti baris tabel CI:
+
+~~~md
+| ci.yml — CI | Push ke main, pull request, atau pemicu manual. Push/PR yang hanya mengubah Markdown atau docs/** diabaikan. | ESLint melalui npm run lint, tes Jest melalui npm test -- --ci, dan pemeriksaan tipe melalui npx tsc --noEmit. |
+~~~
+
+---
+
+## Hal yang sudah baik
+
+- TypeScript strict pada [tsconfig.json:1-13](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/tsconfig.json#L1-L13).
+- Pemisahan layar, komponen, store, repository, model, dan utilitas cukup jelas.
+- Validasi respons Supabase memakai Zod dan query memilih kolom eksplisit pada [src/repo/baris-supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/baris-supabase.ts).
+- Klien Supabase memakai SecureStore pada [src/lib/supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/lib/supabase.ts).
+- Foreign key, unique constraint, validasi rating, indeks, dan trigger tersedia pada [supabase/schema.sql:20-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/schema.sql#L20-L104).
+- CI memisahkan job ESLint, Jest, dan TypeScript.
+- Submodule docs yang sebelumnya menghambat checkout CI kini dapat di-checkout.
+
+## Urutan perbaikan
+
+1. Perketat RLS tabel/Storage dan hak kolom profil; uji memakai dua akun.
+2. Pastikan release gagal jika secret signing tidak lengkap.
+3. Ganti symlink ESLint ke path relatif.
+4. Selaraskan mock dan ekspektasi Jest.
+5. Jadikan operasi koleksi massal satu request database.
+6. Selaraskan autentikasi, MIME, dan path upload dengan policy Storage.
+7. Sambungkan store ulasan jika UI tulis disediakan; rapikan file kosong dan README.
+
+## Status verifikasi dan keterbatasan
+
+| Pemeriksaan | Status |
+|---|---|
+| Pohon Git | Lengkap, tidak terpotong |
+| Aturan dan skill docs relevan | Dibaca dari docs SHA d44e561 |
+| Source aplikasi | Parsial; alur utama dan berkas terkait temuan diperiksa |
+| Submodule shared_react_native | SHA dicatat; isi tidak diaudit |
+| referensi_github | Tidak ditemukan |
+| Riwayat commit | 7 commit sejak audit sebelumnya |
+| CI terbaru | Gagal; run #171 pada main, SHA sama dengan snapshot |
+| ESLint | Gagal memuat konfigurasi |
+| Jest | 6 suite gagal; 33/88 tes gagal |
+| TypeScript | Lulus |
+| Build Android/release | Tidak dijalankan |
+| Tes lokal/perangkat | Tidak dijalankan |
+| Migrasi SQL | Belum diuji dan belum diterapkan |
+
+### Status CI terbaru
+
+- Workflow [ci.yml](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml), branch main, event push.
+- [Run #171 / 49992890624](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/49992890624).
+- Dibuat 17 Desember 2026 pukul 13:32:48 WIB.
+- Status completed; conclusion failure.
+- Head SHA 059ca49bc31317b540fb669dc7e4f9aa4a2f6591, sama dengan commit audit.
+- ESLint gagal saat memuat konfigurasi.
+- Jest gagal 33 dan lulus 55 tes.
+- TypeScript lulus.
+- Hanya run CI paling baru diperiksa; riwayat sebelumnya tidak diperiksa.
+
+**Kesimpulan:** kebijakan Supabase saat ini tidak layak untuk aplikasi dengan pengguna yang saling tidak dipercaya. Prioritas tertinggi adalah membatasi kepemilikan tabel dan Storage, lalu mencegah release diterbitkan dengan kunci debug. Setelah itu pulihkan ESLint dan selaraskan Jest. Tidak ada source code, konfigurasi, SQL, dependency, atau workflow yang diubah selama audit; hanya laporan audit ini yang diperbarui.
