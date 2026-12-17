@@ -425,35 +425,34 @@ export default function DetailApk() {
     const namaUnduhan = `${idApk}.apk`;
     setPersenUnduhan(0);
     setMengunduh(true);
-    const berkasTujuan = new File(Paths.document, namaUnduhan);
-    const berkasSudahAda = berkasTujuan.exists;
-    const sudahAdaBerkas = berkasSudahAda === true;
-    log.info({ idApk, sudahAdaBerkas });
-    if (sudahAdaBerkas) {
-      berkasTujuan.delete();
-    }
-    const tugasUnduh = File.createDownloadTask(alamatBerkas, berkasTujuan, {
-      onProgress: (kemajuan) => {
-        const totalBaik = kemajuan.bytesWritten;
-        const totalHarapan = kemajuan.totalBytes;
-        const persenHitung =
-          totalHarapan > 0
-            ? Math.round((totalBaik / totalHarapan) * persenMaksimum)
-            : 0;
-        const persenBaru = jepitAngka(persenHitung, 0, persenMaksimum);
-        log.info({ idApk, totalBaik, totalHarapan, persenBaru });
-        setPersenUnduhan(persenBaru);
-      },
-    });
-    berkasUnduhanRef.current = tugasUnduh;
     let berhasilUnduh = false;
     try {
+      const berkasTujuan = new File(Paths.document, namaUnduhan);
+      const berkasSudahAda = berkasTujuan.exists;
+      const sudahAdaBerkas = berkasSudahAda === true;
+      log.info({ idApk, sudahAdaBerkas });
+      if (sudahAdaBerkas) {
+        berkasTujuan.delete();
+      }
+      const tugasUnduh = File.createDownloadTask(alamatBerkas, berkasTujuan, {
+        onProgress: (kemajuan) => {
+          const totalBaik = kemajuan.bytesWritten;
+          const totalHarapan = kemajuan.totalBytes;
+          const persenHitung =
+            totalHarapan > 0
+              ? Math.round((totalBaik / totalHarapan) * persenMaksimum)
+              : 0;
+          const persenBaru = jepitAngka(persenHitung, 0, persenMaksimum);
+          log.info({ idApk, totalBaik, totalHarapan, persenBaru });
+          setPersenUnduhan(persenBaru);
+        },
+      });
+      berkasUnduhanRef.current = tugasUnduh;
       const berkasHasil = await tugasUnduh.downloadAsync();
       berhasilUnduh = berkasHasil !== null;
       log.info({ idApk, berhasilUnduh });
       if (!berhasilUnduh) {
         log.error({ idApk, alasan: 'unduhan tidak menghasilkan berkas' });
-        setMengunduh(false);
         return;
       }
       setPersenUnduhan(persenMaksimum);
@@ -506,6 +505,8 @@ export default function DetailApk() {
   const pilihKoleksi = useCallback((koleksi: KoleksiDummy) => {
     const idKoleksi = koleksi.id;
     log.info({ idKoleksi });
+    setGagalMuatModal(false);
+    setDataUriModal(null);
     setKoleksiDipilih(koleksi);
     setModalTampil(true);
   }, []);

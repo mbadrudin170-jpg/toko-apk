@@ -23,8 +23,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Job-job berikut berdiri sendiri tanpa needs: kegagalan satu job
-  # tidak mencegah job lain berjalan dan hasilnya tampil terpisah.
+  eslint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dengan submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependency
+        run: npm ci
+
+      - name: Siapkan berkas expo-env
+        run: |
+          if [ ! -f expo-env.d.ts ]; then
+            printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+          fi
+
+      - name: Pemeriksaan ESLint
+        run: npm run lint
+
+  jest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout dengan submodule
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependency
+        run: npm ci
+
+      - name: Siapkan berkas expo-env
+        run: |
+          if [ ! -f expo-env.d.ts ]; then
+            printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+          fi
+
+      - name: Pengujian Jest
+        run: npm test -- --ci
+
   typescript:
     runs-on: ubuntu-latest
     steps:
@@ -43,10 +95,6 @@ jobs:
       - name: Install dependency
         run: npm ci
 
-      # expo-env.d.ts berada di .gitignore sehingga tidak ikut checkout CI;
-      # tanpa referensi expo/types, rantai process.env.* dan impor CSS
-      # (@/global.css) kehilangan tipe tambahnya dan pemeriksaan tipe
-      # melaporkan error pada kode yang valid secara lokal.
       - name: Siapkan berkas expo-env
         run: |
           if [ ! -f expo-env.d.ts ]; then

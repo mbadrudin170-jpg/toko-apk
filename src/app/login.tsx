@@ -67,7 +67,14 @@ export default function Login() {
     gambarMentah: string | null,
     emailMentah: string
   ): Promise<void> => {
-    const profilAda = daftarPengguna.some((item) => item.id === idProfil);
+    const keadaanAwal = usePenggunaStore.getState();
+    if (!keadaanAwal.sudahDimuatPengguna) {
+      await keadaanAwal.ambilSemuaPengguna();
+    }
+    const daftarPenggunaTerbaru = usePenggunaStore.getState().daftarPengguna;
+    const profilAda = daftarPenggunaTerbaru.some(
+      (item) => item.id === idProfil
+    );
     const namaRapi = namaMentah?.trim() ?? '';
     const emailRapiProfil = emailMentah.trim();
     const namaProfil =
@@ -122,16 +129,21 @@ export default function Login() {
       const adaGalat = hasil.error !== null;
       const idPenggunaSupabase = hasil.data.user?.id;
       const punyaIdPengguna = idPenggunaSupabase !== undefined;
-      log.info({ adaGalat, punyaIdPengguna, modeDaftarSupabase });
+      const punyaSesiSupabase = hasil.data.session !== null;
+      log.info({
+        adaGalat,
+        punyaIdPengguna,
+        punyaSesiSupabase,
+        modeDaftarSupabase,
+      });
       if (adaGalat) {
         const pesanKesalahan = ambilPesanKesalahan(hasil.error);
         log.error({ pesanKesalahan, modeDaftarSupabase });
         tampilkanGagal(pesanKesalahan);
         return;
       }
-      if (!punyaIdPengguna) {
-        // Pendaftaran berhasil tetapi sesi belum ada (mis. konfirmasi email aktif).
-        log.info({ modeDaftarSupabase });
+      if (!punyaIdPengguna || !punyaSesiSupabase) {
+        log.info({ modeDaftarSupabase, punyaIdPengguna, punyaSesiSupabase });
         tampilkanGagal(
           'Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk lagi.'
         );

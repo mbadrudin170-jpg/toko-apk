@@ -152,12 +152,14 @@ jest.mock('../src/store/koleksi-store', () => ({
       daftarKoleksi: KoleksiDummy[];
       tambahKoleksi: (koleksi: KoleksiDummy) => Promise<void>;
       hapusKoleksi: (id: string) => Promise<void>;
+      sudahDimuatKoleksi: boolean;
     }) => unknown
   ) =>
     pemilih({
       daftarKoleksi: mockDaftarKoleksiLet,
       tambahKoleksi: mockTambahKoleksi,
       hapusKoleksi: mockHapusKoleksi,
+      sudahDimuatKoleksi: true,
     }),
 }));
 

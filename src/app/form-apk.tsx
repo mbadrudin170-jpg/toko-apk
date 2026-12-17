@@ -54,6 +54,9 @@ export default function FormApk() {
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const daftarApk = useApkStore((state) => state.daftarApk);
   const daftarKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
+  const sudahDimuatKoleksi = useKoleksiStore(
+    (state) => state.sudahDimuatKoleksi
+  );
   const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
 
   const tambahApk = useApkStore((state) => state.tambahApk);
@@ -110,9 +113,10 @@ export default function FormApk() {
   const [sedangMengambilUkuran, setSedangMengambilUkuran] = useState(false);
   const [ukuranTidakDiketahui, setUkuranTidakDiketahui] = useState(false);
   const [daftarFoto, setDaftarFoto] = useState<string[]>([]);
-  const [daftarFotoLama, setDaftarFotoLama] = useState<KoleksiDummy[]>(
-    () => koleksiAsliApk
-  );
+  const [daftarFotoLamaOverride, setDaftarFotoLamaOverride] = useState<
+    KoleksiDummy[] | null
+  >(null);
+  const daftarFotoLama = daftarFotoLamaOverride ?? koleksiAsliApk;
   const refApplicationId = useRef<TextInputInstance>(null);
   const refNama = useRef<TextInputInstance>(null);
   const refSubnama = useRef<TextInputInstance>(null);
@@ -134,7 +138,9 @@ export default function FormApk() {
     modeSumber === 'file'
       ? berkasApkTerpilih.length > 0
       : urlApkBaru.length > 0;
+  const koleksiSiapDisimpan = !modeUbahApk || sudahDimuatKoleksi;
   const bisaSimpan =
+    koleksiSiapDisimpan &&
     bolehTambahApk &&
     applicationIdBaru.length > 0 &&
     namaBaru.length > 0 &&
@@ -253,9 +259,11 @@ export default function FormApk() {
     terapkanUkuranByte(byte);
   };
 
-  const tanganiGantiUrl = (teks: string) => {
+  const tanganiGantiUrl = (teks: string): void => {
     setUrlApkTeks(teks);
     if (teks.trim() !== urlApkBaru) {
+      permintaanUkuranRef.current = null;
+      setSedangMengambilUkuran(false);
       setUkuranAngka(0);
       setUkuranTidakDiketahui(true);
     }
@@ -320,6 +328,42 @@ export default function FormApk() {
     await hapusBerkasDariSupabase(bucket, jalur);
   };
 
+  const ambilKonteksUnggahStorage = async (
+    tipeKonten: string
+  ): Promise<{
+    idPengguna: string;
+    headers: Record<string, string>;
+  }> => {
+    if (klienSupabase === null) {
+      throw new Error('Supabase belum dikonfigurasi.');
+    }
+    const hasilSesi = await klienSupabase.auth.getSession();
+    if (hasilSesi.error !== null) {
+      const pesanKesalahan = ambilPesanKesalahan(hasilSesi.error);
+      log.error({ pesanKesalahan, operasi: 'ambilKonteksUnggahStorage' });
+      throw new Error('Sesi pengguna tidak dapat diperiksa.');
+    }
+    const sesi = hasilSesi.data.session;
+    const tokenAkses = sesi?.access_token;
+    const idPengguna = sesi?.user.id;
+    if (
+      tokenAkses === undefined ||
+      tokenAkses.length === 0 ||
+      idPengguna === undefined
+    ) {
+      throw new Error('Silakan masuk kembali sebelum mengunggah berkas.');
+    }
+    return {
+      idPengguna,
+      headers: {
+        apikey: kunciAnonSupabase,
+        Authorization: 'Bearer ' + tokenAkses,
+        'Content-Type': tipeKonten,
+        'x-upsert': 'true',
+      },
+    };
+  };
+
   const ambilUrlApk = async (
     idApkTujuan: string,
     urlApkLama?: string
@@ -343,17 +387,17 @@ export default function FormApk() {
       throw new Error('Supabase belum dikonfigurasi.');
     }
     const berkasFile = new File(berkasApkTerpilih);
-    const jalurBerkas = `${idApkTujuan}.apk`;
-    const urlUnggah = `${urlSupabase}/storage/v1/object/apk-berkas/${jalurBerkas}`;
+    const konteksStorage = await ambilKonteksUnggahStorage(
+      'application/vnd.android.package-archive'
+    );
+    const jalurBerkas = konteksStorage.idPengguna + '/' + idApkTujuan + '.apk';
+    const urlUnggah =
+      urlSupabase + '/storage/v1/object/apk-berkas/' + jalurBerkas;
     const hasilUnggah = await berkasFile.upload(urlUnggah, {
       httpMethod: 'POST',
       uploadType: UploadType.BINARY_CONTENT,
       mimeType: 'application/vnd.android.package-archive',
-      headers: {
-        Authorization: `Bearer ${kunciAnonSupabase}`,
-        'Content-Type': 'application/vnd.android.package-archive',
-        'x-upsert': 'true',
-      },
+      headers: konteksStorage.headers,
     });
     if (hasilUnggah.status >= 400) {
       const pesanKesalahan = hasilUnggah.body || 'Unggahan berkas APK gagal.';
@@ -407,7 +451,7 @@ export default function FormApk() {
     }
     const berkasFile = new File(logoTerpilih);
     const ekstensi = logoTerpilih.split('.').pop() ?? 'png';
-    const jalurLogo = `${idApkTujuan}.${ekstensi}`;
+    const jalurLogo = `${idApkTujuan}-${Crypto.randomUUID()}.${ekstensi}`;
     const urlUnggah = `${urlSupabase}/storage/v1/object/logo-apk/${jalurLogo}`;
     const { data: sesi } = await klienSupabase.auth.getSession();
     const tokenAkses = sesi.session?.access_token ?? '';
@@ -436,21 +480,6 @@ export default function FormApk() {
         jalurLama,
         samaDenganBaru,
       });
-      if (!samaDenganBaru) {
-        await hapusBerkasDariUrlPublik(logoLama, 'logo-apk');
-        log.debug({
-          operasi: 'hapusLogoLamaDijalankan',
-          idApkTujuan,
-          jalurLama,
-        });
-      } else {
-        log.debug({
-          operasi: 'hapusLogoLamaDilewati',
-          idApkTujuan,
-          keterangan:
-            'jalur lama sama dengan jalur baru, objek baru sudah di-upload',
-        });
-      }
     }
     const hasilUrl = klienSupabase.storage
       .from('logo-apk')
@@ -477,7 +506,7 @@ export default function FormApk() {
   const ambilUrlKoleksiFoto = async (
     idApkTujuan: string,
     gambar: string,
-    indeks: number
+    idKoleksiTujuan: string
   ): Promise<string> => {
     if (gambar.startsWith('http://') || gambar.startsWith('https://')) {
       return gambar;
@@ -488,23 +517,19 @@ export default function FormApk() {
     const berkasFile = new File(gambar);
     const ekstensi = (gambar.split('.').pop() ?? 'jpg').toLowerCase();
     const tipeMime = ekstensi === 'png' ? 'image/png' : 'image/jpeg';
-    const jalurFoto = `${idApkTujuan}/${indeks}.${ekstensi}`;
-    const urlUnggah = `${urlSupabase}/storage/v1/object/koleksi-foto/${jalurFoto}`;
-    const { data: sesi } = await klienSupabase.auth.getSession();
-    const tokenAkses = sesi.session?.access_token ?? '';
+    const jalurFoto = idApkTujuan + '/' + idKoleksiTujuan + '.' + ekstensi;
+    const urlUnggah =
+      urlSupabase + '/storage/v1/object/koleksi-foto/' + jalurFoto;
+    const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
     const hasilUnggah = await berkasFile.upload(urlUnggah, {
       httpMethod: 'POST',
       uploadType: UploadType.BINARY_CONTENT,
       mimeType: tipeMime,
-      headers: {
-        Authorization: `Bearer ${tokenAkses}`,
-        'Content-Type': tipeMime,
-        'x-upsert': 'true',
-      },
+      headers: konteksStorage.headers,
     });
     if (hasilUnggah.status >= 400) {
       const pesanKesalahan = hasilUnggah.body || 'Unggahan foto koleksi gagal.';
-      log.error({ idApkTujuan, indeks, pesanKesalahan });
+      log.error({ idApkTujuan, idKoleksiTujuan, pesanKesalahan });
       throw new Error('Unggahan foto koleksi gagal.');
     }
     const hasilUrl = klienSupabase.storage
@@ -514,7 +539,7 @@ export default function FormApk() {
     if (!alamatPublik) {
       throw new Error('Gagal mendapatkan URL publik foto koleksi.');
     }
-    log.debug({ idApkTujuan, indeks, jalurFoto, alamatPublik });
+    log.debug({ idApkTujuan, idKoleksiTujuan, jalurFoto, alamatPublik });
     return alamatPublik;
   };
 
@@ -550,7 +575,7 @@ export default function FormApk() {
     []
   );
 
-  const tanganiHapusFotoLama = async (idKoleksi: string): Promise<void> => {
+  const tanganiHapusFotoLama = (idKoleksi: string): void => {
     const itemDihapus = daftarFotoLama.find((item) => item.id === idKoleksi);
     const daftarFotoLamaBaru = daftarFotoLama.filter(
       (item) => item.id !== idKoleksi
@@ -558,30 +583,30 @@ export default function FormApk() {
     const daftarIdDihapusBaru = idKoleksiYangDihapus.includes(idKoleksi)
       ? idKoleksiYangDihapus
       : [...idKoleksiYangDihapus, idKoleksi];
-    if (itemDihapus) {
-      await hapusBerkasDariUrlPublik(itemDihapus.gambar, 'koleksi-foto');
-      log.debug({
-        idKoleksi,
-        gambar: itemDihapus.gambar,
-        tindakan: 'foto lama dihapus dari storage',
-      });
-    }
-    setDaftarFotoLama(daftarFotoLamaBaru);
+    setDaftarFotoLamaOverride(daftarFotoLamaBaru);
     setIdKoleksiYangDihapus(daftarIdDihapusBaru);
+    log.debug({
+      idKoleksi,
+      gambar: itemDihapus?.gambar,
+      tindakan: 'foto lama ditandai dihapus, storage dibersihkan saat simpan',
+    });
   };
 
   const simpanKoleksiFoto = async (
     idApkTujuan: string,
     nomorAwal: number
   ): Promise<void> => {
-    const jumlahFoto = daftarFoto.length;
-    for (const [indeks, gambar] of daftarFoto.entries()) {
-      const urlFoto = await ambilUrlKoleksiFoto(idApkTujuan, gambar, indeks);
+    let jumlahFotoTerupload = 0;
+    for (const gambar of daftarFoto) {
       const idKoleksiBaru = Crypto.randomUUID();
-      const nomor = nomorAwal + indeks;
+      const urlFoto = await ambilUrlKoleksiFoto(
+        idApkTujuan,
+        gambar,
+        idKoleksiBaru
+      );
+      const nomor = nomorAwal + jumlahFotoTerupload;
       log.debug({
         idApkTujuan,
-        indeks,
         nomor,
         idKoleksi: idKoleksiBaru,
         urlFoto,
@@ -592,8 +617,9 @@ export default function FormApk() {
         idApk: idApkTujuan,
         nomor,
       });
+      jumlahFotoTerupload += 1;
     }
-    log.debug({ idApkTujuan, jumlahFotoTerupload: jumlahFoto });
+    log.debug({ idApkTujuan, jumlahFotoTerupload });
   };
 
   const tanganiSimpanUbahApk = async (): Promise<boolean> => {
@@ -630,14 +656,6 @@ export default function FormApk() {
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return false;
     }
-    if (
-      modeSumber === 'file' &&
-      berkasApkTerpilih.length > 0 &&
-      apkDiubah?.urlApk !== undefined &&
-      apkDiubah.urlApk.length > 0
-    ) {
-      await hapusBerkasDariSupabase('apk-berkas', `${idApk}.apk`);
-    }
     try {
       await ubahApk(idApk, {
         applicationId: applicationIdBaru,
@@ -663,9 +681,12 @@ export default function FormApk() {
     ];
     const jumlahKoleksiDihapus = idKoleksiDihapus.length;
     const jumlahFotoBaru = daftarFoto.length;
+    const koleksiDihapus = koleksiAsliApk.filter((item) =>
+      idKoleksiDihapus.includes(item.id)
+    );
     try {
-      for (const idKoleksi of idKoleksiDihapus) {
-        await hapusKoleksi(idKoleksi);
+      for (const item of koleksiDihapus) {
+        await hapusKoleksi(item.id);
       }
       const koleksiTetap = koleksiAsliApk.filter(
         (item) => !idKoleksiDihapus.includes(item.id)
@@ -691,6 +712,26 @@ export default function FormApk() {
       });
       tampilkanGagal('Gagal menyimpan koleksi foto. Silakan coba lagi.');
       return false;
+    }
+    for (const item of koleksiDihapus) {
+      await hapusBerkasDariUrlPublik(item.gambar, 'koleksi-foto');
+    }
+    const logoLama = apkDiubah?.logo;
+    if (logoLama !== undefined && logoLama.length > 0) {
+      const jalurLogoLama = ekstrakJalurDariUrlPublik(logoLama);
+      const jalurLogoBaru = ekstrakJalurDariUrlPublik(urlLogoResolusi);
+      const logoLamaBerbeda =
+        jalurLogoLama !== null &&
+        jalurLogoBaru !== null &&
+        jalurLogoLama !== jalurLogoBaru;
+      log.debug({
+        operasi: 'bersihkanLogoLamaSetelahUpdate',
+        idApk,
+        logoLamaBerbeda,
+      });
+      if (logoLamaBerbeda) {
+        await hapusBerkasDariUrlPublik(logoLama, 'logo-apk');
+      }
     }
     tampilkanSukses('APK berhasil diubah');
     return true;
