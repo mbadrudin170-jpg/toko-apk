@@ -14,7 +14,7 @@
 | Submodule docs | `3413eec0637174941a7d4713a2a7c4750274cc74` |
 | Submodule shared_react_native | `7fcc62d7f28a104248f9b71814660c8489f3c68` |
 | CI terbaru | [Run #182 / 50042834308](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50042834308) |
-| Commit penyimpanan laporan | Akan dicatat setelah laporan diperbarui |
+| Commit penyimpanan laporan | `76229210cabc1eee62234d626a9073e698d388dc` (commit laporan sebelumnya; commit ini memperbarui metadata laporan) |
 
 ## 2. Ringkasan eksekutif
 
