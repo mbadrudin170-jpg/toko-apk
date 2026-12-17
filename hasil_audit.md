@@ -1,23 +1,24 @@
 # Hasil Audit Kode — toko-apk
 
-**AUDIT PARSIAL.** Audit ulang dilakukan pada branch `main`, commit kode `aca8fefa1a6095f9925420488d7f5ecec5570fc3`, 17 Desember 2026. Laporan ini menggantikan laporan audit sebelumnya. Source code aplikasi tidak diubah; hanya `hasil_audit.md` yang diperbarui.
+**AUDIT PARSIAL.** Audit ulang dilakukan pada branch `main`, commit `d6c690772bab81c71b3d95ea49cccb95a0482067`, 17 Desember 2026. Perbandingan dengan snapshot audit kode sebelumnya (`aca8fefa1a6095f9925420488d7f5ecec5570fc3`) menunjukkan hanya `hasil_audit.md` yang berubah; source code, konfigurasi, tes, SQL, dan workflow tidak berubah. Karena itu temuan kode sebelumnya tetap berlaku pada snapshot ini. Laporan ini diperbarui untuk commit terbaru.
 
 ## 1. Metadata audit
 
 | Item | Hasil |
 |---|---|
 | Repository | [mbadrudin170-jpg/toko-apk](https://github.com/mbadrudin170-jpg/toko-apk) |
-| Branch / commit kode | `main` / `aca8fefa1a6095f9925420488d7f5ecec5570fc3` |
+| Branch / commit yang diperiksa | `main` / `d6c690772bab81c71b3d95ea49cccb95a0482067` |
+| Perbandingan dengan audit kode sebelumnya | 2 commit setelah `aca8fefa`; keduanya hanya mengubah `hasil_audit.md` (tidak ada perubahan file kode) |
 | Stack | Expo SDK 58, React Native 0.88.2, React 19.3, TypeScript 6, Supabase JS 2, Zustand 5, Zod 4 |
 | Inventaris Git | 138 entri pohon, tidak terpotong; 70 file kode/konfigurasi/SQL/workflow/tes |
 | Submodule docs | `3413eec0637174941a7d4713a2a7c4750274cc74` |
 | Submodule shared_react_native | `7fcc62d7f28a104248f9b71814660c8489f3c68` |
 | CI terbaru | [Run #182 / 50042834308](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50042834308) |
-| Commit penyimpanan laporan | Diisi setelah laporan tersimpan |
+| Commit penyimpanan laporan | Akan dicatat setelah laporan diperbarui |
 
 ## 2. Ringkasan eksekutif
 
-CI terbaru pada commit yang sama gagal pada ketiga job: ESLint, Jest, dan TypeScript. ESLint masih gagal karena symlink konfigurasi absolut tidak dapat diikuti di runner. TypeScript gagal karena enam fixture tes belum mengisi properti wajib `jumlahUnduhan`. Jest gagal pada 6 dari 15 suite (32 tes gagal dari 94); penyebab yang terlihat mencakup fixture baris APK yang tidak lagi memenuhi skema Zod, komponen dengan Hooks yang dipanggil langsung dari tes, mock submodule yang tidak menyediakan hook yang dipakai layar Profil, dan ekspektasi label aksesibilitas Login yang tidak ditemukan.
+Run CI terbaru yang tersedia pada branch `main` adalah run #182 dan gagal pada ketiga job: ESLint, Jest, dan TypeScript. `head_sha` run adalah `aca8fefa1a6095f9925420488d7f5ecec5570fc3`, bukan commit laporan terbaru `d6c690772bab81c71b3d95ea49cccb95a0482067`; karena itu run tersebut tidak memvalidasi SHA commit terbaru secara langsung. Namun, perbandingan Git membuktikan dua commit sesudah run hanya mengubah `hasil_audit.md`, sehingga source code yang diuji CI sama dengan source code pada commit saat ini. ESLint gagal karena symlink konfigurasi absolut tidak dapat diikuti di runner. TypeScript gagal karena enam fixture tes belum mengisi properti wajib `jumlahUnduhan`. Jest gagal pada 6 dari 15 suite (32 tes gagal dari 94); penyebab yang terlihat mencakup fixture baris APK yang tidak lagi memenuhi skema Zod, komponen dengan Hooks yang dipanggil langsung dari tes, mock submodule yang tidak menyediakan hook yang dipakai layar Profil, dan ekspektasi label aksesibilitas Login yang tidak ditemukan.
 
 Audit ulang juga menemukan jalur penghitung unduhan belum berfungsi: tampilan selalu menunjukkan angka 100, helper repository memakai `klien.raw()` yang tidak merupakan API Supabase JS, dan jalur unduhan pada layar Detail APK tidak memanggil helper tersebut. Penghapusan ulasan dari store masih hanya mengubah state lokal. Workflow release juga sengaja membolehkan fallback penandatanganan debug bila secret keystore tidak tersedia; ini berisiko menghasilkan APK release yang tidak cocok untuk pembaruan aplikasi berikutnya.
 
@@ -37,9 +38,9 @@ Submodule `docs` pada snapshot proyek dipatok ke SHA `3413eec0637174941a7d4713a2
 
 **Lokasi dan bukti**
 
-- [eslint.config.js](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/eslint.config.js) adalah symlink dengan target `/home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js`.
-- [AGENTS.md](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/AGENTS.md), [MEMORI.md](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/MEMORI.md), dan [.agents](https://github.com/mbadrudin170-jpg/toko-apk/tree/aca8fefa1a6095f9925420488d7f5ecec5570fc3/.agents) juga merupakan symlink absolut ke lokasi yang sama.
-- [Workflow CI](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/.github/workflows/ci.yml#L20-L50) menjalankan `npm run lint`.
+- [eslint.config.js](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/eslint.config.js) adalah symlink dengan target `/home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js`.
+- [AGENTS.md](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/AGENTS.md), [MEMORI.md](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/MEMORI.md), dan [.agents](https://github.com/mbadrudin170-jpg/toko-apk/tree/d6c690772bab81c71b3d95ea49cccb95a0482067/.agents) juga merupakan symlink absolut ke lokasi yang sama.
+- [Workflow CI](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/.github/workflows/ci.yml#L20-L50) menjalankan `npm run lint`.
 - Log [CI run #182](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50042834308) menunjukkan Expo CLI tidak menemukan konfigurasi ESLint, mencoba konfigurasi otomatis, lalu gagal dengan `ENOENT` saat membuka `/home/runner/work/toko-apk/toko-apk/eslint.config.js`.
 
 **Dampak**
@@ -78,9 +79,9 @@ Belum diperbaiki atau diuji ulang. Bukti kegagalan berasal dari CI run #182 yang
 
 **Lokasi dan bukti**
 
-- [Model ApkDummy](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/dummy/apk-dummy.ts#L6-L19) mewajibkan `jumlahUnduhan: number`.
-- [Fixture Beranda](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/index.test.tsx#L66-L85) belum mengisi properti itu pada dua objek APK.
-- [Fixture repository Supabase](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/repo/supabase-crud.test.ts#L273-L350) belum mengisi properti itu pada empat argumen `tambahApk`.
+- [Model ApkDummy](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/dummy/apk-dummy.ts#L6-L19) mewajibkan `jumlahUnduhan: number`.
+- [Fixture Beranda](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/index.test.tsx#L66-L85) belum mengisi properti itu pada dua objek APK.
+- [Fixture repository Supabase](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/repo/supabase-crud.test.ts#L273-L350) belum mengisi properti itu pada empat argumen `tambahApk`.
 - Log job TypeScript CI #182 melaporkan enam `TS2741/TS2345` pada lokasi tersebut.
 
 **Dampak**
@@ -194,11 +195,11 @@ Belum diperbaiki. Selain error tipe, fixture `barisApkSatu` tanpa `jumlah_unduha
 
 **Lokasi dan bukti**
 
-- [Form APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/form-apk.test.tsx#L399-L410) memanggil `FormApk()` langsung; log gagal pada `useMemo`.
-- [Detail APK Pengembang](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/detail-apk-pengembang.test.tsx#L190-L215) memanggil `DetailApkPengembang()` langsung; log gagal pada `useMemo`.
-- [Detail Profil](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/detail-profil.test.tsx#L200-L245) memanggil `DetailProfil()` langsung; log gagal pada `useCallback`.
-- [Tes Login](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/login.test.tsx#L250-L290) juga menjalankan `Login()` langsung melalui `renderLogin`; dua tes tidak menemukan label aksesibilitas yang diharapkan.
-- [Mock komponen Profil](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/test/profil.test.tsx#L42-L48) tidak menyediakan `useDialogKonfirmasiStore`, padahal layar Profil memanggil hook tersebut.
+- [Form APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/form-apk.test.tsx#L399-L410) memanggil `FormApk()` langsung; log gagal pada `useMemo`.
+- [Detail APK Pengembang](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/detail-apk-pengembang.test.tsx#L190-L215) memanggil `DetailApkPengembang()` langsung; log gagal pada `useMemo`.
+- [Detail Profil](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/detail-profil.test.tsx#L200-L245) memanggil `DetailProfil()` langsung; log gagal pada `useCallback`.
+- [Tes Login](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/login.test.tsx#L250-L290) juga menjalankan `Login()` langsung melalui `renderLogin`; dua tes tidak menemukan label aksesibilitas yang diharapkan.
+- [Mock komponen Profil](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/test/profil.test.tsx#L42-L48) tidak menyediakan `useDialogKonfirmasiStore`, padahal layar Profil memanggil hook tersebut.
 - [Run CI #182](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50042834308) melaporkan 6 suite gagal, 9 lulus; 32 tes gagal dan 62 lulus. Suite gagal: `test/repo/supabase-crud.test.ts`, `test/detail-apk-pengembang.test.tsx`, `test/login.test.tsx`, `test/detail-profil.test.tsx`, `test/profil.test.tsx`, dan `test/form-apk.test.tsx`.
 
 **Dampak**
@@ -217,11 +218,11 @@ Hanya CI run #182 diperiksa. Tes lokal tidak dijalankan.
 
 **Lokasi dan bukti**
 
-- [Model APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/dummy/apk-dummy.ts#L6-L19) dan [pemetaan repository APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/repo/apk-repo.ts#L25-L58) sudah menyediakan `jumlahUnduhan`.
-- [Komponen statistik Detail APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/app/detail-apk.tsx#L155-L180) selalu memformat angka literal `100`, bukan nilai dari `apk.jumlahUnduhan`.
-- [Helper catatUnduhan](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/repo/apk-repo.ts#L170-L198) memakai `klien.raw(ekspresi)` setelah memaksa klien menjadi `any` dan menonaktifkan diagnostic ESLint. Supabase JS client yang dipakai tidak menyediakan API `raw()` tersebut.
-- [Alur unduhan layar Detail APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/app/detail-apk.tsx#L735-L835) mengunduh dan membuka APK, tetapi tidak memanggil `catatUnduhan`. Store APK juga belum mengekspos aksi pencatatan unduhan.
-- [Policy update APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/supabase/schema.sql#L260-L278) hanya mengizinkan pemilik APK memperbarui barisnya. Jadi update langsung oleh pengguna umum juga akan ditolak RLS.
+- [Model APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/dummy/apk-dummy.ts#L6-L19) dan [pemetaan repository APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/repo/apk-repo.ts#L25-L58) sudah menyediakan `jumlahUnduhan`.
+- [Komponen statistik Detail APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/app/detail-apk.tsx#L155-L180) selalu memformat angka literal `100`, bukan nilai dari `apk.jumlahUnduhan`.
+- [Helper catatUnduhan](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/repo/apk-repo.ts#L170-L198) memakai `klien.raw(ekspresi)` setelah memaksa klien menjadi `any` dan menonaktifkan diagnostic ESLint. Supabase JS client yang dipakai tidak menyediakan API `raw()` tersebut.
+- [Alur unduhan layar Detail APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/app/detail-apk.tsx#L735-L835) mengunduh dan membuka APK, tetapi tidak memanggil `catatUnduhan`. Store APK juga belum mengekspos aksi pencatatan unduhan.
+- [Policy update APK](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/supabase/schema.sql#L260-L278) hanya mengizinkan pemilik APK memperbarui barisnya. Jadi update langsung oleh pengguna umum juga akan ditolak RLS.
 
 **Dampak**
 
@@ -338,9 +339,9 @@ Belum diperbaiki atau diuji. Tes Detail APK saat ini justru mengharapkan angka `
 
 **Lokasi dan bukti**
 
-- [Store ulasan](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/store/ulasan-store.ts#L12-L25) mendeklarasikan `hapusUlasan` sebagai fungsi sinkron.
-- [Implementasi hapus store](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/store/ulasan-store.ts#L58-L68) hanya menyaring array Zustand.
-- [Repository ulasan](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/src/repo/ulasan-repo.ts#L145-L155) sudah memiliki fungsi `hapusUlasan(id)` ke Supabase.
+- [Store ulasan](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/store/ulasan-store.ts#L12-L25) mendeklarasikan `hapusUlasan` sebagai fungsi sinkron.
+- [Implementasi hapus store](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/store/ulasan-store.ts#L58-L68) hanya menyaring array Zustand.
+- [Repository ulasan](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/src/repo/ulasan-repo.ts#L145-L155) sudah memiliki fungsi `hapusUlasan(id)` ke Supabase.
 - Aksi tambah ulasan sekarang sudah memanggil repository; temuan lama yang menyatakan tambah dan hapus sama-sama lokal sudah tidak sepenuhnya benar.
 
 **Dampak**
@@ -389,8 +390,8 @@ Belum diperbaiki atau diuji. Tambahkan tes store untuk sukses, kegagalan reposit
 
 **Lokasi dan bukti**
 
-- [Workflow release](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/.github/workflows/release.yml#L48-L90) secara eksplisit melewati penyiapan keystore jika `ANDROID_KEYSTORE_BASE64` kosong dan tetap melanjutkan build serta unggah release.
-- [Plugin signing](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/plugins/withSigningKeystore.js#L6-L43) tidak menyuntikkan konfigurasi signing bila salah satu dari empat variabel signing tidak tersedia; komentar plugin menyatakan build memakai signing debug bawaan.
+- [Workflow release](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/.github/workflows/release.yml#L48-L90) secara eksplisit melewati penyiapan keystore jika `ANDROID_KEYSTORE_BASE64` kosong dan tetap melanjutkan build serta unggah release.
+- [Plugin signing](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/plugins/withSigningKeystore.js#L6-L43) tidak menyuntikkan konfigurasi signing bila salah satu dari empat variabel signing tidak tersedia; komentar plugin menyatakan build memakai signing debug bawaan.
 
 **Dampak**
 
@@ -431,9 +432,9 @@ Belum diperbaiki atau diuji. Tidak ada workflow build/release yang dijalankan at
 
 **Lokasi dan bukti**
 
-- [README bagian fitur/data](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/README.md#L10-L20) menyatakan tambah dan hapus ulasan sama-sama lokal, padahal tambah sekarang memanggil repository; hanya hapus store yang masih lokal.
-- [README bagian RLS](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/README.md#L45-L70) menyatakan policy belum membatasi pemilik, sedangkan [schema SQL](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/supabase/schema.sql#L250-L314) sudah memiliki policy pemilik untuk tabel dan policy folder untuk Storage.
-- Bagian workflow README menyebut CI hanya memeriksa TypeScript, padahal [workflow CI](https://github.com/mbadrudin170-jpg/toko-apk/blob/aca8fefa1a6095f9925420488d7f5ecec5570fc3/.github/workflows/ci.yml#L20-L90) memiliki tiga job: ESLint, Jest, dan TypeScript.
+- [README bagian fitur/data](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/README.md#L10-L20) menyatakan tambah dan hapus ulasan sama-sama lokal, padahal tambah sekarang memanggil repository; hanya hapus store yang masih lokal.
+- [README bagian RLS](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/README.md#L45-L70) menyatakan policy belum membatasi pemilik, sedangkan [schema SQL](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/supabase/schema.sql#L250-L314) sudah memiliki policy pemilik untuk tabel dan policy folder untuk Storage.
+- Bagian workflow README menyebut CI hanya memeriksa TypeScript, padahal [workflow CI](https://github.com/mbadrudin170-jpg/toko-apk/blob/d6c690772bab81c71b3d95ea49cccb95a0482067/.github/workflows/ci.yml#L20-L90) memiliki tiga job: ESLint, Jest, dan TypeScript.
 
 **Dampak**
 
@@ -476,7 +477,7 @@ Belum diperbarui. README hanya dinilai terhadap source code dan workflow pada co
 
 ## 6. Status CI terbaru
 
-Hanya satu run CI paling baru pada branch `main` yang diperiksa. Riwayat run sebelumnya tidak diperiksa.
+Hanya satu run CI paling baru pada branch `main` yang diperiksa. Riwayat run sebelumnya tidak diperiksa. Run ini tidak memiliki SHA identik dengan commit terbaru karena dua commit berikutnya hanya memperbarui laporan audit; source code tidak berubah di antara kedua SHA tersebut.
 
 | Item | Hasil |
 |---|---|
@@ -485,7 +486,7 @@ Hanya satu run CI paling baru pada branch `main` yang diperiksa. Riwayat run seb
 | Waktu | 2026-12-17 11:31:28 UTC (18:31:28 WIB) |
 | Event / branch | `push` / `main` |
 | Status / conclusion | completed / failure |
-| Head SHA | `aca8fefa1a6095f9925420488d7f5ecec5570fc3` — sama dengan commit audit |
+| Head SHA | `aca8fefa1a6095f9925420488d7f5ecec5570fc3` — berbeda dari commit terbaru `d6c690772bab81c71b3d95ea49cccb95a0482067`; perbandingan commit memastikan perubahan setelah run hanya pada laporan audit, bukan source code |
 | ESLint | failure — symlink absolut membuat `eslint.config.js` tidak ditemukan pada runner |
 | Jest | failure — 6 suite gagal, 9 lulus; 32 tes gagal, 62 lulus |
 | TypeScript | failure — enam fixture tes tidak memiliki properti wajib `jumlahUnduhan` |
