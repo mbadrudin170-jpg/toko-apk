@@ -66,10 +66,10 @@ export default function Cari() {
     log.info({ kataCari, jumlahHasilCari });
   }, [kataCari, jumlahHasilCari]);
 
-  const kosongkanKataCari = useCallback(() => {
+  const kosongkanKataCari = () => {
     log.debug({ kataCari });
     setKataCari('');
-  }, [kataCari]);
+  };
 
   const pemisahItem = useCallback(() => <SizedBox height={Spacing.one} />, []);
 
