@@ -502,14 +502,12 @@ export default function FormApk() {
       0,
       MAKS_FOTO_KOLEKSI
     );
-    const jumlahFoto = daftarFotoBaru.length;
     setDaftarFoto(daftarFotoBaru);
   };
 
   const tanganiHapusFoto = (indeksFoto: number) => {
     const daftarFotoBaru = [...daftarFoto];
     daftarFotoBaru.splice(indeksFoto, 1);
-    const jumlahFotoSesudahHapus = daftarFotoBaru.length;
     setDaftarFoto(daftarFotoBaru);
   };
 
@@ -589,7 +587,6 @@ export default function FormApk() {
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return false;
     }
-    const punyaUrlApk = urlApkResolusi.length > 0;
     if (
       modeSumber === 'file' &&
       berkasApkTerpilih.length > 0 &&
@@ -682,7 +679,6 @@ export default function FormApk() {
       tampilkanGagal('Gagal menyimpan APK. Silakan coba lagi.');
       return false;
     }
-    const punyaUrlApk = urlApkResolusi.length > 0;
     try {
       await tambahApk(
         {
@@ -714,14 +710,12 @@ export default function FormApk() {
       tampilkanGagal('Gagal menyimpan koleksi foto. Silakan coba lagi.');
       return false;
     }
-    const jumlahFotoKoleksi = daftarFoto.length;
     tampilkanSukses('APK berhasil ditambahkan');
     return true;
   };
 
   const tanganiSimpan = async () => {
     if (!sudahMasuk) {
-      const alasanButuhLogin = 'belum masuk';
       router.push('/login');
       return;
     }
