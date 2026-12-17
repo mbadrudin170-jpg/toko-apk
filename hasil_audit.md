@@ -62,6 +62,35 @@ Metode: pembacaan file pada commit tetap, penelusuran alur layar → store → r
 -- Hapus policy tulis lama. Policy permissive lama harus dihapus karena
 -- beberapa policy permissive pada operasi yang sama digabung dengan OR.
 
+-- Hapus juga policy versi perbaikan agar blok ini aman dijalankan ulang.
+drop policy if exists "pengguna hanya ditulis pemilik" on public.pengguna;
+drop policy if exists "pengguna hanya diubah pemilik" on public.pengguna;
+drop policy if exists "pengguna hanya dihapus pemilik" on public.pengguna;
+
+drop policy if exists "apk hanya ditulis pemilik" on public.apk;
+drop policy if exists "apk hanya diubah pemilik" on public.apk;
+drop policy if exists "apk hanya dihapus pemilik" on public.apk;
+
+drop policy if exists "koleksi hanya ditulis pemilik apk" on public.koleksi;
+drop policy if exists "koleksi hanya diubah pemilik apk" on public.koleksi;
+drop policy if exists "koleksi hanya dihapus pemilik apk" on public.koleksi;
+
+drop policy if exists "ulasan hanya ditulis pemilik" on public.ulasan;
+drop policy if exists "ulasan hanya diubah pemilik" on public.ulasan;
+drop policy if exists "ulasan hanya dihapus pemilik" on public.ulasan;
+
+drop policy if exists "berkas apk hanya diunggah pemilik" on storage.objects;
+drop policy if exists "berkas apk hanya diubah pemilik" on storage.objects;
+drop policy if exists "berkas apk hanya dihapus pemilik" on storage.objects;
+
+drop policy if exists "logo apk hanya diunggah pemilik" on storage.objects;
+drop policy if exists "logo apk hanya diubah pemilik" on storage.objects;
+drop policy if exists "logo apk hanya dihapus pemilik" on storage.objects;
+
+drop policy if exists "foto koleksi hanya diunggah pemilik" on storage.objects;
+drop policy if exists "foto koleksi hanya diubah pemilik" on storage.objects;
+drop policy if exists "foto koleksi hanya dihapus pemilik" on storage.objects;
+
 drop policy if exists "pengguna hanya diubah pengguna masuk" on public.pengguna;
 drop policy if exists "pengguna hanya ditulis pengguna masuk" on public.pengguna;
 drop policy if exists "pengguna hanya dihapus pengguna masuk" on public.pengguna;
