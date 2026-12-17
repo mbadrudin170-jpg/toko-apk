@@ -1,20 +1,28 @@
 # Hasil Audit Kode — toko-apk
 
-**AUDIT PARSIAL.** Audit mengacu pada branch main, commit 059ca49bc31317b540fb669dc7e4f9aa4a2f6591, tanggal 17 Desember 2026. Tujuh commit masuk sejak audit sebelumnya. Tidak ada source code, konfigurasi, SQL, dependency, atau workflow yang diubah.
+**AUDIT PARSIAL — PEMERIKSAAN ULANG.** Audit mengacu pada branch `main`, commit `fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd`, tanggal 17 Desember 2026. Snapshot terbaru dan CI terbaru telah diperiksa ulang. Hanya `hasil_audit.md` yang diperbarui; source code, konfigurasi, SQL, dependency, dan workflow tidak diubah.
+
+## Pemeriksaan ulang snapshot terbaru — 17 Desember 2026
+
+- Commit yang diaudit: fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd.
+- Perubahan sejak laporan sebelumnya: src/app/(tabs)/cari.tsx menghapus setSaranVisible(false) saat mengosongkan kata cari; hasil saran tetap tersembunyi karena daftar saran menjadi kosong ketika kata kunci kosong. src/app/detail-apk.tsx mengubah pemeriksaan gambar menjadi optional chaining (gambar?.startsWith('file://')) dan menetapkan daftar ulasan dengan horizontal={false}. Perubahan ini sudah tercermin dalam snapshot terbaru.
+- Perbaikan daftar ulasan dan gambar tersebut tidak menutup temuan keamanan, release signing, ESLint, Jest, koleksi batch, atau penyimpanan ulasan.
+- Temuan P2-04 pada laporan lama harus dibaca dengan lokasi terbaru: helper autentikasi unggah tersedia di src/app/form-apk.tsx:122-156, tetapi ambilUrlLogo pada baris 512-576 masih mengambil sesi sendiri, mengisi ID pengguna kosong, tidak menyertakan apikey, dan selalu memakai MIME PNG. simpanKoleksiFoto pada baris 437-475 sudah memakai helper, tetapi path belum memuat ID pengguna. Blok solusi lama yang memperkenalkan fungsi bernama ambilUrlKoleksiFoto bukan pengganti langsung; terapkan prinsip path pemilik pada fungsi aktual simpanKoleksiFoto dan uji bersama migrasi policy Storage. Kode pengganti lengkap untuk fungsi aktual belum dicantumkan pada laporan ini karena format/MIME yang didukung perlu diselaraskan dengan metadata aset picker terlebih dahulu.
+- Pengujian statis lokal, Jest lokal, Prettier, build Android, tes perangkat, dan migrasi SQL tidak dijalankan. Tidak ada workflow yang dipicu oleh audit.
 
 ## Metadata dan cakupan
 
 | Item | Hasil |
 |---|---|
 | Repository | https://github.com/mbadrudin170-jpg/toko-apk |
-| Branch dan commit | main / 059ca49bc31317b540fb669dc7e4f9aa4a2f6591 |
+| Branch dan commit | main / fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd |
 | Stack | Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6, Supabase JS 2, Zustand 5 |
-| Inventaris | Pohon Git lengkap, 108 berkas biasa; 65 berkas kode/konfigurasi/SQL/workflow/tes |
-| docs submodule | d44e5614523d62d6997063b7135c694a60062364 |
+| Inventaris | Pohon Git tidak terpotong; 109 blob terlacak, 67 berkas kode/konfigurasi/SQL/workflow/tes |
+| docs submodule | `debb8b46d7c04875fc44875bb315e451ea385869` |
 | shared_react_native submodule | 7fcc62d7f28a104248f9b71814660c8489f3c68d; isi tidak diaudit |
 | referensi_github | Tidak ditemukan |
 
-Masalah checkout docs yang tercatat pada audit sebelumnya sudah terselesaikan. Isi shared_react_native tidak diaudit karena di luar cakupan. Audit parsial karena tidak semua berkas dan cabang source dapat ditelusuri menyeluruh.
+Submodule `docs` terpasang pada SHA `debb8b46d7c04875fc44875bb315e451ea385869`; root `AGENTS.md` dan `MEMORI.md` mengarah ke submodule tersebut. Isi `shared_react_native` tidak dapat diaudit karena repository privat tidak tersedia melalui koneksi ini. Folder `referensi_github/` tidak ditemukan. Audit tetap parsial karena tidak seluruh implementasi, dependensi privat, dan jalur runtime dapat diperiksa.
 
 ## Ringkasan temuan
 
@@ -23,7 +31,7 @@ Masalah checkout docs yang tercatat pada audit sebelumnya sudah terselesaikan. I
 | P1-01 | Kritis | RLS tabel dan Storage tidak membatasi kepemilikan data |
 | P1-02 | Tinggi | Release dapat diterbitkan dengan penandatanganan debug |
 | P2-01 | Tinggi | Symlink ESLint memakai path absolut dan gagal di runner |
-| P2-02 | Tinggi | Jest gagal 33 dari 88 tes akibat mock/ekspektasi lama |
+| P2-02 | Tinggi | CI terbaru: 6 suite Jest gagal; 29 dari 80 tes gagal akibat mock/tes yang tidak sesuai dan hook dipanggil di luar renderer |
 | P2-03 | Sedang | Operasi koleksi massal dapat tersimpan sebagian |
 | P2-04 | Sedang | Unggah logo mengabaikan helper autentikasi dan selalu memakai MIME PNG |
 | P3-01 | Rendah | Tambah/hapus ulasan pada store hanya mengubah state lokal |
@@ -36,15 +44,20 @@ Masalah checkout docs yang tercatat pada audit sebelumnya sudah terselesaikan. I
 
 **Bukti**
 
-- [supabase/schema.sql:107-184](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/schema.sql#L107-L184): policy tulis Storage hanya memeriksa auth.uid() IS NOT NULL.
-- [supabase/schema.sql:197-278](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/schema.sql#L197-L278): policy tulis tabel hanya memeriksa pengguna sudah login.
-- [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/pengguna.sql#L40-L60): skrip terpisah dapat memasang kembali policy profil yang longgar.
-- [src/app/form-apk.tsx:96-101](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L96-L101) dan [src/app/form-apk.tsx:799-810](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L799-L810): ID route belum dicocokkan dengan sesi.
-- [src/repo/baris-supabase.ts:21-36](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/baris-supabase.ts#L21-L36) dan [src/repo/pengguna-repo.ts:75-124](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/pengguna-repo.ts#L75-L124): field boleh_tambah_apk dapat dikirim saat insert/update. [src/app/login.tsx:64-95](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/login.tsx#L64-L95) memberikan true kepada akun baru.
+- [supabase/schema.sql:107-184](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/schema.sql#L107-L184): policy tulis Storage hanya memeriksa auth.uid() IS NOT NULL.
+- [supabase/schema.sql:197-278](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/schema.sql#L197-L278): policy tulis tabel hanya memeriksa pengguna sudah login.
+- [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/pengguna.sql#L40-L60): skrip terpisah dapat memasang kembali policy profil yang longgar.
+- [src/app/form-apk.tsx:96-101](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L96-L101) dan [src/app/form-apk.tsx:799-810](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L799-L810): ID route belum dicocokkan dengan sesi.
+- [src/repo/baris-supabase.ts:21-36](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/baris-supabase.ts#L21-L36) dan [src/repo/pengguna-repo.ts:75-124](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/pengguna-repo.ts#L75-L124): field boleh_tambah_apk dapat dikirim saat insert/update. [src/app/login.tsx:64-95](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/login.tsx#L64-L95) memberikan true kepada akun baru.
+
+**Bukti tambahan pada snapshot terbaru**
+
+- [src/app/login.tsx:64-95](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/login.tsx#L64-L95) membuat profil baru dengan `bolehTambahApk: true` untuk semua akun baru.
+- [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/pengguna.sql#L40-L60) memasang kembali kebijakan profil yang sama longgarnya bila skrip bantuan ini dijalankan.
 
 **Dampak**
 
-Akun terautentikasi berpotensi mengubah atau menghapus data serta objek Storage milik akun lain. Status login bukan bukti kepemilikan. Field boleh_tambah_apk merupakan hak istimewa; apabila hanya pengembang terpilih yang boleh unggah, klien tidak boleh memberi izin itu kepada dirinya sendiri.
+Akun terautentikasi berpotensi mengubah atau menghapus data serta objek Storage milik akun lain. Status login bukan bukti kepemilikan. Selain itu, semua akun baru diberi flag unggah di sisi aplikasi, sementara policy database tidak membatasi hak tersebut. Field `boleh_tambah_apk` merupakan hak istimewa; akun baru seharusnya mendapat nilai `false` dan hanya proses admin tepercaya yang dapat mengubahnya.
 
 **Solusi SQL**
 
@@ -195,7 +208,7 @@ COMMIT;
 
 Policy SELECT publik tetap dipertahankan. Migrasi belum diuji; tinjau kemungkinan kebutuhan helper SECURITY DEFINER terkontrol untuk subquery RLS. Uji dua akun sebelum produksi. Objek lama harus dipindahkan atau dihapus secara administratif sesuai format path baru.
 
-Ganti tipe TabelPengguna pada [src/repo/baris-supabase.ts:21-36](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/baris-supabase.ts#L21-L36):
+Ganti tipe TabelPengguna pada [src/repo/baris-supabase.ts:21-36](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/baris-supabase.ts#L21-L36):
 
 ~~~ts
 export type TabelPengguna = {
@@ -206,7 +219,7 @@ export type TabelPengguna = {
 };
 ~~~
 
-Ganti fungsi repository pada [src/repo/pengguna-repo.ts:75-124](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/pengguna-repo.ts#L75-L124):
+Ganti fungsi repository pada [src/repo/pengguna-repo.ts:75-124](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/pengguna-repo.ts#L75-L124):
 
 ~~~ts
 export async function tambahPengguna(pengguna: PenggunaDummy): Promise<void> {
@@ -240,31 +253,31 @@ export async function ubahPengguna(
 }
 ~~~
 
-Pada [src/app/login.tsx:89-95](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/login.tsx#L89-L95), ubah izin akun baru menjadi false. Pada [src/app/form-apk.tsx:799-810](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L799-L810), samakan ID parameter dengan sesi:
+Pada [src/app/login.tsx:89-95](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/login.tsx#L89-L95), ubah izin akun baru menjadi false. Pada [src/app/form-apk.tsx:799-810](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L799-L810), samakan ID parameter dengan sesi:
 
 ~~~ts
 const tanpaIdPenggunaTambah =
   !modeUbahApk && (id === undefined || id !== idPenggunaMasuk);
 ~~~
 
-Skrip [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/pengguna.sql#L40-L60) juga harus mengganti policy tulis profil lama dengan REVOKE/GRANT kolom dan policy insert/update milik sendiri. Tidak boleh memasang kembali policy hanya-login. Dokumentasi: https://supabase.com/docs/guides/database/postgres/row-level-security dan https://supabase.com/docs/guides/storage/security/access-control.
+Skrip [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/pengguna.sql#L40-L60) juga harus mengganti policy tulis profil lama dengan REVOKE/GRANT kolom dan policy insert/update milik sendiri. Tidak boleh memasang kembali policy hanya-login. Dokumentasi: https://supabase.com/docs/guides/database/postgres/row-level-security dan https://supabase.com/docs/guides/storage/security/access-control.
 
 ---
 
 ## P1-02 — Workflow release dapat memakai tanda tangan debug
 
-Bukti: [.github/workflows/release.yml:56-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/release.yml#L56-L104) melewati setup keystore jika secret kosong; [.github/workflows/release.yml:108-160](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/release.yml#L108-L160) tetap membangun dan mengunggah APK. [plugins/withSigningKeystore.js:6-40](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/plugins/withSigningKeystore.js#L6-L40) tidak memasang konfigurasi signing jika variabel belum lengkap.
+Bukti: [.github/workflows/release.yml:56-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/.github/workflows/release.yml#L56-L104) melewati setup keystore jika secret kosong; [.github/workflows/release.yml:108-160](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/.github/workflows/release.yml#L108-L160) tetap membangun dan mengunggah APK. [plugins/withSigningKeystore.js:6-40](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/plugins/withSigningKeystore.js#L6-L40) tidak memasang konfigurasi signing jika variabel belum lengkap.
 
 Dampak: APK release dapat terbit dengan sertifikat debug; pembaruan berikutnya dengan sertifikat produksi dapat ditolak Android.
 
-Tambahkan validasi sebelum setup keystore:
+Tambahkan validasi sebelum setup keystore agar ketiga secret wajib tersedia. Ganti langkah setup keystore yang sekarang mengizinkan fallback debug dengan validasi berikut:
 
 ~~~yaml
       - name: Validasi secret penandatanganan release
         env:
-          ANDROID_KEYSTORE_BASE64: SECRET_BASE64
-          ANDROID_KEYSTORE_PASSWORD: SECRET_PASSWORD
-          ANDROID_KEY_PASSWORD: SECRET_KEY_PASSWORD
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -282,7 +295,7 @@ Ganti tiga placeholder env dengan GitHub Secrets proyek. Rilis harus gagal sebel
 
 ## P2-01 — Symlink ESLint memakai path absolut
 
-[eslint.config.js](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/eslint.config.js) menunjuk ke path mesin /home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js. Konfigurasi berada pada [docs/react_expo/eslint.config.js](https://github.com/mbadrudin170-jpg/docs/blob/d44e5614523d62d6997063b7135c694a60062364/react_expo/eslint.config.js). Job [ci.yml:25-52](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml#L25-L52) gagal ENOENT.
+[eslint.config.js](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/eslint.config.js) menunjuk ke path mesin /home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js. Konfigurasi berada pada [docs/react_expo/eslint.config.js](https://github.com/mbadrudin170-jpg/docs/blob/debb8b46d7c04875fc44875bb315e451ea385869/react_expo/eslint.config.js). Job [ci.yml:25-52](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/.github/workflows/ci.yml#L25-L52) gagal ENOENT.
 
 Ganti target symlink menjadi relatif:
 
@@ -298,14 +311,14 @@ Pertahankan mode symlink Git 120000. Belum diterapkan.
 
 ## P2-02 — Jest gagal karena mock dan ekspektasi lama
 
-CI terbaru mencatat 6 suite gagal, 7 suite lulus; 33 tes gagal dan 55 lulus dari 88 tes. Job TypeScript lulus.
+CI terbaru adalah [run #178 / 50028460963](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50028460963), dengan SHA yang sama seperti commit audit. Hasil aktual: 6 suite gagal, 7 lulus; 29 tes gagal dan 51 lulus dari 80 tes. Job TypeScript lulus. Job ESLint gagal karena symlink konfigurasi tidak ditemukan. Log Jest menunjukkan `Fonts.mono` tidak tersedia pada `test/detail-apk.test.tsx`; `Invalid hook call` pada `test/detail-apk-pengembang.test.tsx`, `test/detail-profil.test.tsx`, dan `test/form-apk.test.tsx`; mock `useDialogKonfirmasiStore` tidak tersedia pada `test/profil.test.tsx`; serta ekspektasi tombol pengguna lokal yang sudah tidak cocok dengan layar login Supabase/Google pada `test/login.test.tsx`. Tes `cari` yang sebelumnya gagal sudah tidak termasuk suite gagal terbaru. Solusi renderer untuk tes hook belum dapat dipastikan tanpa memeriksa ketersediaan renderer yang kompatibel dengan React 19.3 dan submodule privat.
 
-1. [src/app/detail-apk.tsx:361-396](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/detail-apk.tsx#L361-L396) membaca daftarKoleksiStore, sedangkan [test/detail-apk.test.tsx:190-194](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/detail-apk.test.tsx#L190-L194) menyediakan daftarKoleksi.
-2. [src/app/form-apk.tsx:48-64](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L48-L64) memakai daftarKoleksiStore dan method batch, sedangkan [test/form-apk.test.tsx:149-164](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/form-apk.test.tsx#L149-L164) masih mock API lama.
-3. [src/app/detail-apk-pengembang.tsx:29-31](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/detail-apk-pengembang.tsx#L29-L31) memanggil store tanpa selector, sedangkan [test/detail-apk-pengembang.test.tsx:76-86](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/detail-apk-pengembang.test.tsx#L76-L86) menganggap selector selalu tersedia.
-4. [src/app/(tabs)/profil.tsx:43-47](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/(tabs)/profil.tsx#L43-L47) memakai useDialogKonfirmasiStore, tetapi [test/profil.test.tsx:44-49](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/profil.test.tsx#L44-L49) tidak mock hook tersebut.
-5. [src/app/detail-profil.tsx:98-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/detail-profil.tsx#L98-L103) memakai useCallback, tetapi [test/detail-profil.test.tsx:206-239](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/detail-profil.test.tsx#L206-L239) memanggil komponen langsung tanpa renderer React.
-6. [src/app/login.tsx:238-320](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/login.tsx#L238-L320) menampilkan login email/Supabase dan Google, tetapi [test/login.test.tsx:276-296](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/login.test.tsx#L276-L296) masih mencari tombol profil lokal. Mock [test/login.test.tsx:167-178](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/login.test.tsx#L167-L178) tidak menyediakan getState dan method pemuatan pengguna.
+1. [src/app/detail-apk.tsx:361-396](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/detail-apk.tsx#L361-L396) membaca daftarKoleksiStore, sedangkan [test/detail-apk.test.tsx:190-194](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/detail-apk.test.tsx#L190-L194) menyediakan daftarKoleksi.
+2. [src/app/form-apk.tsx:48-64](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L48-L64) memakai daftarKoleksiStore dan method batch, sedangkan [test/form-apk.test.tsx:149-164](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/form-apk.test.tsx#L149-L164) masih mock API lama.
+3. [src/app/detail-apk-pengembang.tsx:29-31](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/detail-apk-pengembang.tsx#L29-L31) memanggil store tanpa selector, sedangkan [test/detail-apk-pengembang.test.tsx:76-86](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/detail-apk-pengembang.test.tsx#L76-L86) menganggap selector selalu tersedia.
+4. [src/app/(tabs)/profil.tsx:43-47](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/(tabs)/profil.tsx#L43-L47) memakai useDialogKonfirmasiStore, tetapi [test/profil.test.tsx:44-49](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/profil.test.tsx#L44-L49) tidak mock hook tersebut.
+5. [src/app/detail-profil.tsx:98-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/detail-profil.tsx#L98-L103) memakai useCallback, tetapi [test/detail-profil.test.tsx:206-239](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/detail-profil.test.tsx#L206-L239) memanggil komponen langsung tanpa renderer React.
+6. [src/app/login.tsx:238-320](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/login.tsx#L238-L320) menampilkan login email/Supabase dan Google, tetapi [test/login.test.tsx:276-296](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/login.test.tsx#L276-L296) masih mencari tombol profil lokal. Mock [test/login.test.tsx:167-178](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/test/login.test.tsx#L167-L178) tidak menyediakan getState dan method pemuatan pengguna.
 
 Sebagian besar ini adalah mismatch mock/tes, bukan bukti store produksi mengembalikan undefined.
 
@@ -422,7 +435,7 @@ Verifikasi yang direkomendasikan: npm test -- --ci. Tidak dijalankan ulang selam
 
 ## P2-03 — Operasi koleksi massal dapat tersimpan sebagian
 
-[src/store/koleksi-store.ts:81-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/koleksi-store.ts#L81-L103) menjalankan insert per item dengan Promise.all. [src/store/koleksi-store.ts:121-145](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/koleksi-store.ts#L121-L145) juga menjalankan delete terpisah. Jika satu request gagal, operasi lain mungkin telah berhasil di server dan state lokal tidak diperbarui.
+[src/store/koleksi-store.ts:81-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/store/koleksi-store.ts#L81-L103) menjalankan insert per item dengan Promise.all. [src/store/koleksi-store.ts:121-145](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/store/koleksi-store.ts#L121-L145) juga menjalankan delete terpisah. Jika satu request gagal, operasi lain mungkin telah berhasil di server dan state lokal tidak diperbarui.
 
 **Solusi repository batch**
 
@@ -518,7 +531,7 @@ Satu request metadata mengurangi risiko perubahan batch parsial. Upload Storage 
 
 ## P2-04 — Unggah logo tidak memakai helper autentikasi Storage
 
-[src/app/form-apk.tsx:335-369](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L335-L369) sudah menyediakan helper autentikasi Storage. Namun [src/app/form-apk.tsx:422-509](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L422-L509) mengunggah logo tanpa helper, mengabaikan error sesi, tidak mengirim apikey, dan selalu memakai MIME PNG. [src/app/form-apk.tsx:510-549](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L510-L549) memakai helper untuk foto koleksi tetapi path belum memuat folder pemilik.
+[src/app/form-apk.tsx:122-156](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L122-L156) sudah menyediakan helper autentikasi Storage. Namun [src/app/form-apk.tsx:512-576](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L512-L576) mengunggah logo tanpa helper, mengabaikan error sesi, tidak mengirim apikey, dan selalu memakai MIME PNG. [src/app/form-apk.tsx:437-475](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L437-L475) memakai helper untuk foto koleksi tetapi path belum memuat folder pemilik.
 
 **Solusi: ganti fungsi ambilUrlLogo**
 
@@ -636,7 +649,7 @@ Kode foto koleksi membatasi PNG/JPG/JPEG. Untuk HEIC atau WebP, teruskan MIME as
 
 ## P3-01 — Store ulasan belum menyimpan ke Supabase
 
-[src/store/ulasan-store.ts:50-63](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/ulasan-store.ts#L50-L63) hanya mengubah array lokal, sedangkan [src/repo/ulasan-repo.ts:89-125](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/ulasan-repo.ts#L89-L125) sudah memiliki repository tulis. README: [README.md:13-21](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/README.md#L13-L21).
+[src/store/ulasan-store.ts:50-63](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/store/ulasan-store.ts#L50-L63) hanya mengubah array lokal, sedangkan [src/repo/ulasan-repo.ts:89-125](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/ulasan-repo.ts#L89-L125) sudah memiliki repository tulis. README: [README.md:13-21](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/README.md#L13-L21).
 
 Solusi saat UI tulis ulasan diaktifkan: gunakan repository yang ada, ubah tipe method ke Promise<void>, dan perbarui state hanya setelah request berhasil:
 
@@ -660,11 +673,11 @@ Tambahkan import repository tambahUlasan/hapusUlasan. UI pemanggil harus menungg
 
 ## P3-02 — Berkas repository kosong
 
-[src/lib/supabase-repo.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/lib/supabase-repo.ts) berukuran 0 byte dan pencarian kode tidak menemukan pemakainya. Tidak ada dampak runtime jika tidak diimpor. Hapus hanya setelah pemeriksaan rg lokal memastikan tidak ada impor dinamis, dokumentasi, atau skrip yang merujuknya. Belum dihapus.
+[src/lib/supabase-repo.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/lib/supabase-repo.ts) berukuran 0 byte dan pencarian kode tidak menemukan pemakainya. Tidak ada dampak runtime jika tidak diimpor. Hapus hanya setelah pemeriksaan rg lokal memastikan tidak ada impor dinamis, dokumentasi, atau skrip yang merujuknya. Belum dihapus.
 
 ## P3-03 — Dokumentasi README tidak sesuai CI
 
-[README.md:110-115](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/README.md#L110-L115) menyatakan CI hanya menjalankan TypeScript. Workflow [ci.yml:25-106](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml#L25-L106) menjalankan ESLint, Jest, dan TypeScript.
+[README.md:110-115](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/README.md#L110-L115) menyatakan CI hanya menjalankan TypeScript. Workflow [ci.yml:25-106](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/.github/workflows/ci.yml#L25-L106) menjalankan ESLint, Jest, dan TypeScript.
 
 Ganti baris tabel CI:
 
@@ -676,11 +689,11 @@ Ganti baris tabel CI:
 
 ## Hal yang sudah baik
 
-- TypeScript strict pada [tsconfig.json:1-13](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/tsconfig.json#L1-L13).
+- TypeScript strict pada [tsconfig.json:1-13](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/tsconfig.json#L1-L13).
 - Pemisahan layar, komponen, store, repository, model, dan utilitas cukup jelas.
-- Validasi respons Supabase memakai Zod dan query memilih kolom eksplisit pada [src/repo/baris-supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/baris-supabase.ts).
-- Klien Supabase memakai SecureStore pada [src/lib/supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/lib/supabase.ts).
-- Foreign key, unique constraint, validasi rating, indeks, dan trigger tersedia pada [supabase/schema.sql:20-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/schema.sql#L20-L104).
+- Validasi respons Supabase memakai Zod dan query memilih kolom eksplisit pada [src/repo/baris-supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/baris-supabase.ts).
+- Klien Supabase memakai SecureStore pada [src/lib/supabase.ts](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/lib/supabase.ts).
+- Foreign key, unique constraint, validasi rating, indeks, dan trigger tersedia pada [supabase/schema.sql:20-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/schema.sql#L20-L104).
 - CI memisahkan job ESLint, Jest, dan TypeScript.
 - Submodule docs yang sebelumnya menghambat checkout CI kini dapat di-checkout.
 
@@ -704,9 +717,9 @@ Ganti baris tabel CI:
 | Submodule shared_react_native | SHA dicatat; isi tidak diaudit |
 | referensi_github | Tidak ditemukan |
 | Riwayat commit | 7 commit sejak audit sebelumnya |
-| CI terbaru | Gagal; run #171 pada main, SHA sama dengan snapshot |
+| CI terbaru | Gagal; run #178 pada main, SHA sama dengan snapshot |
 | ESLint | Gagal memuat konfigurasi |
-| Jest | 6 suite gagal; 33/88 tes gagal |
+| Jest | 6 suite gagal; 29/80 tes gagal |
 | TypeScript | Lulus |
 | Build Android/release | Tidak dijalankan |
 | Tes lokal/perangkat | Tidak dijalankan |
@@ -714,14 +727,14 @@ Ganti baris tabel CI:
 
 ### Status CI terbaru
 
-- Workflow [ci.yml](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml), branch main, event push.
+- Workflow [ci.yml](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/.github/workflows/ci.yml), branch main, event push.
 - [Run #171 / 49992890624](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/49992890624).
 - Dibuat 17 Desember 2026 pukul 13:32:48 WIB.
 - Status completed; conclusion failure.
-- Head SHA 059ca49bc31317b540fb669dc7e4f9aa4a2f6591, sama dengan commit audit.
+- Head SHA fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd, sama dengan commit audit.
 - ESLint gagal saat memuat konfigurasi.
 - Jest gagal 33 dan lulus 55 tes.
 - TypeScript lulus.
 - Hanya run CI paling baru diperiksa; riwayat sebelumnya tidak diperiksa.
 
-**Kesimpulan:** kebijakan Supabase saat ini tidak layak untuk aplikasi dengan pengguna yang saling tidak dipercaya. Prioritas tertinggi adalah membatasi kepemilikan tabel dan Storage, lalu mencegah release diterbitkan dengan kunci debug. Setelah itu pulihkan ESLint dan selaraskan Jest. Tidak ada source code, konfigurasi, SQL, dependency, atau workflow yang diubah selama audit; hanya laporan audit ini yang diperbarui.
+**Kesimpulan audit terbaru:** tiga risiko tertinggi tetap belum tertangani: kebijakan RLS dan Storage tidak membatasi pemilik, workflow release masih dapat menerbitkan APK bertanda tangan debug, dan CI gagal pada ESLint serta Jest. Commit terbaru memperbaiki pemeriksaan gambar lokal dan orientasi daftar ulasan; tes pencarian tidak lagi gagal pada CI terbaru. TypeScript lulus. Source code, konfigurasi, SQL, dependency, dan workflow tidak diubah; hanya `hasil_audit.md` yang diperbarui.
