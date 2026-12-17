@@ -53,7 +53,7 @@ export default function FormApk() {
   }>();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
   const daftarApk = useApkStore((state) => state.daftarApk);
-  const daftarKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
+  const daftarKoleksi = useKoleksiStore((state) => state.daftarKoleksiStore);
   const sudahDimuatKoleksi = useKoleksiStore(
     (state) => state.sudahDimuatKoleksi
   );
@@ -517,7 +517,7 @@ export default function FormApk() {
     const berkasFile = new File(gambar);
     const ekstensi = (gambar.split('.').pop() ?? 'jpg').toLowerCase();
     const tipeMime = ekstensi === 'png' ? 'image/png' : 'image/jpeg';
-    const jalurFoto = idApkTujuan + '/' + idKoleksiTujuan + '.' + ekstensi;
+    const jalurFoto = idApkTujuan + '/' + Crypto.randomUUID() + '.' + ekstensi;
     const urlUnggah =
       urlSupabase + '/storage/v1/object/koleksi-foto/' + jalurFoto;
     const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);

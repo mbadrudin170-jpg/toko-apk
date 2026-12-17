@@ -26,6 +26,7 @@ export default function DetailApkPengembang() {
   const tema = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const daftarApk = useApkStore((s) => s.daftarApk);
+  const daftarKoleksiStore = useKoleksiStore((s) => s.daftarKoleksiStore);
   const ambilDaftarKoleksiBerdasarkanIdApk = useKoleksiStore(
     (s) => s.ambilDaftarKoleksiBerdasarkanIdApk
   );
@@ -57,11 +58,14 @@ export default function DetailApkPengembang() {
   });
   const daftarKoleksiApk = useMemo(() => {
     const koleksiMentah =
-      apk === undefined ? [] : ambilDaftarKoleksiBerdasarkanIdApk(apk.id);
+      apk === undefined
+        ? []
+        : ambilDaftarKoleksiBerdasarkanIdApk(apk.id, daftarKoleksiStore);
     return [...koleksiMentah].sort(
       (pertama, kedua) => pertama.nomor - kedua.nomor
     );
-  }, [apk, ambilDaftarKoleksiBerdasarkanIdApk]);
+  }, [apk, ambilDaftarKoleksiBerdasarkanIdApk, daftarKoleksiStore]);
+
   const jumlahKoleksiApk = daftarKoleksiApk.length;
   const punyaKoleksi = jumlahKoleksiApk > 0;
   const [dataUriKoleksiMap, setDataUriKoleksiMap] = useState<
@@ -121,7 +125,6 @@ export default function DetailApkPengembang() {
     }
     router.push({ pathname: '/form-apk', params: { idApk } });
   };
-
   return (
     <SafeArea edgesTop={false}>
       <AppBar

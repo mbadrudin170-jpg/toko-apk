@@ -238,13 +238,8 @@ type PohonElemen = {
 };
 
 type FungsiTekan = () => void;
-type FungsiTekanAsync = () => Promise<void>;
 
 function adalahFungsiTekan(nilai: unknown): nilai is FungsiTekan {
-  return typeof nilai === 'function';
-}
-
-function adalahFungsiTekanAsync(nilai: unknown): nilai is FungsiTekanAsync {
   return typeof nilai === 'function';
 }
 
@@ -417,9 +412,7 @@ describe('FormApk', () => {
     const padaTekanMentah: unknown = tombolSimpan.props?.onPress;
 
     expect(typeof padaTekanMentah).toBe('function');
-    if (adalahFungsiTekanAsync(padaTekanMentah)) {
-      await padaTekanMentah();
-    } else if (adalahFungsiTekan(padaTekanMentah)) {
+    if (adalahFungsiTekan(padaTekanMentah)) {
       padaTekanMentah();
       await new Promise((resolve) => {
         const mulai = Date.now();

@@ -2,9 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
 import { File, Paths, type DownloadTask } from 'expo-file-system';
 import {
-  readAsStringAsync,
   EncodingType,
   getContentUriAsync,
+  readAsStringAsync,
 } from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -359,7 +359,7 @@ export default function DetailApk() {
   const [gagalMuatModal, setGagalMuatModal] = useState<boolean>(false);
 
   const daftarApk = useApkStore((state) => state.daftarApk);
-  const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksi);
+  const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksiStore);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
 
   const apk =

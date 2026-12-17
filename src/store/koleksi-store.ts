@@ -13,26 +13,29 @@ import {
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 
 interface KoleksiState {
-  daftarKoleksi: KoleksiDummy[];
+  daftarKoleksiStore: KoleksiDummy[];
   sudahDimuatKoleksi: boolean;
   ambilSemuaKoleksi: () => Promise<void>;
   muatKoleksi: () => Promise<void>;
   tambahKoleksi: (koleksi: KoleksiDummy) => Promise<void>;
   hapusKoleksi: (id: string) => Promise<void>;
   ambilKoleksiBerdasarkanId: (id: string) => KoleksiDummy | undefined;
-  ambilDaftarKoleksiBerdasarkanIdApk: (idApk: string) => KoleksiDummy[];
+  ambilDaftarKoleksiBerdasarkanIdApk: (
+    idApk: string,
+    list: KoleksiDummy[]
+  ) => KoleksiDummy[];
 }
 
 export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
-  daftarKoleksi: [],
+  daftarKoleksiStore: [],
   sudahDimuatKoleksi: false,
   ambilSemuaKoleksi: async () => {
     const hasil = await ambilSemuaKoleksiDiRepo();
-    set({ daftarKoleksi: hasil, sudahDimuatKoleksi: true });
+    set({ daftarKoleksiStore: hasil, sudahDimuatKoleksi: true });
   },
   muatKoleksi: async () => {
     const sudahDimuatKoleksi = get().sudahDimuatKoleksi;
-    const daftarKoleksiSaatIni = get().daftarKoleksi;
+    const daftarKoleksiSaatIni = get().daftarKoleksiStore;
     const jumlahDaftarKoleksi = daftarKoleksiSaatIni.length;
     log.info({ sudahDimuatKoleksi, jumlahDaftarKoleksi });
     log.debug({ sudahDimuatKoleksi, jumlahDaftarKoleksi });
@@ -43,7 +46,7 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
       const hasil = await ambilSemuaKoleksiDiRepo();
       const jumlahHasil = hasil.length;
       log.debug({ jumlahHasil });
-      set({ daftarKoleksi: hasil, sudahDimuatKoleksi: true });
+      set({ daftarKoleksiStore: hasil, sudahDimuatKoleksi: true });
     } catch (error) {
       const pesanKesalahan = ambilPesanKesalahan(error);
       log.debug({ pesanKesalahan });
@@ -51,29 +54,29 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
   },
   tambahKoleksi: async (koleksi) => {
     const koleksiTersimpan = await tambahKoleksiDiRepo(koleksi);
-    const daftarBaru = [...get().daftarKoleksi, koleksiTersimpan];
+    const daftarBaru = [...get().daftarKoleksiStore, koleksiTersimpan];
     const idKoleksi = koleksiTersimpan.id;
     const jumlahDaftarKoleksi = daftarBaru.length;
     log.debug({ idKoleksi, jumlahDaftarKoleksi });
-    set({ daftarKoleksi: daftarBaru });
+    set({ daftarKoleksiStore: daftarBaru });
   },
   hapusKoleksi: async (id) => {
     await hapusKoleksiDiRepo(id);
-    const daftarBaru = get().daftarKoleksi.filter((item) => item.id !== id);
+    const daftarBaru = get().daftarKoleksiStore.filter(
+      (item) => item.id !== id
+    );
     const jumlahDaftarKoleksi = daftarBaru.length;
     log.debug({ id, jumlahDaftarKoleksi });
-    set({ daftarKoleksi: daftarBaru });
+    set({ daftarKoleksiStore: daftarBaru });
   },
   ambilKoleksiBerdasarkanId: (id) => {
-    const koleksi = get().daftarKoleksi.find((item) => item.id === id);
+    const koleksi = get().daftarKoleksiStore.find((item) => item.id === id);
     const punyaKoleksi = koleksi !== undefined;
     log.debug({ id, punyaKoleksi });
     return koleksi;
   },
-  ambilDaftarKoleksiBerdasarkanIdApk: (idApk) => {
-    const daftarHasil = get().daftarKoleksi.filter(
-      (item) => item.idApk === idApk
-    );
+  ambilDaftarKoleksiBerdasarkanIdApk: (idApk, daftar) => {
+    const daftarHasil = daftar.filter((item) => item.idApk === idApk);
     const jumlahHasil = daftarHasil.length;
     log.debug({ idApk, jumlahHasil });
     return daftarHasil;
