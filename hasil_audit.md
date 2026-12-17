@@ -99,3 +99,55 @@ CREATE POLICY apk_delete_pengembang_sendiri ON public.apk
   FOR DELETE TO authenticated USING (id_penambah = auth.uid());
 ~~~
 
+~~~sql
+CREATE POLICY koleksi_insert_pemilik_apk ON public.koleksi
+  FOR INSERT TO authenticated WITH CHECK (
+    EXISTS (SELECT 1 FROM public.apk a
+      WHERE a.id = koleksi.id_apk AND a.id_penambah = auth.uid())
+  );
+CREATE POLICY koleksi_update_pemilik_apk ON public.koleksi
+  FOR UPDATE TO authenticated
+  USING (EXISTS (SELECT 1 FROM public.apk a
+    WHERE a.id = koleksi.id_apk AND a.id_penambah = auth.uid()))
+  WITH CHECK (EXISTS (SELECT 1 FROM public.apk a
+    WHERE a.id = koleksi.id_apk AND a.id_penambah = auth.uid()));
+CREATE POLICY koleksi_delete_pemilik_apk ON public.koleksi
+  FOR DELETE TO authenticated USING (
+    EXISTS (SELECT 1 FROM public.apk a
+      WHERE a.id = koleksi.id_apk AND a.id_penambah = auth.uid())
+  );
+
+CREATE POLICY ulasan_insert_penulis_sendiri ON public.ulasan
+  FOR INSERT TO authenticated WITH CHECK (id_pengguna = auth.uid());
+CREATE POLICY ulasan_update_penulis_sendiri ON public.ulasan
+  FOR UPDATE TO authenticated USING (id_pengguna = auth.uid())
+  WITH CHECK (id_pengguna = auth.uid());
+CREATE POLICY ulasan_delete_penulis_sendiri ON public.ulasan
+  FOR DELETE TO authenticated USING (id_pengguna = auth.uid());
+
+DROP POLICY IF EXISTS "berkas apk hanya diunggah pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "berkas apk hanya diubah pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "berkas apk hanya dihapus pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "logo apk hanya diunggah pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "logo apk hanya diubah pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "logo apk hanya dihapus pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "foto koleksi hanya diunggah pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "foto koleksi hanya diubah pengguna masuk" ON storage.objects;
+DROP POLICY IF EXISTS "foto koleksi hanya dihapus pengguna masuk" ON storage.objects;
+
+CREATE POLICY apk_storage_insert_milik_sendiri ON storage.objects
+  FOR INSERT TO authenticated WITH CHECK (
+    bucket_id = 'apk-berkas' AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (SELECT 1 FROM public.pengguna p
+      WHERE p.id = auth.uid() AND p.boleh_tambah_apk = true)
+  );
+CREATE POLICY apk_storage_update_milik_sendiri ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'apk-berkas' AND (storage.foldername(name))[1] = auth.uid()::text)
+  WITH CHECK (bucket_id = 'apk-berkas' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY apk_storage_delete_milik_sendiri ON storage.objects
+  FOR DELETE TO authenticated USING (
+    bucket_id = 'apk-berkas' AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+~~~
+
