@@ -507,7 +507,7 @@ Belum diperbaiki atau diuji. Tambahkan tes untuk memastikan setiap nilai pada em
 
 ## 6. Status CI terbaru
 
-Hanya satu run CI paling baru pada branch `main` yang diperiksa. Riwayat run sebelumnya tidak diperiksa. Run ini tidak memiliki SHA identik dengan commit terbaru karena dua commit berikutnya hanya memperbarui laporan audit; source code tidak berubah di antara kedua SHA tersebut.
+Hanya satu run CI paling baru pada branch `main` yang diperiksa. Riwayat run sebelumnya tidak diperiksa. Run #183 menguji SHA yang sama dengan commit audit.
 
 | Item | Hasil |
 |---|---|
