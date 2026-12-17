@@ -59,6 +59,21 @@ Submodule `docs` terpasang pada SHA `debb8b46d7c04875fc44875bb315e451ea385869`; 
 
 Akun terautentikasi berpotensi mengubah atau menghapus data serta objek Storage milik akun lain. Status login bukan bukti kepemilikan. Selain itu, semua akun baru diberi flag unggah di sisi aplikasi, sementara policy database tidak membatasi hak tersebut. Field `boleh_tambah_apk` merupakan hak istimewa; akun baru seharusnya mendapat nilai `false` dan hanya proses admin tepercaya yang dapat mengubahnya.
 
+**Solusi tambahan — akun baru tidak boleh diberi izin unggah**
+
+Pada [src/app/login.tsx:86-96](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/login.tsx#L86-L96), pastikan nilai awalnya `false`; jangan memberi hak unggah otomatis saat profil dibuat:
+
+~~~ts
+await tambahPengguna({
+  id: idProfil,
+  nama: namaProfil,
+  gambar: punyaGambarProfil ? gambarRapi : undefined,
+  bolehTambahApk: false,
+});
+~~~
+
+Kebijakan SQL tetap wajib membatasi kolom tersebut agar klien tidak dapat menaikkan haknya sendiri.
+
 **Solusi SQL**
 
 Migrasi ini perlu diuji pada proyek Supabase nonproduksi. Format path objek baru: APK user-id/apk-id.apk; logo user-id/apk-id-random.ext; foto user-id/apk-id/random.ext. Objek lama harus dipindahkan/dibersihkan sebelum policy folder baru diterapkan.
@@ -529,18 +544,71 @@ Satu request metadata mengurangi risiko perubahan batch parsial. Upload Storage 
 
 ---
 
-## P2-04 — Unggah logo belum memakai helper autentikasi dan path pemilik
+## P2-04 — Unggah Storage memiliki ketidaksesuaian autentikasi, path pemilik, dan URL publik
 
 Bukti pada snapshot terbaru:
 
 - [src/app/form-apk.tsx:122-156](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L122-L156) sudah menyediakan helper autentikasi Storage yang memeriksa sesi, mengambil ID pengguna, dan menyertakan apikey serta token akses.
 - [src/app/form-apk.tsx:512-576](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L512-L576) pada fungsi ambilUrlLogo mengambil sesi secara terpisah, memakai token kosong sebagai fallback, mengisi idPengguna kosong, tidak menyertakan apikey, dan selalu memakai MIME image/png. Path logo tidak memuat folder ID pemilik.
+- [src/app/form-apk.tsx:158-189](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L158-L189) pada helper unggahBerkasKeStorage mengambil nama bucket dari jalurStorage, tetapi kemudian mengirim seluruh jalurStorage (termasuk nama bucket) ke getPublicUrl(). API tersebut mengharapkan path relatif di dalam bucket, misalnya folder/image.png; akibatnya URL publik dapat memuat nama bucket dua kali. Dokumentasi resmi: https://supabase.com/docs/reference/javascript/storage-from-getpublicurl.
 - [src/app/form-apk.tsx:437-475](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L437-L475) pada simpanKoleksiFoto sudah memakai helper autentikasi, tetapi path hanya berisi ID APK dan nama berkas, belum menyertakan folder ID pemilik.
 - Policy Storage di [supabase/schema.sql:107-184](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/supabase/schema.sql#L107-L184) saat ini hanya memeriksa status login, bukan kepemilikan objek. Perubahan path harus diterapkan bersama P1-01 dan migrasi objek lama.
 
 **Dampak**
 
 Unggah logo berpotensi gagal karena header autentikasi tidak konsisten dengan helper yang sudah tersedia. MIME yang selalu PNG membuat metadata berkas JPG/WebP tidak akurat. Setelah policy Storage diperketat berdasarkan folder pemilik, path logo dan foto koleksi saat ini tidak akan memenuhi policy tersebut.
+
+**Solusi kode lengkap — perbaiki helper unggahBerkasKeStorage**
+
+Ganti helper pada [src/app/form-apk.tsx:158-189](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L158-L189). Upload tetap menggunakan path lengkap yang diawali nama bucket, sedangkan getPublicUrl menerima path relatif setelah nama bucket:
+
+~~~tsx
+const unggahBerkasKeStorage = async (
+  uriLokal: string,
+  jalurStorage: string,
+  mimeType: string,
+  idApkTujuan: string,
+  konteksStorage: Awaited<ReturnType<typeof ambilKonteksUnggahStorage>>
+): Promise<string> => {
+  const [bucket, ...segmenJalur] = jalurStorage.split('/');
+  const jalurDalamBucket = segmenJalur.join('/');
+
+  if (bucket === undefined || jalurDalamBucket.length === 0) {
+    throw new Error('Jalur Storage tidak valid.');
+  }
+
+  const berkasFile = new File(uriLokal);
+  const urlUnggah = urlSupabase + '/storage/v1/object/' + jalurStorage;
+  const hasilUnggah = await berkasFile.upload(urlUnggah, {
+    httpMethod: 'POST',
+    uploadType: UploadType.BINARY_CONTENT,
+    mimeType,
+    headers: konteksStorage.headers,
+  });
+
+  if (hasilUnggah.status >= 400) {
+    const pesanKesalahan = hasilUnggah.body || 'Unggahan berkas gagal.';
+    log.error({ idApkTujuan, jalurStorage, pesanKesalahan });
+    throw new Error('Unggahan berkas gagal.');
+  }
+
+  if (klienSupabase === null) {
+    throw new Error('Klien Supabase tidak tersedia.');
+  }
+
+  const hasilUrl = klienSupabase.storage
+    .from(bucket)
+    .getPublicUrl(jalurDalamBucket);
+  const alamatPublik = hasilUrl.data.publicUrl;
+
+  if (!alamatPublik) {
+    throw new Error('Gagal mendapatkan URL publik.');
+  }
+
+  log.debug({ idApkTujuan, jalurStorage, jalurDalamBucket, alamatPublik });
+  return alamatPublik;
+};
+~~~
 
 **Solusi kode lengkap — ganti fungsi ambilUrlLogo**
 
