@@ -253,3 +253,44 @@ Skrip [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk
 
 ## P1-02 — Workflow release dapat memakai tanda tangan debug
 
+Bukti: [.github/workflows/release.yml:56-104](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/release.yml#L56-L104) melewati setup keystore jika secret kosong; [.github/workflows/release.yml:108-160](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/release.yml#L108-L160) tetap membangun dan mengunggah APK. [plugins/withSigningKeystore.js:6-40](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/plugins/withSigningKeystore.js#L6-L40) tidak memasang konfigurasi signing jika variabel belum lengkap.
+
+Dampak: APK release dapat terbit dengan sertifikat debug; pembaruan berikutnya dengan sertifikat produksi dapat ditolak Android.
+
+Tambahkan validasi sebelum setup keystore:
+
+~~~yaml
+      - name: Validasi secret penandatanganan release
+        env:
+          ANDROID_KEYSTORE_BASE64: SECRET_BASE64
+          ANDROID_KEYSTORE_PASSWORD: SECRET_PASSWORD
+          ANDROID_KEY_PASSWORD: SECRET_KEY_PASSWORD
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ||
+                -z "$ANDROID_KEYSTORE_PASSWORD" ||
+                -z "$ANDROID_KEY_PASSWORD" ]]; then
+            echo "::error::Secret keystore wajib diatur sebelum release."
+            exit 1
+          fi
+~~~
+
+Ganti tiga placeholder env dengan GitHub Secrets proyek. Rilis harus gagal sebelum build/upload jika salah satu kosong. Workflow release tidak dijalankan selama audit.
+
+---
+
+## P2-01 — Symlink ESLint memakai path absolut
+
+[eslint.config.js](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/eslint.config.js) menunjuk ke path mesin /home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js. Konfigurasi berada pada [docs/react_expo/eslint.config.js](https://github.com/mbadrudin170-jpg/docs/blob/d44e5614523d62d6997063b7135c694a60062364/react_expo/eslint.config.js). Job [ci.yml:25-52](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/.github/workflows/ci.yml#L25-L52) gagal ENOENT.
+
+Ganti target symlink menjadi relatif:
+
+~~~bash
+ln -sfn docs/react_expo/eslint.config.js eslint.config.js
+~~~
+
+Pertahankan mode symlink Git 120000. Belum diterapkan.
+
+---
+
