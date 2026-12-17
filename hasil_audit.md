@@ -420,3 +420,99 @@ Verifikasi yang direkomendasikan: npm test -- --ci. Tidak dijalankan ulang selam
 
 ---
 
+## P2-03 — Operasi koleksi massal dapat tersimpan sebagian
+
+[src/store/koleksi-store.ts:81-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/koleksi-store.ts#L81-L103) menjalankan insert per item dengan Promise.all. [src/store/koleksi-store.ts:121-145](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/store/koleksi-store.ts#L121-L145) juga menjalankan delete terpisah. Jika satu request gagal, operasi lain mungkin telah berhasil di server dan state lokal tidak diperbarui.
+
+**Solusi repository batch**
+
+~~~ts
+export async function tambahBanyakKoleksi(
+  daftar: KoleksiDummy[]
+): Promise<KoleksiDummy[]> {
+  if (daftar.length === 0) return [];
+  const klien = ambilKlienDatabase('tambahBanyakKoleksi');
+  const barisMasuk = daftar.map(bangunBarisKoleksiLengkap);
+  const hasil = await klien.from('koleksi')
+    .insert(barisMasuk).select(KOLOM_KOLEKSI);
+  tanganiGalatSupabase(hasil.error, 'tambahBanyakKoleksi', 'koleksi');
+  const dataMentah: unknown = hasil.data;
+  const daftarBaris = saringBarisTervalidasi<BarisKoleksi>(
+    dataMentah, validasiBarisKoleksi, 'koleksi'
+  );
+  return daftarBaris.map(petakanBarisKoleksi);
+}
+
+export async function hapusBanyakKoleksi(
+  daftar: KoleksiDummy[]
+): Promise<void> {
+  const idKoleksi = [...new Set(daftar.map((item) => item.id))];
+  if (idKoleksi.length === 0) return;
+  const klien = ambilKlienDatabase('hapusBanyakKoleksi');
+  const hasil = await klien.from('koleksi').delete().in('id', idKoleksi);
+  tanganiGalatSupabase(hasil.error, 'hapusBanyakKoleksi', 'koleksi');
+}
+~~~
+
+Tambahkan alias import pada src/store/koleksi-store.ts:
+
+~~~ts
+import {
+  ambilSemuaKoleksi as ambilSemuaKoleksiDiRepo,
+  hapusBanyakKoleksi as hapusBanyakKoleksiDiRepo,
+  hapusKoleksi as hapusKoleksiDiRepo,
+  tambahBanyakKoleksi as tambahBanyakKoleksiDiRepo,
+  tambahKoleksi as tambahKoleksiDiRepo,
+} from '../repo/koleksi-repo';
+~~~
+
+Ganti method batch store:
+
+~~~ts
+tambahBanyakKoleksi: async (daftar: KoleksiDummy[]) => {
+  const jumlahInput = daftar.length;
+  log.debug({ jumlahInput });
+  if (jumlahInput === 0) return;
+  try {
+    const hasilTersimpan = await tambahBanyakKoleksiDiRepo(daftar);
+    const daftarBaru = [...get().daftarKoleksiStore, ...hasilTersimpan];
+    log.debug({
+      jumlahInput,
+      jumlahTersimpan: hasilTersimpan.length,
+      jumlahDaftarKoleksi: daftarBaru.length,
+    });
+    set({ daftarKoleksiStore: daftarBaru });
+  } catch (error) {
+    const pesanKesalahan = ambilPesanKesalahan(error);
+    log.error({ jumlahInput, pesanKesalahan });
+    throw error;
+  }
+},
+
+hapusBanyakKoleksi: async (daftar: KoleksiDummy[]) => {
+  const jumlahInput = daftar.length;
+  const idYangDihapus = new Set(daftar.map((item) => item.id));
+  log.debug({ jumlahInput, idYangDihapus });
+  if (idYangDihapus.size === 0) return;
+  try {
+    await hapusBanyakKoleksiDiRepo(daftar);
+    const daftarSaatIni = get().daftarKoleksiStore;
+    const daftarBaru = daftarSaatIni.filter((item) => !idYangDihapus.has(item.id));
+    log.debug({
+      jumlahInput,
+      jumlahDihapus: daftarSaatIni.length - daftarBaru.length,
+      jumlahDaftarKoleksi: daftarBaru.length,
+    });
+    set({ daftarKoleksiStore: daftarBaru });
+  } catch (error) {
+    const pesanKesalahan = ambilPesanKesalahan(error);
+    log.error({ jumlahInput, pesanKesalahan });
+    throw error;
+  }
+},
+~~~
+
+Satu request metadata mengurangi risiko perubahan batch parsial. Upload Storage tetap terpisah dari transaksi database.
+
+---
+
