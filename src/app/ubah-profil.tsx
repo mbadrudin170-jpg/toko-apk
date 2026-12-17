@@ -20,61 +20,70 @@ import {
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
+import type { PenggunaDummy } from '@/dummy/pengguna-dummy';
 import { usePenggunaStore } from '@/store/pengguna-store';
 
-export default function UbahProfil() {
+function FormUbahProfil({ pengguna }: { pengguna: PenggunaDummy }) {
   const tema = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
+  const [nama, setNama] = useState(pengguna.nama);
+  const [gambar, setGambar] = useState(pengguna.gambar ?? '');
+  const [gambarGagal, setGambarGagal] = useState(false);
+  const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const [sedangMemilihGambar, setSedangMemilihGambar] = useState(false);
   const ubahPengguna = usePenggunaStore((state) => state.ubahPengguna);
   const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
 
-  const pengguna =
-    id === undefined
-      ? undefined
-      : daftarPengguna.find((item) => item.id === id);
-  const punyaPengguna = pengguna !== undefined;
-
-  const [nama, setNama] = useState(pengguna?.nama ?? '');
-  const [gambar, setGambar] = useState(pengguna?.gambar ?? '');
-
   const namaBaru = nama.trim();
-  const bisaSimpan = punyaPengguna && namaBaru.length > 0;
+  const gambarBaru = gambar;
+  const punyaGambar = gambarBaru.length > 0;
+  const namaBerubah = namaBaru !== pengguna.nama;
+  const gambarBerubah = gambarBaru !== (pengguna.gambar ?? '');
+  const adaPerubahan = namaBerubah || gambarBerubah;
+  const bisaSimpan = namaBaru.length > 0 && adaPerubahan && !sedangMenyimpan;
+  const pratinjauBerhasil = punyaGambar && !gambarGagal;
 
   const tanganiSimpan = async () => {
-    const gambarBaru = gambar.trim();
-    const punyaGambar = gambarBaru.length > 0;
-    log.info({ id, namaBaru, punyaGambar });
-    if (id === undefined || !punyaPengguna || namaBaru.length === 0) {
+    log.info({ id: pengguna.id, namaBaru, punyaGambar });
+    if (sedangMenyimpan || namaBaru.length === 0 || !adaPerubahan) {
       return;
     }
+
+    setSedangMenyimpan(true);
     try {
-      await ubahPengguna(id, {
-        nama: namaBaru,
-        gambar: punyaGambar ? gambarBaru : undefined,
-      });
+      const perubahan: { nama: string; gambar?: string } = { nama: namaBaru };
+      if (punyaGambar) {
+        perubahan.gambar = gambarBaru;
+      }
+      await ubahPengguna(pengguna.id, perubahan);
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);
-      log.error({ id, pesanKesalahan });
+      log.error({ id: pengguna.id, pesanKesalahan });
       tampilkanGagal('Gagal menyimpan profil. Silakan coba lagi.');
       return;
+    } finally {
+      setSedangMenyimpan(false);
     }
     router.back();
   };
 
   const pilihGambarDariLokal = async () => {
+    if (sedangMemilihGambar) {
+      return;
+    }
+    setSedangMemilihGambar(true);
     try {
       const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
       const izinGaleri = izin.granted;
       if (!izinGaleri) {
         log.error({ izinGaleri });
         tampilkanGagal(
-          'Izin galeri ditolak. Beri izin akses foto lalu coba lagi.'
+          'Izin galeri ditolak. Buka pengaturan aplikasi, izinkan akses foto, lalu coba lagi.'
         );
         return;
       }
 
       log.info({ izinGaleri });
+
       const hasil = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: false,
         allowsMultipleSelection: false,
@@ -85,83 +94,136 @@ export default function UbahProfil() {
       if (dibatalkan) {
         return;
       }
-      if (hasil.assets.length > 0) {
-        setGambar(hasil.assets[0].uri);
+
+      const uri = hasil.assets[0]?.uri;
+      if (!uri) {
+        log.warn({ punyaUri: false });
+        tampilkanGagal('Gambar yang dipilih tidak valid. Coba lagi.');
+        return;
       }
-    } catch (e) {
-      const pesanKesalahan = ambilPesanKesalahan(e);
+
+      setGambar(uri);
+      setGambarGagal(false);
+    } catch (kesalahan) {
+      const pesanKesalahan = ambilPesanKesalahan(kesalahan);
       log.error({ pesanKesalahan });
       tampilkanGagal('Gambar tidak dapat dipilih. Coba lagi.');
+    } finally {
+      setSedangMemilihGambar(false);
     }
   };
+
+  return (
+    <>
+      <InputTeks
+        label="Nama"
+        value={nama}
+        onChangeText={setNama}
+        placeholder="Nama pengguna"
+        autoCapitalize="words"
+        textContentType="name"
+        autoComplete="name"
+        returnKeyType="done"
+        onSubmitEditing={() => {
+          void tanganiSimpan();
+        }}
+      />
+      <View style={styles.wadahGambar}>
+        {pratinjauBerhasil ? (
+          <View
+            style={[
+              styles.previewKontainer,
+              { borderColor: tema.textSecondary },
+            ]}
+          >
+            <Image
+              source={{ uri: gambarBaru }}
+              style={styles.previewGambar}
+              contentFit="cover"
+              onError={(kesalahan) => {
+                const pesanKesalahan = ambilPesanKesalahan(kesalahan);
+                log.warn({ pesanKesalahan });
+                setGambarGagal(true);
+              }}
+            />
+          </View>
+        ) : null}
+        {punyaGambar && gambarGagal ? (
+          <View
+            style={[
+              styles.previewKontainer,
+              styles.previewPesan,
+              { borderColor: tema.textSecondary },
+            ]}
+          >
+            <ThemedText type="small">Gambar tidak tersedia</ThemedText>
+          </View>
+        ) : null}
+        <Pressable
+          disabled={sedangMemilihGambar}
+          onPress={pilihGambarDariLokal}
+          style={({ pressed }) => [
+            styles.tombolPilihGambar,
+            { borderColor: tema.textSecondary },
+            pressed ? styles.tombolDitekan : undefined,
+            sedangMemilihGambar ? styles.tombolNonaktif : undefined,
+          ]}
+        >
+          <Ionicons name="image-outline" size={20} color={tema.textSecondary} />
+          <ThemedText type="small">
+            {sedangMemilihGambar
+              ? 'Membuka galeri...'
+              : 'Pilih gambar dari lokal'}
+          </ThemedText>
+        </Pressable>
+      </View>
+      <Pressable
+        disabled={!bisaSimpan}
+        onPress={() => {
+          void tanganiSimpan();
+        }}
+        style={({ pressed }) => [
+          styles.tombolSimpan,
+          { backgroundColor: tema.backgroundElement },
+          pressed ? styles.tombolSimpanDitekan : undefined,
+          !bisaSimpan ? styles.tombolSimpanNonaktif : undefined,
+        ]}
+      >
+        <ThemedText type="smallBold">
+          {sedangMenyimpan ? 'Menyimpan...' : 'Simpan'}
+        </ThemedText>
+      </Pressable>
+    </>
+  );
+}
+
+export default function UbahProfil() {
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = Array.isArray(params.id) ? params.id[0] : params.id;
+  const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
+  const sudahDimuatPengguna = usePenggunaStore(
+    (state) => state.sudahDimuatPengguna
+  );
+
+  const pengguna =
+    id === undefined
+      ? undefined
+      : daftarPengguna.find((item) => item.id === id);
 
   return (
     <SafeArea edgesTop={false}>
       <AppBar onKembali={() => router.back()} judul="Ubah Profil" />
       <Column style={styles.wadah}>
-        {pengguna ? (
-          <>
-            <InputTeks
-              label="Nama"
-              value={nama}
-              onChangeText={setNama}
-              placeholder="Nama pengguna"
-            />
-            <View style={styles.wadahGambar}>
-              {gambar.length > 0 ? (
-                <View
-                  style={[
-                    styles.previewKontainer,
-                    { borderColor: tema.textSecondary },
-                  ]}
-                >
-                  <Image
-                    source={{ uri: gambar }}
-                    style={styles.previewGambar}
-                    contentFit="cover"
-                  />
-                  <Pressable
-                    onPress={() => {
-                      setGambar('');
-                    }}
-                    style={styles.tombolHapusGambar}
-                  >
-                    <Ionicons name="close" color={'#fff'} size={12} />
-                  </Pressable>
-                </View>
-              ) : null}
-              <Pressable
-                onPress={pilihGambarDariLokal}
-                style={[
-                  styles.tombolPilihGambar,
-                  { borderColor: tema.textSecondary },
-                ]}
-              >
-                <Ionicons
-                  name="image-outline"
-                  size={20}
-                  color={tema.textSecondary}
-                />
-                <ThemedText type="small">Pilih gambar dari lokal</ThemedText>
-              </Pressable>
-            </View>
-            <Pressable
-              disabled={!bisaSimpan}
-              onPress={() => {
-                void tanganiSimpan();
-              }}
-              style={({ pressed }) => [
-                styles.tombolSimpan,
-                { backgroundColor: tema.backgroundElement },
-                pressed ? styles.tombolSimpanDitekan : undefined,
-                bisaSimpan ? undefined : styles.tombolSimpanNonaktif,
-              ]}
-            >
-              <ThemedText type="smallBold">Simpan</ThemedText>
-            </Pressable>
-          </>
+        {!sudahDimuatPengguna ? (
+          <View style={styles.kontenerKeadaan}>
+            <ThemedText>Memuat profil...</ThemedText>
+          </View>
+        ) : !pengguna ? (
+          <View style={styles.kontenerKeadaan}>
+            <ThemedText>Pengguna tidak ditemukan</ThemedText>
+          </View>
         ) : (
-          <ThemedText>Pengguna tidak ditemukan</ThemedText>
+          <FormUbahProfil key={pengguna.id} pengguna={pengguna} />
         )}
       </Column>
     </SafeArea>
@@ -170,12 +232,18 @@ export default function UbahProfil() {
 
 const styles = StyleSheet.create({
   wadah: {
+    flex: 1,
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
   },
   wadahGambar: {
     gap: Spacing.two,
+  },
+  kontenerKeadaan: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   previewKontainer: {
     position: 'relative',
@@ -185,27 +253,30 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
   },
+  previewPesan: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.two,
+  },
   previewGambar: {
     width: '100%',
     height: '100%',
-  },
-  tombolHapusGambar: {
-    position: 'absolute',
-    top: Spacing.one,
-    right: Spacing.one,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingHorizontal: Spacing.one,
-    paddingVertical: Spacing.half,
-    borderRadius: Spacing.two,
   },
   tombolPilihGambar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
+    minHeight: 44,
     paddingVertical: Spacing.two,
     borderWidth: 1,
     borderRadius: Spacing.four,
     paddingHorizontal: Spacing.three,
+  },
+  tombolDitekan: {
+    opacity: 0.7,
+  },
+  tombolNonaktif: {
+    opacity: 0.5,
   },
   tombolSimpan: {
     alignItems: 'center',
