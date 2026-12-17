@@ -346,3 +346,77 @@ jest.mock('../src/store/koleksi-store', () => ({
 }));
 ~~~
 
+**Solusi mock detail pengembang**
+
+~~~ts
+jest.mock('../src/store/koleksi-store', () => ({
+  useKoleksiStore: (
+    pemilih?: (keadaan: {
+      ambilDaftarKoleksiBerdasarkanIdApk: (idApk: string) => KoleksiDummy[];
+    }) => unknown
+  ) => {
+    const keadaan = {
+      ambilDaftarKoleksiBerdasarkanIdApk: (idApk: string) =>
+        mockDaftarKoleksiLet.filter((item) => item.idApk === idApk),
+    };
+    return pemilih === undefined ? keadaan : pemilih(keadaan);
+  },
+}));
+~~~
+
+**Solusi mock profil**
+
+Tambahkan pada mock modul komponen:
+
+~~~ts
+useDialogKonfirmasiStore: (
+  pemilih: (keadaan: {
+    tampilkanKonfirmasi: (opsi: unknown) => void;
+    tutupKonfirmasi: () => void;
+  }) => unknown
+) => pemilih({
+  tampilkanKonfirmasi: jest.fn(),
+  tutupKonfirmasi: jest.fn(),
+}),
+~~~
+
+**Solusi tes detail profil**
+
+Tes yang memanggil komponen langsung harus memakai renderer React yang kompatibel dengan versi proyek. Jangan menjalankan hook di luar konteks React.
+
+**Solusi mock login**
+
+~~~ts
+const mockAmbilSemuaPengguna = jest.fn(
+  async (): Promise<void> => undefined
+);
+
+jest.mock('../src/store/pengguna-store', () => {
+  const usePenggunaStore = Object.assign(
+    (
+      pemilih: (keadaan: {
+        daftarPengguna: PenggunaDummy[];
+        tambahPengguna: (pengguna: PenggunaDummy) => Promise<void>;
+      }) => unknown
+    ) => pemilih({
+      daftarPengguna: mockDaftarPengguna,
+      tambahPengguna: mockTambahPengguna,
+    }),
+    {
+      getState: () => ({
+        daftarPengguna: mockDaftarPengguna,
+        sudahDimuatPengguna: true,
+        ambilSemuaPengguna: mockAmbilSemuaPengguna,
+      }),
+    }
+  );
+  return { usePenggunaStore };
+});
+~~~
+
+Ganti ekspektasi tombol profil lokal dengan tes untuk form Supabase dan Google. Tambahkan role/label aksesibilitas pada tombol yang diuji. Setelah P1-01 diterapkan, ekspektasi izin unggah akun baru harus false.
+
+Verifikasi yang direkomendasikan: npm test -- --ci. Tidak dijalankan ulang selama audit.
+
+---
+
