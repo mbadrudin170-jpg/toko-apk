@@ -374,13 +374,31 @@ export default function FormApk() {
     idApkTujuan: string,
     logoLama?: string
   ): Promise<string> => {
+    log.debug({
+      operasi: 'ambilUrlLogoMasuk',
+      idApkTujuan,
+      logoTerpilihPanjang: logoTerpilih.length,
+      logoLamaPanjang: logoLama?.length ?? 0,
+    });
     if (logoTerpilih.length === 0) {
+      log.debug({
+        operasi: 'ambilUrlLogoCabang',
+        idApkTujuan,
+        cabang: 'tidakAdaLogoTerpilih',
+        kembalikanLogoLama: !!logoLama,
+      });
       return logoLama ?? '';
     }
     if (
       logoTerpilih.startsWith('http://') ||
       logoTerpilih.startsWith('https://')
     ) {
+      log.debug({
+        operasi: 'ambilUrlLogoCabang',
+        idApkTujuan,
+        cabang: 'logoSudahUrl',
+        mengembalikanSebagaimanaAdanya: true,
+      });
       return logoTerpilih;
     }
     if (klienSupabase === null) {
@@ -408,16 +426,50 @@ export default function FormApk() {
       throw new Error('Unggahan logo gagal.');
     }
     if (logoLama !== undefined && logoLama.length > 0) {
-      await hapusBerkasDariUrlPublik(logoLama, 'logo-apk');
+      const jalurLama = ekstrakJalurDariUrlPublik(logoLama);
+      const samaDenganBaru = jalurLama !== null && jalurLama === jalurLogo;
+      log.debug({
+        operasi: 'hapusLogoLamaDibandingkan',
+        idApkTujuan,
+        jalurLogo,
+        jalurLama,
+        samaDenganBaru,
+      });
+      if (!samaDenganBaru) {
+        await hapusBerkasDariUrlPublik(logoLama, 'logo-apk');
+        log.debug({
+          operasi: 'hapusLogoLamaDijalankan',
+          idApkTujuan,
+          jalurLama,
+        });
+      } else {
+        log.debug({
+          operasi: 'hapusLogoLamaDilewati',
+          idApkTujuan,
+          keterangan:
+            'jalur lama sama dengan jalur baru, objek baru sudah di-upload',
+        });
+      }
     }
     const hasilUrl = klienSupabase.storage
       .from('logo-apk')
       .getPublicUrl(jalurLogo);
     const alamatPublik = hasilUrl.data.publicUrl;
+    log.debug({
+      operasi: 'ambilUrlLogoUploadSelesai',
+      idApkTujuan,
+      jalurLogo,
+      alamatPublikPanjang: alamatPublik.length,
+    });
     if (!alamatPublik) {
       throw new Error('Gagal mendapatkan URL publik logo.');
     }
-    log.debug({ idApkTujuan, jalurLogo, alamatPublik });
+    log.debug({
+      operasi: 'ambilUrlLogoKembali',
+      idApkTujuan,
+      jalurLogo,
+      alamatPublik,
+    });
     return alamatPublik;
   };
 
@@ -548,8 +600,20 @@ export default function FormApk() {
       return false;
     }
     let urlLogoResolusi: string;
+    log.debug({
+      operasi: 'ubahApkForm',
+      idApk,
+      logoTerpilihPanjang: logoTerpilih.length,
+      logoTerpilihAwal: logoTerpilih.slice(0, 60),
+    });
     try {
       urlLogoResolusi = await ambilUrlLogo(idApk, apkDiubah?.logo);
+      log.debug({
+        operasi: 'ambilUrlLogoHasil',
+        idApk,
+        urlLogoResolusiPanjang: urlLogoResolusi.length,
+        urlLogoResolusiAwal: urlLogoResolusi.slice(0, 80),
+      });
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
       log.error({ idApk, pesanKesalahan });

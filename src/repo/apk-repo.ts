@@ -61,7 +61,6 @@ export async function ambilSemuaApk(): Promise<ApkDummy[]> {
     'apk'
   );
   const daftarApk = daftarBaris.map(petakanBarisApk);
-  log.info({ jumlahApk: daftarApk.length });
   return daftarApk;
 }
 
@@ -81,7 +80,6 @@ export async function ambilApkBerdasarkanId(id: string): Promise<ApkDummy> {
     'ambilApkBerdasarkanId'
   );
   const apk = petakanBarisApk(baris);
-  log.info({ id });
   return apk;
 }
 

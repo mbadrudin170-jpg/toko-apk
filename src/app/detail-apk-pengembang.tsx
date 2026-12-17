@@ -42,6 +42,8 @@ export default function DetailApkPengembang() {
   const alamatBerkasApk = apk?.urlApk;
   const punyaUrlApk =
     alamatBerkasApk !== undefined && alamatBerkasApk.length > 0;
+  const logoApk = apk?.logo;
+  const punyaLogoApk = logoApk !== undefined && logoApk.length > 0;
   log.info({
     id,
     punyaApk,
@@ -50,6 +52,8 @@ export default function DetailApkPengembang() {
     applicationIdApk,
     ukuranApkTeks,
     punyaUrlApk,
+    punyaLogoApk,
+    logoApkPanjang: logoApk?.length ?? 0,
   });
   const daftarKoleksiApk = useMemo(() => {
     const koleksiMentah =
@@ -133,6 +137,7 @@ export default function DetailApkPengembang() {
       />
       <ScrollView contentContainerStyle={styles.isiGulir}>
         <Image
+          key={`logo-${apk?.logo ?? ''}`}
           source={{ uri: apk?.logo }}
           contentFit="cover"
           accessibilityLabel={apk?.nama}

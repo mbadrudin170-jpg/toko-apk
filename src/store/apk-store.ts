@@ -69,6 +69,7 @@ export const useApkStore = create<ApkState>()((set, get) => ({
       operasi: 'ubahApkStore',
       id,
       applicationIdBaru: perubahan.applicationId,
+      logoBaru: perubahan.logo,
     });
     set({ daftarApk: daftarBaru });
   },
