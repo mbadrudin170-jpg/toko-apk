@@ -28,9 +28,6 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
   sudahDimuatKoleksi: false,
   ambilSemuaKoleksi: async () => {
     const hasil = await ambilSemuaKoleksiDiRepo();
-    const jumlahKoleksi = hasil.length;
-    log.info({ jumlahKoleksi });
-    log.debug({ jumlahKoleksi });
     set({ daftarKoleksi: hasil, sudahDimuatKoleksi: true });
   },
   muatKoleksi: async () => {
@@ -45,12 +42,10 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
     try {
       const hasil = await ambilSemuaKoleksiDiRepo();
       const jumlahHasil = hasil.length;
-      log.info({ jumlahHasil });
       log.debug({ jumlahHasil });
       set({ daftarKoleksi: hasil, sudahDimuatKoleksi: true });
     } catch (error) {
       const pesanKesalahan = ambilPesanKesalahan(error);
-      log.error({ pesanKesalahan });
       log.debug({ pesanKesalahan });
     }
   },
@@ -59,7 +54,6 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
     const daftarBaru = [...get().daftarKoleksi, koleksiTersimpan];
     const idKoleksi = koleksiTersimpan.id;
     const jumlahDaftarKoleksi = daftarBaru.length;
-    log.info({ idKoleksi, jumlahDaftarKoleksi });
     log.debug({ idKoleksi, jumlahDaftarKoleksi });
     set({ daftarKoleksi: daftarBaru });
   },
@@ -67,14 +61,12 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
     await hapusKoleksiDiRepo(id);
     const daftarBaru = get().daftarKoleksi.filter((item) => item.id !== id);
     const jumlahDaftarKoleksi = daftarBaru.length;
-    log.info({ id, jumlahDaftarKoleksi });
     log.debug({ id, jumlahDaftarKoleksi });
     set({ daftarKoleksi: daftarBaru });
   },
   ambilKoleksiBerdasarkanId: (id) => {
     const koleksi = get().daftarKoleksi.find((item) => item.id === id);
     const punyaKoleksi = koleksi !== undefined;
-    log.info({ id, punyaKoleksi });
     log.debug({ id, punyaKoleksi });
     return koleksi;
   },
@@ -83,7 +75,6 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
       (item) => item.idApk === idApk
     );
     const jumlahHasil = daftarHasil.length;
-    log.info({ idApk, jumlahHasil });
     log.debug({ idApk, jumlahHasil });
     return daftarHasil;
   },
