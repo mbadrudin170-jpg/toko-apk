@@ -151,3 +151,105 @@ CREATE POLICY apk_storage_delete_milik_sendiri ON storage.objects
   );
 ~~~
 
+~~~sql
+CREATE POLICY logo_storage_insert_milik_sendiri ON storage.objects
+  FOR INSERT TO authenticated WITH CHECK (
+    bucket_id = 'logo-apk' AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (SELECT 1 FROM public.pengguna p
+      WHERE p.id = auth.uid() AND p.boleh_tambah_apk = true)
+  );
+CREATE POLICY logo_storage_update_milik_sendiri ON storage.objects
+  FOR UPDATE TO authenticated
+  USING (bucket_id = 'logo-apk' AND (storage.foldername(name))[1] = auth.uid()::text)
+  WITH CHECK (bucket_id = 'logo-apk' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY logo_storage_delete_milik_sendiri ON storage.objects
+  FOR DELETE TO authenticated USING (
+    bucket_id = 'logo-apk' AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+CREATE POLICY koleksi_storage_insert_pemilik_apk ON storage.objects
+  FOR INSERT TO authenticated WITH CHECK (
+    bucket_id = 'koleksi-foto' AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (SELECT 1 FROM public.apk a
+      WHERE a.id::text = (storage.foldername(name))[2] AND a.id_penambah = auth.uid())
+  );
+CREATE POLICY koleksi_storage_update_pemilik_apk ON storage.objects
+  FOR UPDATE TO authenticated USING (
+    bucket_id = 'koleksi-foto' AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (SELECT 1 FROM public.apk a
+      WHERE a.id::text = (storage.foldername(name))[2] AND a.id_penambah = auth.uid())
+  )
+  WITH CHECK (
+    bucket_id = 'koleksi-foto' AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (SELECT 1 FROM public.apk a
+      WHERE a.id::text = (storage.foldername(name))[2] AND a.id_penambah = auth.uid())
+  );
+CREATE POLICY koleksi_storage_delete_pemilik_apk ON storage.objects
+  FOR DELETE TO authenticated USING (
+    bucket_id = 'koleksi-foto' AND (storage.foldername(name))[1] = auth.uid()::text
+    AND EXISTS (SELECT 1 FROM public.apk a
+      WHERE a.id::text = (storage.foldername(name))[2] AND a.id_penambah = auth.uid())
+  );
+COMMIT;
+~~~
+
+Policy SELECT publik tetap dipertahankan. Migrasi belum diuji; tinjau kemungkinan kebutuhan helper SECURITY DEFINER terkontrol untuk subquery RLS. Uji dua akun sebelum produksi. Objek lama harus dipindahkan atau dihapus secara administratif sesuai format path baru.
+
+Ganti tipe TabelPengguna pada [src/repo/baris-supabase.ts:21-36](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/baris-supabase.ts#L21-L36):
+
+~~~ts
+export type TabelPengguna = {
+  Row: BarisPengguna;
+  Insert: { id?: string; nama: string; gambar?: string | null };
+  Update: { nama?: string; gambar?: string | null };
+  Relationships: [];
+};
+~~~
+
+Ganti fungsi repository pada [src/repo/pengguna-repo.ts:75-124](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/repo/pengguna-repo.ts#L75-L124):
+
+~~~ts
+export async function tambahPengguna(pengguna: PenggunaDummy): Promise<void> {
+  const klien = ambilKlienDatabase('tambahPengguna');
+  const id = pengguna.id;
+  const idPengguna = idUuidUntukInsert(id);
+  const nama = pengguna.nama;
+  const gambarMentah = pengguna.gambar;
+  const gambar = gambarMentah ?? null;
+  log.info({ id, nama });
+  const barisMasuk: TabelPengguna['Insert'] = { id: idPengguna, nama, gambar };
+  const hasil = await klien.from('pengguna').insert(barisMasuk).select().single();
+  tanganiGalatSupabase(hasil.error, 'tambahPengguna', 'pengguna');
+  log.debug({ operasi: 'tambahPengguna', id: idPengguna, nama });
+}
+
+export async function ubahPengguna(
+  id: string,
+  perubahan: Partial<PenggunaDummy>
+): Promise<void> {
+  const klien = ambilKlienDatabase('ubahPengguna');
+  const namaBaru = perubahan.nama;
+  const punyaPerubahan = Object.keys(perubahan).length > 0;
+  log.info({ id, namaBaru, punyaPerubahan });
+  const barisUbah: TabelPengguna['Update'] = {};
+  if (perubahan.nama !== undefined) barisUbah.nama = perubahan.nama;
+  if (perubahan.gambar !== undefined) barisUbah.gambar = perubahan.gambar;
+  const hasil = await klien.from('pengguna').update(barisUbah).eq('id', id).select().single();
+  tanganiGalatSupabase(hasil.error, 'ubahPengguna', 'pengguna');
+  log.debug({ operasi: 'ubahPengguna', id, punyaPerubahan });
+}
+~~~
+
+Pada [src/app/login.tsx:89-95](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/login.tsx#L89-L95), ubah izin akun baru menjadi false. Pada [src/app/form-apk.tsx:799-810](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L799-L810), samakan ID parameter dengan sesi:
+
+~~~ts
+const tanpaIdPenggunaTambah =
+  !modeUbahApk && (id === undefined || id !== idPenggunaMasuk);
+~~~
+
+Skrip [supabase/pengguna.sql:40-60](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/supabase/pengguna.sql#L40-L60) juga harus mengganti policy tulis profil lama dengan REVOKE/GRANT kolom dan policy insert/update milik sendiri. Tidak boleh memasang kembali policy hanya-login. Dokumentasi: https://supabase.com/docs/guides/database/postgres/row-level-security dan https://supabase.com/docs/guides/storage/security/access-control.
+
+---
+
+## P1-02 — Workflow release dapat memakai tanda tangan debug
+
