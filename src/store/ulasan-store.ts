@@ -6,6 +6,7 @@ import {
 } from '../../shared_react_native/src/log/logger';
 import {
   ambilSemuaUlasan as ambilSemuaUlasanDiRepo,
+  hapusUlasan as hapusUlasanDiRepo,
   tambahUlasan as tambahUlasanDiRepo,
 } from '../repo/ulasan-repo';
 
@@ -17,7 +18,7 @@ interface UlasanState {
   ambilSemuaUlasan: () => Promise<void>;
   muatUlasan: () => Promise<void>;
   tambahUlasan: (ulasan: UlasanDummy) => Promise<UlasanDummy>;
-  hapusUlasan: (id: string) => void;
+  hapusUlasan: (id: string) => Promise<void>;
   ambilUlasanBerdasarkanId: (id: string) => UlasanDummy | undefined;
   ambilDaftarUlasanBerdasarkanIdApk: (idApk: string) => UlasanDummy[];
   hitungRataRataBintangBerdasarkanIdApk: (idApk: string) => number;
@@ -55,11 +56,33 @@ export const useUlasanStore = create<UlasanState>()((set, get) => ({
     set({ daftarUlasan: daftarHasil });
     return ulasanBaru;
   },
-  hapusUlasan: (id) => {
-    const daftarBaru = get().daftarUlasan.filter((item) => item.id !== id);
-    const jumlahDaftarUlasan = daftarBaru.length;
-    log.info({ id, jumlahDaftarUlasan });
-    set({ daftarUlasan: daftarBaru });
+  hapusUlasan: async (id) => {
+    const daftarSaatIni = get().daftarUlasan;
+    const ulasanDihapus = daftarSaatIni.find((item) => item.id === id);
+    log.debug({
+      id,
+      daftarSaatIni,
+      ulasanDihapus,
+      keterangan: 'mulai menghapus ulasan',
+    });
+    try {
+      await hapusUlasanDiRepo(id);
+      const daftarBaru = get().daftarUlasan.filter((item) => item.id !== id);
+      log.debug({
+        id,
+        daftarBaru,
+        keterangan: 'ulasan berhasil dihapus dari backend dan state',
+      });
+      set({ daftarUlasan: daftarBaru });
+    } catch (error) {
+      const pesanKesalahan = ambilPesanKesalahan(error);
+      log.error({
+        id,
+        pesanKesalahan,
+        keterangan: 'penghapusan ulasan gagal di repository',
+      });
+      throw error;
+    }
   },
   ambilUlasanBerdasarkanId: (id) => {
     const ulasan = get().daftarUlasan.find((item) => item.id === id);

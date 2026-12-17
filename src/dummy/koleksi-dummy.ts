@@ -9,21 +9,21 @@ export interface KoleksiDummy {
 }
 
 export class KoleksiDummyId {
-  static readonly SATU = 'a7b8c9d0-e1f2-4345-0123-789012345678';
-  static readonly DUA = 'b8c9d0e1-f2a3-4456-1234-890123456789';
-  static readonly TIGA = 'c9d0e1f2-a3b4-4567-2345-901234567890';
-  static readonly EMPAT = 'd0e1f2a3-b4c5-4678-3456-012345678901';
-  static readonly LIMA = 'e1f2a3b4-c5d6-4789-4567-123456789012';
-  static readonly ENAM = 'f2a3b4c5-d6e7-4890-5678-234567890123';
-  static readonly TUJUH = 'a3b4c5d6-e7f8-4901-6789-345678901234';
-  static readonly DELAPAN = 'b4c5d6e7-f8a9-4012-7890-456789012345';
+  static readonly SATU = 'a7b8c9d0-e1f2-4345-8123-789012345678';
+  static readonly DUA = 'b8c9d0e1-f2a3-4456-8234-890123456789';
+  static readonly TIGA = 'c9d0e1f2-a3b4-4567-8345-901234567890';
+  static readonly EMPAT = 'd0e1f2a3-b4c5-4678-8456-012345678901';
+  static readonly LIMA = 'e1f2a3b4-c5d6-4789-8567-123456789012';
+  static readonly ENAM = 'f2a3b4c5-d6e7-4890-8678-234567890123';
+  static readonly TUJUH = 'a3b4c5d6-e7f8-4901-8789-345678901234';
+  static readonly DELAPAN = 'b4c5d6e7-f8a9-4012-8890-456789012345';
   static readonly SEMBILAN = 'c5d6e7f8-a9b0-4123-8901-567890123456';
   static readonly SEPULUH = 'd6e7f8a9-b0c1-4234-9012-678901234567';
-  static readonly SEBELAS = 'e7f8a9b0-c1d2-4345-0123-789012345678';
-  static readonly DUABELAS = 'f8a9b0c1-d2e3-4456-1234-890123456789';
-  static readonly TIGABELAS = 'a9b0c1d2-e3f4-4567-2345-901234567890';
-  static readonly EMPATBELAS = 'b0c1d2e3-f4a5-4678-3456-012345678901';
-  static readonly LIMABELAS = 'c1d2e3f4-a5b6-4789-4567-123456789012';
+  static readonly SEBELAS = 'e7f8a9b0-c1d2-4345-8123-789012345678';
+  static readonly DUABELAS = 'f8a9b0c1-d2e3-4456-8234-890123456789';
+  static readonly TIGABELAS = 'a9b0c1d2-e3f4-4567-8345-901234567890';
+  static readonly EMPATBELAS = 'b0c1d2e3-f4a5-4678-8456-012345678901';
+  static readonly LIMABELAS = 'c1d2e3f4-a5b6-4789-8567-123456789012';
 }
 
 export const daftarKoleksiDummy: KoleksiDummy[] = [

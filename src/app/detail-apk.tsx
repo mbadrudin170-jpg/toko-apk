@@ -160,9 +160,10 @@ const BagianDetailApk = memo(function BagianDetailApk({
   onBerikanUlasan,
 }: BagianDetailApkProps) {
   const tema = useTheme();
-  const { logo, nama, subnama, tipeUkuran, ukuran, urlApk } = apk;
+  const { logo, nama, subnama, tipeUkuran, ukuran, urlApk, jumlahUnduhan } =
+    apk;
   const ukuranTeks = `${ukuran} ${tipeUkuran}`;
-  const jumlahUnduhanTeks = pemformatJumlahRingkas.format(100);
+  const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhan);
   const punyaUrlApk = urlApk.length > 0;
   log.debug({
     nama,

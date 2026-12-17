@@ -20,9 +20,9 @@ export interface ApkDummy {
 }
 
 export class ApkDummyId {
-  static readonly SATU = 'd4e5f6a7-b8c9-4012-def0-456789012345';
-  static readonly DUA = 'e5f6a7b8-c9d0-4123-ef01-567890123456';
-  static readonly TIGA = 'f6a7b8c9-d0e1-4234-f012-678901234567';
+  static readonly SATU = 'd4e5f6a7-b8c9-4012-8ef0-456789012345';
+  static readonly DUA = 'e5f6a7b8-c9d0-4123-8f01-567890123456';
+  static readonly TIGA = 'f6a7b8c9-d0e1-4234-8012-678901234567';
 }
 
 export const daftarApkDummy: ApkDummy[] = [
