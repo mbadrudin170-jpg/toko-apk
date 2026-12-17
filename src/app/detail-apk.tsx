@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { File, Paths, type DownloadTask } from 'expo-file-system';
 import {
@@ -9,6 +10,7 @@ import {
 } from 'expo-file-system/legacy';
 import { Image } from 'expo-image';
 import * as IntentLauncher from 'expo-intent-launcher';
+import * as Network from 'expo-network';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -21,6 +23,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
+import { z } from 'zod';
 
 import {
   AppBar,
@@ -81,6 +84,20 @@ const DIAMETER_KANVAS_PROGRES =
   DIAMETER_LINGKARAN_PROGRES + PADDING_LINGKARAN_PROGRES * 2;
 const JARI_TOMBOL_PROGRES = 8;
 const LEBAR_GARIS_TOMBOL_PROGRES = 2;
+
+// Kunci penyimpanan progres unduhan per APK di AsyncStorage (lokal saja).
+const KUNCI_PROGRES_UNDUHAN = 'unduhan_progres_v1';
+const kunciProgres = (idApk: string) => `${KUNCI_PROGRES_UNDUHAN}:${idApk}`;
+
+const ProgresUnduhanSchema = z.object({
+  persenUnduhan: z.number(),
+  byteTerunduh: z.number(),
+  byteTotal: z.number(),
+  urlApk: z.string(),
+  namaApk: z.string(),
+});
+
+type ProgresUnduhanTersimpan = z.infer<typeof ProgresUnduhanSchema>;
 
 // ============================================================================
 // Hook: useDataUriGambar
@@ -631,6 +648,73 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
   );
 });
 
+// Helper: simpan progres unduhan per APK ke AsyncStorage (lokal saja).
+const simpanProgresUnduhan = async (
+  idApk: string,
+  data: {
+    persenUnduhan: number;
+    byteTerunduh: number;
+    byteTotal: number;
+    urlApk: string;
+    namaApk: string;
+  }
+): Promise<void> => {
+  try {
+    await AsyncStorage.setItem(kunciProgres(idApk), JSON.stringify(data));
+    log.debug({ idApk, data, keterangan: 'progres unduhan disimpan ke lokal' });
+  } catch (e) {
+    log.warn({
+      idApk,
+      pesanKesalahan: ambilPesanKesalahan(e),
+      keterangan: 'gagal menyimpan progres unduhan ke lokal',
+    });
+  }
+};
+
+// Helper: muat progres unduhan per APK dari AsyncStorage.
+const muatProgresUnduhan = async (idApk: string): Promise<void> => {
+  try {
+    const tersimpan = await AsyncStorage.getItem(kunciProgres(idApk));
+    if (tersimpan) {
+      const hasil = ProgresUnduhanSchema.safeParse(JSON.parse(tersimpan));
+      if (hasil.success) {
+        setProgresTersimpan(hasil.data);
+        log.debug({
+          idApk,
+          data: hasil.data,
+          keterangan: 'progres unduhan dimuat dari lokal',
+        });
+      } else {
+        log.warn({
+          idApk,
+          keterangan: 'format progres unduhan tersimpan tidak valid, diabaikan',
+        });
+      }
+    }
+  } catch (e) {
+    log.warn({
+      idApk,
+      pesanKesalahan: ambilPesanKesalahan(e),
+      keterangan: 'gagal memuat progres unduhan dari lokal',
+    });
+  }
+};
+
+// Helper: hapus progres unduhan per APK dari AsyncStorage.
+const hapusProgresUnduhan = async (idApk: string): Promise<void> => {
+  try {
+    await AsyncStorage.removeItem(kunciProgres(idApk));
+    setProgresTersimpan(null);
+    log.debug({ idApk, keterangan: 'progres unduhan dihapus dari lokal' });
+  } catch (e) {
+    log.warn({
+      idApk,
+      pesanKesalahan: ambilPesanKesalahan(e),
+      keterangan: 'gagal menghapus progres unduhan dari lokal',
+    });
+  }
+};
+
 // ============================================================================
 // Komponen: DetailApk
 // Layar detail APK utama dengan navigasi, statistik ulasan, daftar koleksi,
@@ -658,6 +742,14 @@ export default function DetailApk() {
     string | null
   >(null);
   const [modalUlasanTampil, setModalUlasanTampil] = useState<boolean>(false);
+  const [progresTersimpan, setProgresTersimpan] = useState<{
+    persenUnduhan: number;
+    byteTerunduh: number;
+    byteTotal: number;
+    urlApk: string;
+    namaApk: string;
+  } | null>(null);
+  const [koneksiAktif, setKoneksiAktif] = useState<boolean | null>(null);
 
   // ==================== Kelompok useRef ====================
   const berkasUnduhanRef = useRef<DownloadTask | null>(null);
@@ -738,6 +830,8 @@ export default function DetailApk() {
       mengunduh: mengunduhRef.current,
       persenUnduhan: persenUnduhanRef.current,
       punyaAlamatBerkas,
+      progresTersimpan,
+      koneksiAktif,
     });
     if (!punyaAlamatBerkas || apk === undefined) {
       return;
@@ -774,6 +868,13 @@ export default function DetailApk() {
           const persenBaru = jepitAngka(persenHitung, 0, PERSEN_MAKSIMUM);
           log.debug({ idApk, totalBaik, totalHarapan, persenBaru });
           setPersenUnduhan(persenBaru);
+          void simpanProgresUnduhan(idApk, {
+            persenUnduhan: persenBaru,
+            byteTerunduh: totalBaik,
+            byteTotal: totalHarapan,
+            urlApk: alamatBerkas,
+            namaApk: apk.nama,
+          });
         },
       });
       berkasUnduhanRef.current = tugasUnduh;
@@ -784,6 +885,7 @@ export default function DetailApk() {
         log.error({ idApk, alasan: 'unduhan tidak menghasilkan berkas' });
         return;
       }
+      await hapusProgresUnduhan(idApk);
       setPersenUnduhan(PERSEN_MAKSIMUM);
       const alamatBerkasLokal: string = berkasHasil.uri;
       log.debug({
@@ -822,14 +924,21 @@ export default function DetailApk() {
         });
       }
     } catch (e) {
+      void simpanProgresUnduhan(apk.id, {
+        persenUnduhan: persenUnduhanRef.current,
+        byteTerunduh: 0,
+        byteTotal: 0,
+        urlApk: apk.urlApk,
+        namaApk: apk.nama,
+      });
       const pesanKesalahan = ambilPesanKesalahan(e);
       setPesanKesalahanUnduhan(pesanKesalahan);
-      log.error({ idApk, pesanKesalahan });
+      log.error({ idApk: apk.id, pesanKesalahan });
     } finally {
       berkasUnduhanRef.current = null;
       setMengunduh(false);
     }
-  }, [apk]);
+  }, [apk, progresTersimpan, koneksiAktif]);
 
   const batal = useCallback(() => {
     const tugasAktif = berkasUnduhanRef.current;
@@ -839,16 +948,79 @@ export default function DetailApk() {
       persenUnduhan: persenUnduhanRef.current,
       adaTugasAktif,
     });
-    tugasAktif?.pause();
+    if (tugasAktif !== null && apk !== undefined) {
+      tugasAktif.pause();
+      void hapusProgresUnduhan(apk.id);
+    }
+    berkasUnduhanRef.current = null;
     setPersenUnduhan(0);
     setMengunduh(false);
     setPesanKesalahanUnduhan(null);
-  }, []);
+    setProgresTersimpan(null);
+  }, [apk]);
 
   useEffect(() => {
+    let subscription:
+      ReturnType<typeof Network.addNetworkStateListener> | undefined;
+
+    const inisialisasi = async () => {
+      if (apk !== undefined && !mengunduh) {
+        await muatProgresUnduhan(apk.id);
+      }
+      try {
+        const state = await Network.getNetworkStateAsync();
+        setKoneksiAktif(state.isConnected ?? false);
+        log.debug({
+          state,
+          keterangan: 'status koneksi jaringan diinisialisasi',
+        });
+      } catch (e) {
+        log.warn({
+          pesanKesalahan: ambilPesanKesalahan(e),
+          keterangan: 'gagal memeriksa status koneksi jaringan',
+        });
+      }
+    };
+
+    inisialisasi();
+
+    subscription = Network.addNetworkStateListener((state) => {
+      const sebelumnya = koneksiAktif;
+      const sekarang = state.isConnected ?? false;
+      setKoneksiAktif(sekarang);
+      log.debug({
+        sebelumnya,
+        sekarang,
+        state,
+        keterangan: 'status koneksi jaringan berubah',
+      });
+
+      // Otomatis lanjutkan unduhan jika koneksi pulih dan ada progres tersimpan.
+      if (
+        !sebelumnya &&
+        sekarang &&
+        apk !== undefined &&
+        !mengunduh &&
+        progresTersimpan !== null &&
+        progresTersimpan.persenUnduhan > 0 &&
+        progresTersimpan.persenUnduhan < PERSEN_MAKSIMUM
+      ) {
+        log.debug({
+          idApk: apk.id,
+          keterangan: 'koneksi pulih, otomatis melanjutkan unduhan',
+        });
+        void unduh();
+      }
+    });
+
     mengunduhRef.current = mengunduh;
     persenUnduhanRef.current = persenUnduhan;
-  }, [mengunduh, persenUnduhan]);
+
+    return () => {
+      subscription?.remove();
+      log.debug({ keterangan: 'listener koneksi jaringan dihapus' });
+    };
+  }, [apk, mengunduh, progresTersimpan, koneksiAktif, unduh, persenUnduhan]);
 
   const pilihKoleksi = useCallback((koleksi: KoleksiDummy) => {
     const idKoleksi = koleksi.id;
@@ -921,6 +1093,24 @@ export default function DetailApk() {
             batal={batal}
             persenUnduhan={persenUnduhan}
           />
+        ) : progresTersimpan !== null &&
+          progresTersimpan.persenUnduhan > 0 &&
+          progresTersimpan.persenUnduhan < PERSEN_MAKSIMUM ? (
+          <Column style={styles.barMengunduh}>
+            <ThemedText>{apk.nama}</ThemedText>
+            <ThemedText type="small">
+              {progresTersimpan.persenUnduhan}% tersimpan
+            </ThemedText>
+            <TouchableOpacity
+              onPress={unduh}
+              style={[
+                styles.tombolBatal,
+                { backgroundColor: tema.backgroundElement },
+              ]}
+            >
+              <ThemedText themeColor="textSecondary">Lanjutkan</ThemedText>
+            </TouchableOpacity>
+          </Column>
         ) : (
           <BagianDetailApk
             apk={apk}

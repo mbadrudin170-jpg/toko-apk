@@ -118,7 +118,7 @@ async function ukuranDariHead(alamat: string): Promise<number | null> {
   }
 }
 
-function parsingRuteGithub(alamat: string): RuteGithub | undefined {
+export function parsingRuteGithub(alamat: string): RuteGithub | undefined {
   try {
     const url = new URL(alamat);
     const host = url.hostname.toLowerCase();

@@ -32,6 +32,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
   const ukuran = baris.ukuran;
   const tipeUkuran = baris.tipe_ukuran;
   const jumlahUnduhan = baris.jumlah_unduhan;
+  const versi = baris.versi;
   const idPenambahMentah = baris.id_penambah;
   const idPenambah = idPenambahMentah ?? undefined;
   log.info({
@@ -40,6 +41,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
     ukuran,
     tipeUkuran,
     jumlahUnduhan,
+    versi,
     punyaBarisTervalidasi,
   });
   return {
@@ -53,6 +55,7 @@ export function petakanBarisApk(baris: BarisApk): ApkDummy {
     ukuran,
     tipeUkuran,
     jumlahUnduhan,
+    versi,
   };
 }
 
@@ -110,6 +113,7 @@ export async function tambahApk(apk: ApkDummy): Promise<void> {
     url_apk: apk.urlApk,
     ukuran: apk.ukuran,
     tipe_ukuran: apk.tipeUkuran,
+    versi: apk.versi,
   };
   const hasil = await klien.from('apk').insert(barisMasuk).select().single();
   tanganiGalatSupabase(hasil.error, 'tambahApk', 'apk');
@@ -148,6 +152,9 @@ export async function ubahApk(
   }
   if (perubahan.tipeUkuran !== undefined) {
     barisUbah.tipe_ukuran = perubahan.tipeUkuran;
+  }
+  if (perubahan.versi !== undefined) {
+    barisUbah.versi = perubahan.versi;
   }
   const hasil = await klien
     .from('apk')
