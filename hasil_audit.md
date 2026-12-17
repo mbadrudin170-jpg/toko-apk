@@ -223,6 +223,54 @@ COMMIT;
 
 Policy SELECT publik tetap dipertahankan. Migrasi belum diuji; tinjau kemungkinan kebutuhan helper SECURITY DEFINER terkontrol untuk subquery RLS. Uji dua akun sebelum produksi. Objek lama harus dipindahkan atau dihapus secara administratif sesuai format path baru.
 
+**Solusi kode lengkap — selaraskan path unggah APK dengan policy Storage**
+
+Setelah policy Storage memakai folder pemilik, ganti fungsi ambilUrlApk pada [src/app/form-apk.tsx:475-511](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/app/form-apk.tsx#L475-L511). Path berkas APK harus dimulai dengan ID pengguna yang diperoleh dari sesi, bukan hanya ID APK:
+
+~~~tsx
+  const ambilUrlApk = useCallback(
+    async (idApkTujuan: string, urlApkLama?: string): Promise<string> => {
+      const alamatTautan = urlApkBaru;
+      const punyaBerkas = berkasApkTerpilih.length > 0;
+      const punyaTautan = alamatTautan.length > 0;
+
+      if (modeSumber === 'link') {
+        if (!punyaTautan) {
+          throw new Error(PESAN_TAUTAN_BELUM_DIISI);
+        }
+        return alamatTautan;
+      }
+
+      if (!punyaBerkas) {
+        if (urlApkLama !== undefined) {
+          return urlApkLama;
+        }
+        throw new Error(PESAN_BERKAS_BELUM_DIPILIH);
+      }
+
+      if (klienSupabase === null) {
+        throw new Error(PESAN_SUPABASE_TIDAK_DIKONFIGURASI);
+      }
+
+      const konteksStorage = await ambilKonteksUnggahStorage(
+        'application/vnd.android.package-archive'
+      );
+      const jalurBerkas =
+        konteksStorage.idPengguna + '/' + idApkTujuan + '.apk';
+      const jalurStorage = BUKET_APK_BERKAS + '/' + jalurBerkas;
+
+      return unggahBerkasKeStorage(
+        berkasApkTerpilih,
+        jalurStorage,
+        'application/vnd.android.package-archive',
+        idApkTujuan,
+        konteksStorage
+      );
+    },
+    [modeSumber, urlApkBaru, berkasApkTerpilih]
+  );
+~~~
+
 Ganti tipe TabelPengguna pada [src/repo/baris-supabase.ts:21-36](https://github.com/mbadrudin170-jpg/toko-apk/blob/fe20b1003f1a7137af6b9e925cbc9c5734e2b0bd/src/repo/baris-supabase.ts#L21-L36):
 
 ~~~ts
