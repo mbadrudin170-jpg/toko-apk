@@ -99,7 +99,7 @@ CI run #183: TypeScript lulus. Tes Jest tetap gagal, sehingga perbaikan fixture 
 - [Detail Profil](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/test/detail-profil.test.tsx#L200-L245) memanggil `DetailProfil()` langsung; log gagal pada `useCallback`.
 - [Tes Login](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/test/login.test.tsx#L250-L290) juga menjalankan `Login()` langsung melalui `renderLogin`; dua tes tidak menemukan label aksesibilitas yang diharapkan.
 - [Mock komponen Profil](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/test/profil.test.tsx#L42-L48) tidak menyediakan `useDialogKonfirmasiStore`, padahal layar Profil memanggil hook tersebut.
-- [Run CI #182](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50052307914) melaporkan 6 suite gagal, 9 lulus; 32 tes gagal dan 62 lulus. Suite gagal: `test/repo/supabase-crud.test.ts`, `test/detail-apk-pengembang.test.tsx`, `test/login.test.tsx`, `test/detail-profil.test.tsx`, `test/profil.test.tsx`, dan `test/form-apk.test.tsx`.
+- [Run CI #183](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50052307914) melaporkan 6 suite gagal, 9 lulus; 32 tes gagal dan 62 lulus. Suite gagal: `test/repo/supabase-crud.test.ts`, `test/detail-apk-pengembang.test.tsx`, `test/login.test.tsx`, `test/detail-profil.test.tsx`, `test/profil.test.tsx`, dan `test/form-apk.test.tsx`.
 
 **Dampak**
 
