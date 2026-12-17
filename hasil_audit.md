@@ -232,18 +232,100 @@ Semua APK menampilkan jumlah unduhan 100 meskipun data database berbeda. Jika he
 Perbaikan tampilan yang aman adalah membaca nilai model, bukan angka literal. Pada komponen `BagianDetailApk`, gunakan deklarasi berikut:
 
 ```tsx
-const {
-  logo,
-  nama,
-  subnama,
-  tipeUkuran,
-  ukuran,
-  urlApk,
-  jumlahUnduhan,
-} = apk;
-const ukuranTeks = `${ukuran} ${tipeUkuran}`;
-const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhan);
-const punyaUrlApk = urlApk.length > 0;
+const BagianDetailApk = memo(function BagianDetailApk({
+  apk,
+  rataRataBintangTeks,
+  jumlahUlasanTeks,
+  unduh,
+  onBerikanUlasan,
+}: BagianDetailApkProps) {
+  const tema = useTheme();
+  const {
+    logo,
+    nama,
+    subnama,
+    tipeUkuran,
+    ukuran,
+    urlApk,
+    jumlahUnduhan,
+  } = apk;
+  const ukuranTeks = `${ukuran} ${tipeUkuran}`;
+  const jumlahUnduhanTeks = pemformatJumlahRingkas.format(jumlahUnduhan);
+  const punyaUrlApk = urlApk.length > 0;
+  log.debug({
+    nama,
+    rataRataBintangTeks,
+    jumlahUlasanTeks,
+    ukuranTeks,
+    jumlahUnduhanTeks,
+    punyaUrlApk,
+  });
+
+  return (
+    <Column>
+      <Row>
+        <Image contentFit="cover" source={{ uri: logo }} style={styles.logo} />
+        <Column>
+          <ThemedText>{nama}</ThemedText>
+          <ThemedText>{subnama}</ThemedText>
+        </Column>
+      </Row>
+      <Row style={styles.barStatistik}>
+        <Column style={styles.kolomStatistik}>
+          <LabelBintang rataRataBintangTeks={rataRataBintangTeks} />
+          <ThemedText type="small" themeColor="textSecondary">
+            {jumlahUlasanTeks} ulasan
+          </ThemedText>
+        </Column>
+        <Column style={styles.kolomStatistik}>
+          <Ionicons name="cube-sharp" size={20} color={tema.textSecondary} />
+          <ThemedText type="small" themeColor="textSecondary">
+            {ukuranTeks}
+          </ThemedText>
+        </Column>
+        <Column style={styles.kolomStatistik}>
+          <Ionicons
+            name="download-sharp"
+            size={20}
+            color={tema.textSecondary}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {jumlahUnduhanTeks}
+          </ThemedText>
+        </Column>
+      </Row>
+      <TouchableOpacity
+        onPress={unduh}
+        style={[
+          styles.tombolInstall,
+          { backgroundColor: tema.backgroundSelected },
+        ]}
+      >
+        <Ionicons name="download-outline" size={20} color={tema.text} />
+        <ThemedText>Install</ThemedText>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={onBerikanUlasan}
+        style={[
+          styles.tombolInstall,
+          { backgroundColor: tema.backgroundElement },
+        ]}
+      >
+        <Ionicons name="chatbubble-outline" size={20} color={tema.text} />
+        <ThemedText>Berikan Ulasan</ThemedText>
+      </TouchableOpacity>
+      {!punyaUrlApk ? (
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+          style={styles.teksKeterangan}
+        >
+          Berkas APK belum tersedia untuk aplikasi ini.
+        </ThemedText>
+      ) : null}
+    </Column>
+  );
+});
 ```
 
 **Solusi pencatatan ke database belum dapat diberikan sebagai kode siap-terapkan.** Perlu diputuskan apakah penghitung bertambah saat unduhan selesai, saat pemasang Android dibuka, atau setelah pemasangan berhasil; perlu juga dipastikan apakah pengguna tanpa login boleh dihitung. Karena policy RLS hanya memberi hak update kepada pemilik, solusi yang benar memerlukan RPC/database function atomik dengan hak akses dan pembatasan penyalahgunaan yang dirancang secara eksplisit. Mengganti `klien.raw()` dengan update angka biasa tidak menyelesaikan atomicity maupun RLS.
@@ -287,8 +369,12 @@ Ganti implementasi aksi:
 
 ```ts
 hapusUlasan: async (id) => {
+  const daftarSaatIni = get().daftarUlasan;
+  const ulasanDihapus = daftarSaatIni.find((item) => item.id === id);
+  log.debug({ id, ulasanDihapus, keterangan: 'mulai menghapus ulasan' });
   await hapusUlasanDiRepo(id);
   const daftarBaru = get().daftarUlasan.filter((item) => item.id !== id);
+  log.debug({ id, daftarBaru, keterangan: 'ulasan berhasil dihapus dari backend dan state' });
   set({ daftarUlasan: daftarBaru });
 },
 ```
