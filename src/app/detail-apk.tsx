@@ -47,22 +47,97 @@ import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
-const rasioGambarAwal = 9 / 16;
-const persenMaksimum = 100;
-const tipeMimeApk = 'application/vnd.android.package-archive';
-const aksiLihatAndroid = 'android.intent.action.VIEW';
+// ============================================================================
+// Konstanta
+// ============================================================================
+
+// Rasio aspek default untuk gambar koleksi saat dimensi belum diketahui.
+const RASIO_GAMBAR_AWAL = 9 / 16;
+
+// Persentase maksimum untuk indikator progres unduhan.
+const PERSEN_MAKSIMUM = 100;
+
+// Tipe MIME berkas APK Android.
+const TIPE_MIME_APK = 'application/vnd.android.package-archive';
+
+// Aksi intent Android untuk membuka berkas dengan pemasang aplikasi sistem.
+const AKSI_LIHAT_ANDROID = 'android.intent.action.VIEW';
 // FLAG_GRANT_READ_URI_PERMISSION (1) agar pemasang APK dapat membaca berkas lewat content URI.
-const flagBacaUri = 1;
+const FLAG_BACA_URI = 1;
 // RESULT_OK (-1) berarti pemasangan berhasil diselesaikan pengguna.
-const kodeHasilBerhasil = -1;
-const sudutAwalProgres = -90;
-const diameterLingkaranProgres = 64;
-const lebarGarisProgres = 4;
-const paddingLingkaranProgres = 8;
-const diameterKanvasProgres =
-  diameterLingkaranProgres + paddingLingkaranProgres * 2;
-const jariTombolProgres = 8;
-const lebarGarisTombolProgres = 2;
+const KODE_HASIL_BERHASIL = -1;
+
+// Konstanta progres lingkaran unduhan.
+const SUDUT_AWAL_PROGRES = -90;
+const DIAMETER_LINGKARAN_PROGRES = 64;
+const LEBAR_GARIS_PROGRES = 4;
+const PADDING_LINGKARAN_PROGRES = 8;
+const DIAMETER_KANVAS_PROGRES =
+  DIAMETER_LINGKARAN_PROGRES + PADDING_LINGKARAN_PROGRES * 2;
+const JARI_TOMBOL_PROGRES = 8;
+const LEBAR_GARIS_TOMBOL_PROGRES = 2;
+
+// ============================================================================
+// Hook: useDataUriGambar
+// Mengonversi gambar berkas lokal (file://) menjadi Data URI agar dapat
+// ditampilkan oleh komponen Image expo-image. Digunakan oleh BarisKoleksi
+// dan modal koleksi di DetailApk.
+// ============================================================================
+
+interface HasilDataUriGambar {
+  dataUri: string | null;
+  gagalMuat: boolean;
+}
+
+function useDataUriGambar(
+  gambar: string | undefined | null
+): HasilDataUriGambar {
+  const [dataUri, setDataUri] = useState<string | null>(null);
+  const [gagalMuat, setGagalMuat] = useState<boolean>(false);
+
+  useEffect(() => {
+    const konversiKeDataUri = async () => {
+      if (!gambar || !gambar.startsWith('file://')) {
+        setDataUri(null);
+        setGagalMuat(false);
+        return;
+      }
+      try {
+        const base64 = await readAsStringAsync(gambar, {
+          encoding: EncodingType.Base64,
+        });
+        const tipeMime = gambar.endsWith('.png') ? 'image/png' : 'image/jpeg';
+        const uriBaru = `data:${tipeMime};base64,${base64}`;
+        log.debug({
+          gambar,
+          tipeMime,
+          keterangan: 'gambar dikonversi ke data uri',
+        });
+        setDataUri(uriBaru);
+        setGagalMuat(false);
+      } catch (e) {
+        const pesan = ambilPesanKesalahan(e);
+        log.error({ gambar, pesanKesalahan: pesan });
+        setDataUri(null);
+        setGagalMuat(true);
+      }
+    };
+
+    konversiKeDataUri().catch((e) => {
+      const pesan = ambilPesanKesalahan(e);
+      log.error({ gambar, pesanKesalahan: pesan });
+      setDataUri(null);
+      setGagalMuat(true);
+    });
+  }, [gambar]);
+
+  return { dataUri, gagalMuat };
+}
+
+// ============================================================================
+// Komponen: BagianDetailApk
+// Menampilkan informasi detail APK (nama, subnama, bintang, ukuran, unduhan).
+// ============================================================================
 
 interface BagianDetailApkProps {
   apk: ApkDummy;
@@ -147,6 +222,11 @@ const BagianDetailApk = memo(function BagianDetailApk({
   );
 });
 
+// ============================================================================
+// Komponen: BagianMengunduh
+// Menampilkan indikator progres unduhan dalam bentuk lingkaran SVG.
+// ============================================================================
+
 interface BagianMengunduhProps {
   apk: ApkDummy;
   batal: () => void;
@@ -162,31 +242,54 @@ const BagianMengunduh = memo(function BagianMengunduh({
   const { logo, nama, tipeUkuran, ukuran } = apk;
   log.debug({ nama });
 
-  const persenTerjepit = jepitAngka(persenUnduhan, 0, persenMaksimum);
+  const persenTerjepit = jepitAngka(persenUnduhan, 0, PERSEN_MAKSIMUM);
   const ukuranUnduhanTeks = `${ukuran} ${tipeUkuran}`;
-  const jariJari = (diameterLingkaranProgres - lebarGarisProgres) / 2;
-  const titikPusat = diameterKanvasProgres / 2;
-  const keliling = 2 * Math.PI * jariJari;
-  const nilaiProgres = persenTerjepit / persenMaksimum;
-  const offsetProgres = keliling * (1 - nilaiProgres);
-  const sudutProgres =
-    ((sudutAwalProgres + nilaiProgres * 360) * Math.PI) / 180;
-  const posisiTombolX = titikPusat + jariJari * Math.cos(sudutProgres);
-  const posisiTombolY = titikPusat + jariJari * Math.sin(sudutProgres);
+
+  // Perhitungan geometri lingkaran progres hanya bergantung pada konstanta
+  // dan persenUnduhan, sehingga di-memoisasi untuk tidak diulang setiap render.
+  const geometriProgres = useMemo(() => {
+    const jariJari = (DIAMETER_LINGKARAN_PROGRES - LEBAR_GARIS_PROGRES) / 2;
+    const titikPusat = DIAMETER_KANVAS_PROGRES / 2;
+    const keliling = 2 * Math.PI * jariJari;
+    const nilaiProgres = persenTerjepit / PERSEN_MAKSIMUM;
+    const offsetProgres = keliling * (1 - nilaiProgres);
+    const sudutProgres =
+      ((SUDUT_AWAL_PROGRES + nilaiProgres * 360) * Math.PI) / 180;
+    const posisiTombolX = titikPusat + jariJari * Math.cos(sudutProgres);
+    const posisiTombolY = titikPusat + jariJari * Math.sin(sudutProgres);
+    return {
+      jariJari,
+      titikPusat,
+      keliling,
+      offsetProgres,
+      posisiTombolX,
+      posisiTombolY,
+    };
+  }, [persenTerjepit]);
+
+  const {
+    jariJari,
+    titikPusat,
+    keliling,
+    offsetProgres,
+    posisiTombolX,
+    posisiTombolY,
+  } = geometriProgres;
+
   return (
     <Row style={styles.barMengunduh}>
       <View
         accessibilityValue={{
-          max: 100,
+          max: PERSEN_MAKSIMUM,
           min: 0,
           now: persenTerjepit,
         }}
         style={styles.wadahLogoProgres}
       >
         <Svg
-          height={diameterKanvasProgres}
+          height={DIAMETER_KANVAS_PROGRES}
           style={styles.lingkaranProgres}
-          width={diameterKanvasProgres}
+          width={DIAMETER_KANVAS_PROGRES}
         >
           <Circle
             cx={titikPusat}
@@ -194,7 +297,7 @@ const BagianMengunduh = memo(function BagianMengunduh({
             fill="none"
             r={jariJari}
             stroke={tema.backgroundElement}
-            strokeWidth={lebarGarisProgres}
+            strokeWidth={LEBAR_GARIS_PROGRES}
           />
           <Circle
             cx={titikPusat}
@@ -204,16 +307,16 @@ const BagianMengunduh = memo(function BagianMengunduh({
             stroke={tema.text}
             strokeDasharray={[keliling, keliling]}
             strokeDashoffset={offsetProgres}
-            strokeWidth={lebarGarisProgres}
-            transform={`rotate(${sudutAwalProgres} ${titikPusat} ${titikPusat})`}
+            strokeWidth={LEBAR_GARIS_PROGRES}
+            transform={`rotate(${SUDUT_AWAL_PROGRES} ${titikPusat} ${titikPusat})`}
           />
           <Circle
             cx={posisiTombolX}
             cy={posisiTombolY}
             fill={tema.text}
-            r={jariTombolProgres}
+            r={JARI_TOMBOL_PROGRES}
             stroke={tema.background}
-            strokeWidth={lebarGarisTombolProgres}
+            strokeWidth={LEBAR_GARIS_TOMBOL_PROGRES}
           />
         </Svg>
         <Image
@@ -241,6 +344,11 @@ const BagianMengunduh = memo(function BagianMengunduh({
   );
 });
 
+// ============================================================================
+// Komponen: BarisKoleksi
+// Baris item koleksi dalam daftar horizontal di layar detail APK.
+// ============================================================================
+
 interface BarisKoleksiProps {
   koleksi: KoleksiDummy;
   tinggiGambar: number;
@@ -256,11 +364,13 @@ const BarisKoleksi = memo(function BarisKoleksi({
     alamat: string;
     rasio: number;
   } | null>(null);
-  const [dataUri, setDataUri] = useState<string | null>(null);
   const { gambar, nomor } = koleksi;
   const tema = useTheme();
   const [gagalMuatGambar, setGagalMuatGambar] = useState<boolean>(false);
   log.debug({ nomor, tinggiGambar, gambar });
+
+  // Konversi file:// ke Data URI melalui hook bersama.
+  const { dataUri, gagalMuat: gagalMuatKonversi } = useDataUriGambar(gambar);
 
   const tanganiMuatGambar = (lebar: number, tinggi: number) => {
     if (lebar > 0 && tinggi > 0) {
@@ -274,38 +384,15 @@ const BarisKoleksi = memo(function BarisKoleksi({
     log.warn({ nomor, gambar, keterangan: 'gagal memuat gambar koleksi' });
   };
 
-  useEffect(() => {
-    const konversiKeDataUri = async () => {
-      if (gambar.startsWith('file://')) {
-        try {
-          const base64 = await readAsStringAsync(gambar, {
-            encoding: EncodingType.Base64,
-          });
-          const tipeMime = gambar.endsWith('.png') ? 'image/png' : 'image/jpeg';
-          setDataUri(`data:${tipeMime};base64,${base64}`);
-        } catch (e) {
-          const pesan = ambilPesanKesalahan(e);
-          log.error({ nomor, gambar, pesanKesalahan: pesan });
-          setDataUri(null);
-        }
-      } else {
-        setDataUri(null);
-      }
-    };
-    konversiKeDataUri().catch((e) => {
-      const pesan = ambilPesanKesalahan(e);
-      log.error({ nomor, gambar, pesanKesalahan: pesan });
-    });
-  }, [gambar, nomor]);
-
   const rasioGambar =
-    rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : rasioGambarAwal;
+    rasioDimuat?.alamat === gambar ? rasioDimuat.rasio : RASIO_GAMBAR_AWAL;
 
   const uriUntukDitampilkan = dataUri ?? gambar;
+  const gagalTotal = gagalMuatGambar || gagalMuatKonversi;
 
   return (
     <Pressable onPress={() => padaPilih(koleksi)}>
-      {gagalMuatGambar ? (
+      {gagalTotal ? (
         <View
           style={[
             styles.gambar,
@@ -338,6 +425,12 @@ const BarisKoleksi = memo(function BarisKoleksi({
   );
 });
 
+// ============================================================================
+// Komponen: DetailApk
+// Layar detail APK utama dengan navigasi, statistik ulasan, daftar koleksi,
+// dan alur unduhan/pemasangan APK.
+// ============================================================================
+
 export default function DetailApk() {
   const { height: tinggiLayar } = useWindowDimensions();
   const insetModal = useSafeAreaInsets();
@@ -348,17 +441,28 @@ export default function DetailApk() {
   const id = Array.isArray(paramIdMentah) ? paramIdMentah[0] : paramIdMentah;
   log.debug({ id });
 
+  // ==================== Kelompok useState ====================
   const [mengunduh, setMengunduh] = useState(false);
   const [persenUnduhan, setPersenUnduhan] = useState(0);
   const [modalTampil, setModalTampil] = useState(false);
-  const [koleksiDipilih, setKoleksiDipilih] = useState<KoleksiDummy>();
-  const [dataUriModal, setDataUriModal] = useState<string | null>(null);
-  const [gagalMuatModal, setGagalMuatModal] = useState<boolean>(false);
+  const [koleksiDipilih, setKoleksiDipilih] = useState<
+    KoleksiDummy | undefined
+  >(undefined);
+  const [pesanKesalahanUnduhan, setPesanKesalahanUnduhan] = useState<
+    string | null
+  >(null);
 
+  // ==================== Kelompok useRef ====================
+  const berkasUnduhanRef = useRef<DownloadTask | null>(null);
+  const mengunduhRef = useRef(mengunduh);
+  const persenUnduhanRef = useRef(persenUnduhan);
+
+  // ==================== Selektor store ====================
   const daftarApk = useApkStore((state) => state.daftarApk);
   const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksiStore);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
 
+  // ==================== Nilai turunan ====================
   const apk =
     id === undefined ? undefined : daftarApk.find((item) => item.id === id);
   log.debug({ id, apk });
@@ -385,7 +489,7 @@ export default function DetailApk() {
   );
 
   const daftarKoleksi = useMemo(() => {
-    if (!id) {
+    if (id === undefined) {
       return [];
     }
     const hasil = semuaKoleksi.filter((item) => item.idApk === id);
@@ -395,8 +499,9 @@ export default function DetailApk() {
   }, [id, semuaKoleksi]);
 
   const tinggiGambarKoleksi = tinggiLayar / 3;
-  const perkiraanLebarItem = tinggiGambarKoleksi * rasioGambarAwal;
+  const perkiraanLebarItem = tinggiGambarKoleksi * RASIO_GAMBAR_AWAL;
 
+  // ==================== Callback ====================
   const kembali = useCallback(() => {
     const bisaKembali = router.canGoBack();
     log.debug({ bisaKembali });
@@ -407,9 +512,6 @@ export default function DetailApk() {
     }
   }, []);
 
-  const berkasUnduhanRef = useRef<DownloadTask | null>(null);
-  const mengunduhRef = useRef(mengunduh);
-  const persenUnduhanRef = useRef(persenUnduhan);
   const unduh = useCallback(async () => {
     const alamatBerkas = apk?.urlApk ?? '';
     const punyaAlamatBerkas = alamatBerkas.length > 0;
@@ -421,18 +523,26 @@ export default function DetailApk() {
     if (!punyaAlamatBerkas || apk === undefined) {
       return;
     }
+    setPesanKesalahanUnduhan(null);
     const idApk = apk.id;
     const namaUnduhan = `${idApk}.apk`;
     setPersenUnduhan(0);
     setMengunduh(true);
-    let berhasilUnduh = false;
     try {
       const berkasTujuan = new File(Paths.document, namaUnduhan);
-      const berkasSudahAda = berkasTujuan.exists;
-      const sudahAdaBerkas = berkasSudahAda === true;
+      const sudahAdaBerkas = berkasTujuan.exists === true;
       log.debug({ idApk, sudahAdaBerkas });
       if (sudahAdaBerkas) {
-        berkasTujuan.delete();
+        try {
+          berkasTujuan.delete();
+        } catch (eHapus) {
+          const pesanHapus = ambilPesanKesalahan(eHapus);
+          log.warn({
+            idApk,
+            pesanKesalahan: pesanHapus,
+            keterangan: 'gagal menghapus berkas lama sebelum unduhan baru',
+          });
+        }
       }
       const tugasUnduh = File.createDownloadTask(alamatBerkas, berkasTujuan, {
         onProgress: (kemajuan) => {
@@ -440,9 +550,9 @@ export default function DetailApk() {
           const totalHarapan = kemajuan.totalBytes;
           const persenHitung =
             totalHarapan > 0
-              ? Math.round((totalBaik / totalHarapan) * persenMaksimum)
+              ? Math.round((totalBaik / totalHarapan) * PERSEN_MAKSIMUM)
               : 0;
-          const persenBaru = jepitAngka(persenHitung, 0, persenMaksimum);
+          const persenBaru = jepitAngka(persenHitung, 0, PERSEN_MAKSIMUM);
           log.debug({ idApk, totalBaik, totalHarapan, persenBaru });
           setPersenUnduhan(persenBaru);
         },
@@ -450,13 +560,12 @@ export default function DetailApk() {
       berkasUnduhanRef.current = tugasUnduh;
       const berkasHasil = await tugasUnduh.downloadAsync();
       if (berkasHasil === null) {
-        berhasilUnduh = false;
+        const pesan = 'Unduhan tidak menghasilkan berkas.';
+        setPesanKesalahanUnduhan(pesan);
         log.error({ idApk, alasan: 'unduhan tidak menghasilkan berkas' });
         return;
       }
-      berhasilUnduh = true;
-      log.debug({ idApk, berhasilUnduh });
-      setPersenUnduhan(persenMaksimum);
+      setPersenUnduhan(PERSEN_MAKSIMUM);
       const alamatBerkasLokal: string = berkasHasil.uri;
       log.debug({
         idApk,
@@ -464,21 +573,29 @@ export default function DetailApk() {
         keterangan: 'berkas APK tersimpan di file lokal',
       });
       const alamatUntukPemasang = await getContentUriAsync(alamatBerkasLokal);
+      if (alamatUntukPemasang.length === 0) {
+        const pesan = 'Gagal membuat alamat content URI untuk berkas APK.';
+        setPesanKesalahanUnduhan(pesan);
+        log.error({ idApk, alasan: 'content URI kosong' });
+        return;
+      }
       log.debug({
         idApk,
         punyaAlamatUntukPemasang: alamatUntukPemasang.length > 0,
       });
       const intentHasil = await IntentLauncher.startActivityAsync(
-        aksiLihatAndroid,
+        AKSI_LIHAT_ANDROID,
         {
           data: alamatUntukPemasang,
-          flags: flagBacaUri,
-          type: tipeMimeApk,
+          flags: FLAG_BACA_URI,
+          type: TIPE_MIME_APK,
         }
       );
       const kodeHasil = intentHasil.resultCode;
       log.debug({ idApk, kodeHasil });
-      if (kodeHasil !== kodeHasilBerhasil) {
+      if (kodeHasil !== KODE_HASIL_BERHASIL) {
+        const pesan = 'Pemasangan APK dibatalkan atau gagal diselesaikan.';
+        setPesanKesalahanUnduhan(pesan);
         log.error({
           idApk,
           kodeHasil,
@@ -487,6 +604,7 @@ export default function DetailApk() {
       }
     } catch (e) {
       const pesanKesalahan = ambilPesanKesalahan(e);
+      setPesanKesalahanUnduhan(pesanKesalahan);
       log.error({ idApk, pesanKesalahan });
     } finally {
       berkasUnduhanRef.current = null;
@@ -505,6 +623,7 @@ export default function DetailApk() {
     tugasAktif?.pause();
     setPersenUnduhan(0);
     setMengunduh(false);
+    setPesanKesalahanUnduhan(null);
   }, []);
 
   useEffect(() => {
@@ -515,8 +634,7 @@ export default function DetailApk() {
   const pilihKoleksi = useCallback((koleksi: KoleksiDummy) => {
     const idKoleksi = koleksi.id;
     log.debug({ idKoleksi });
-    setGagalMuatModal(false);
-    setDataUriModal(null);
+    setPesanKesalahanUnduhan(null);
     setKoleksiDipilih(koleksi);
     setModalTampil(true);
   }, []);
@@ -525,42 +643,13 @@ export default function DetailApk() {
     setModalTampil(false);
   }, []);
 
-  useEffect(() => {
-    if (!koleksiDipilih) return;
-    const konversiKeDataUri = async () => {
-      if (koleksiDipilih.gambar.startsWith('file://')) {
-        try {
-          const base64 = await readAsStringAsync(koleksiDipilih.gambar, {
-            encoding: EncodingType.Base64,
-          });
-          const tipeMime = koleksiDipilih.gambar.endsWith('.png')
-            ? 'image/png'
-            : 'image/jpeg';
-          setDataUriModal(`data:${tipeMime};base64,${base64}`);
-        } catch (e) {
-          const pesan = ambilPesanKesalahan(e);
-          log.error({
-            nomor: koleksiDipilih.nomor,
-            gambar: koleksiDipilih.gambar,
-            pesanKesalahan: pesan,
-          });
-          setDataUriModal(null);
-        }
-      } else {
-        setDataUriModal(null);
-      }
-    };
-    konversiKeDataUri().catch((e) => {
-      const pesan = ambilPesanKesalahan(e);
-      log.error({
-        nomor: koleksiDipilih.nomor,
-        gambar: koleksiDipilih.gambar,
-        pesanKesalahan: pesan,
-      });
-    });
-  }, [koleksiDipilih]);
+  // Konversi gambar koleksi terpilih ke Data URI untuk modal.
+  const { dataUri: dataUriModal, gagalMuat: gagalMuatKonversiModal } =
+    useDataUriGambar(koleksiDipilih?.gambar ?? null);
+  const [gagalMuatModal, setGagalMuatModal] = useState<boolean>(false);
 
-  if (!apk) {
+  // ==================== Render: kondisi APK tidak ditemukan ====================
+  if (apk === undefined) {
     return (
       <SafeArea edgesTop={false}>
         <AppBar
@@ -577,6 +666,7 @@ export default function DetailApk() {
     );
   }
 
+  // ==================== Render: layar detail APK ====================
   return (
     <SafeArea edgesTop={false}>
       <AppBar
@@ -598,6 +688,15 @@ export default function DetailApk() {
             unduh={unduh}
           />
         )}
+        {pesanKesalahanUnduhan !== null ? (
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            style={styles.teksKesalahanUnduhan}
+          >
+            {pesanKesalahanUnduhan}
+          </ThemedText>
+        ) : null}
         <LegendList
           horizontal
           style={{ height: tinggiGambarKoleksi }}
@@ -605,6 +704,8 @@ export default function DetailApk() {
           keyExtractor={(item) => item.id}
           recycleItems
           estimatedItemSize={perkiraanLebarItem}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           renderItem={({ item }) => (
             <BarisKoleksi
               koleksi={item}
@@ -638,31 +739,30 @@ export default function DetailApk() {
             },
           ]}
         >
-          {koleksiDipilih ? (
-            gagalMuatModal ? (
-              <View style={styles.gambarModal}>
-                <Ionicons
-                  name="image-outline"
-                  size={48}
-                  color={tema.textSecondary}
-                />
-              </View>
-            ) : (
-              <Image
-                contentFit="contain"
-                source={{ uri: dataUriModal ?? koleksiDipilih.gambar }}
-                style={styles.gambarModal}
-                onError={() => {
-                  setGagalMuatModal(true);
-                  log.warn({
-                    nomor: koleksiDipilih.nomor,
-                    gambar: koleksiDipilih.gambar,
-                    keterangan: 'gagal memuat gambar modal koleksi',
-                  });
-                }}
+          {koleksiDipilih === undefined ? null : gagalMuatModal ||
+            gagalMuatKonversiModal ? (
+            <View style={styles.gambarModal}>
+              <Ionicons
+                name="image-outline"
+                size={48}
+                color={tema.textSecondary}
               />
-            )
-          ) : null}
+            </View>
+          ) : (
+            <Image
+              contentFit="contain"
+              source={{ uri: dataUriModal ?? koleksiDipilih.gambar }}
+              style={styles.gambarModal}
+              onError={() => {
+                setGagalMuatModal(true);
+                log.warn({
+                  nomor: koleksiDipilih.nomor,
+                  gambar: koleksiDipilih.gambar,
+                  keterangan: 'gagal memuat gambar modal koleksi',
+                });
+              }}
+            />
+          )}
         </TouchableOpacity>
       </Modal>
     </SafeArea>
@@ -670,6 +770,7 @@ export default function DetailApk() {
 }
 
 const styles = StyleSheet.create({
+  // Logo aplikasi
   logo: {
     width: 48,
     height: 48,
@@ -680,9 +781,11 @@ const styles = StyleSheet.create({
     height: 48,
     width: 48,
   },
+  // Gambar koleksi
   gambar: {
     borderRadius: Spacing.two,
   },
+  // Tombol instalasi
   tombolInstall: {
     alignItems: 'center',
     borderRadius: Spacing.four,
@@ -695,6 +798,10 @@ const styles = StyleSheet.create({
   teksKeterangan: {
     alignSelf: 'center',
   },
+  teksKesalahanUnduhan: {
+    alignSelf: 'center',
+    color: 'red',
+  },
   tombolBatal: {
     alignItems: 'center',
     borderRadius: Spacing.four,
@@ -702,6 +809,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
   },
+  // Bar statistik (bintang, ukuran, unduhan)
   barStatistik: {
     gap: Spacing.five,
     justifyContent: 'space-evenly',
@@ -712,17 +820,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  // Wadah lingkaran progres unduhan
   wadahLogoProgres: {
     alignItems: 'center',
-    height: diameterKanvasProgres,
+    height: DIAMETER_KANVAS_PROGRES,
     justifyContent: 'center',
-    width: diameterKanvasProgres,
+    width: DIAMETER_KANVAS_PROGRES,
   },
   lingkaranProgres: {
     left: 0,
     position: 'absolute',
     top: 0,
   },
+  // Bar progres unduhan
   barMengunduh: {
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -730,10 +840,12 @@ const styles = StyleSheet.create({
   kolomMengunduh: {
     flex: 1,
   },
+  // Konten utama layar
   kontenUtama: {
     flex: 1,
     paddingHorizontal: Spacing.one,
   },
+  // Kondisi APK tidak ditemukan
   wadahTidakDitemukan: {
     alignItems: 'center',
     flex: 1,
@@ -745,6 +857,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: Spacing.two,
   },
+  // Modal koleksi
   wadahModal: {
     flex: 1,
   },
