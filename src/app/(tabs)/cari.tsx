@@ -1,5 +1,5 @@
 import { LegendList } from '@legendapp/list/react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import {
@@ -25,37 +25,53 @@ export default function Cari() {
   const daftarApk = useApkStore((state) => state.daftarApk);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
 
+  log.debug({ daftarApk, daftarUlasan });
+
   const punyaKataCari = kataCari !== '';
   const kataCariRapi = kataCari.trim().toLowerCase();
+
   const daftarHasilCari = useMemo(
     () =>
       kataCariRapi === ''
         ? daftarApk
-        : daftarApk.filter(
-            (item) =>
-              item.nama.toLowerCase().includes(kataCariRapi) ||
-              item.subnama.toLowerCase().includes(kataCariRapi)
-          ),
+        : daftarApk.filter((item) => {
+            const nama = item.nama;
+            const subnama = item.subnama;
+            return (
+              nama.toLowerCase().includes(kataCariRapi) ||
+              subnama.toLowerCase().includes(kataCariRapi)
+            );
+          }),
     [daftarApk, kataCariRapi]
   );
+
   const jumlahHasilCari = daftarHasilCari.length;
+  log.debug({ kataCariRapi, jumlahHasilCari, daftarHasilCari });
+
+  // Hanya hitung rata-rata bintang untuk APK yang tampil dalam hasil pencarian,
+  // bukan seluruh daftar APK, agar tidak boros pada daftar besar.
   const rataRataBintangPerApk = useMemo(
-    () => buatPetaRataRataBintang(daftarApk, daftarUlasan),
-    [daftarApk, daftarUlasan]
+    () => buatPetaRataRataBintang(daftarHasilCari, daftarUlasan),
+    [daftarHasilCari, daftarUlasan]
   );
+
   const teksKosong = punyaKataCari
     ? 'Tidak ada APK yang cocok'
     : 'Belum ada APK';
   const teksPetunjukKosong = punyaKataCari
     ? 'Coba kata kunci lain.'
     : undefined;
-  log.info({ kataCari, jumlahHasilCari });
 
-  const kosongkanKataCari = () => {
-    const panjangKataCari = kataCari.length;
-    log.info({ panjangKataCari });
+  useEffect(() => {
+    log.info({ kataCari, jumlahHasilCari });
+  }, [kataCari, jumlahHasilCari]);
+
+  const kosongkanKataCari = useCallback(() => {
+    log.debug({ kataCari });
     setKataCari('');
-  };
+  }, [kataCari]);
+
+  const pemisahItem = useCallback(() => <SizedBox height={Spacing.one} />, []);
 
   return (
     <SafeArea>
@@ -88,7 +104,7 @@ export default function Cari() {
               rataRataBintangTeks={rataRataBintangPerApk.get(item.id) ?? '0,0'}
             />
           )}
-          ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
+          ItemSeparatorComponent={pemisahItem}
           ListEmptyComponent={
             <Column style={styles.kontainerKosong}>
               <ThemedText type="subtitle" style={styles.teksKosong}>
