@@ -67,8 +67,6 @@ export default function Profil() {
         : 'Masuk untuk mengelola profil dan APK Anda';
 
   const tanganiTekan = () => {
-    const punyaPenggunaMasuk = pengguna !== undefined;
-    log.info({ nama, sudahMasuk, punyaPenggunaMasuk });
     if (!sudahMasuk) {
       router.push('/login');
       return;
@@ -81,7 +79,6 @@ export default function Profil() {
   };
 
   const tanganiKonfirmasiKeluar = async () => {
-    log.info({ idPenggunaMasuk });
     try {
       await GoogleSignin.signOut();
     } catch (kesalahan) {
@@ -91,7 +88,6 @@ export default function Profil() {
     if (klienSupabase !== null) {
       const hasilKeluar = await klienSupabase.auth.signOut();
       const adaGalatKeluar = hasilKeluar.error !== null;
-      log.info({ adaGalatKeluar });
       if (adaGalatKeluar) {
         const pesanKesalahan = ambilPesanKesalahan(hasilKeluar.error);
         log.error({ pesanKesalahan });
@@ -101,7 +97,6 @@ export default function Profil() {
   };
 
   const tanganiKeluar = () => {
-    log.info({ idPenggunaMasuk });
     tampilkanKonfirmasi({
       judul: judulKonfirmasiKeluar,
       pesan: pesanKonfirmasiKeluar,
@@ -118,12 +113,10 @@ export default function Profil() {
   };
 
   const tanganiTekanPengaturan = () => {
-    log.info({ labelPengaturan });
     router.push({ pathname: '/pengaturan' });
   };
 
   const tanganiTekanDummy = () => {
-    log.info({ labelDummy });
     router.push({ pathname: '/dummy' });
   };
 

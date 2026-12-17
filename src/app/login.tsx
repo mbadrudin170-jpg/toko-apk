@@ -23,8 +23,6 @@ import { klienSupabase } from '@/lib/supabase';
 import { usePenggunaStore } from '@/store/pengguna-store';
 import { useSesiStore } from '@/store/sesi-store';
 
-const PESAN_GOOGLE_BELUM_DIKONFIGURASI =
-  'Login Google belum dikonfigurasi. Isi EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID lalu build ulang aplikasi.';
 const PESAN_GOOGLE_GAGAL = 'Login Google gagal. Coba lagi nanti.';
 const PESAN_SUPABASE_BELUM_DIKONFIGURASI =
   'Supabase belum dikonfigurasi. Isi EXPO_PUBLIC_SUPABASE_URL dan EXPO_PUBLIC_SUPABASE_ANON_KEY lalu build ulang aplikasi.';
@@ -151,21 +149,22 @@ export default function Login() {
       return;
     }
     const webClientIdGoogle = ambilWebClientIdGoogle();
-    const punyaWebClientId = webClientIdGoogle.length > 0;
-    log.info({ punyaWebClientId });
-    if (!punyaWebClientId) {
-      log.error({ punyaWebClientId });
-      tampilkanGagal(PESAN_GOOGLE_BELUM_DIKONFIGURASI);
-      return;
-    }
+    log.debug({ punyaWebClientId: webClientIdGoogle.length > 0 });
     if (klienSupabase === null) {
-      log.error({ punyaWebClientId });
+      log.error({});
       tampilkanGagal(PESAN_SUPABASE_BELUM_DIKONFIGURASI);
       return;
     }
     setSedangLoginGoogle(true);
     try {
-      GoogleSignin.configure({ webClientId: webClientIdGoogle });
+      const configGoogle: { webClientId?: string } = {};
+      if (webClientIdGoogle.length > 0) {
+        configGoogle.webClientId = webClientIdGoogle;
+      }
+      log.debug({
+        webClientIdDikonfigurasi: configGoogle.webClientId !== undefined,
+      });
+      GoogleSignin.configure(configGoogle);
       const layananGoogleSiap = await GoogleSignin.hasPlayServices({
         showPlayServicesUpdateDialog: true,
       });
