@@ -1,6 +1,6 @@
 # Hasil Audit Kode — toko-apk
 
-**AUDIT PARSIAL.** Audit ulang dilakukan pada branch `main`, commit `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7`, 17 Desember 2026. Perbandingan dengan snapshot audit kode sebelumnya (`e9b6c8a47b73ad8e481428887543c5259fb3912b`) menunjukkan hanya `hasil_audit.md` yang berubah; source code, konfigurasi, tes, SQL, dan workflow tidak berubah. Karena itu temuan kode sebelumnya tetap berlaku pada snapshot ini. Laporan ini diperbarui untuk commit terbaru.
+**AUDIT PARSIAL.** Audit ulang dilakukan pada branch `main`, commit `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7`, 17 Desember 2026. Perbandingan dengan laporan sebelumnya (`e9b6c8a47b73ad8e481428887543c5259fb3912b`) menunjukkan dua commit baru yang mengubah 9 file kode dan tes. Perubahan tersebut diperiksa ulang bersama hasil CI terbaru. Audit tetap parsial karena tidak seluruh file proyek ditelusuri mendalam dan submodule privat `shared_react_native` tidak dapat dibaca langsung.
 
 ## 1. Metadata audit
 
@@ -9,7 +9,7 @@
 | Repository | [mbadrudin170-jpg/toko-apk](https://github.com/mbadrudin170-jpg/toko-apk) |
 | Branch / commit yang diperiksa | `main` / `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7` |
 | Perubahan sejak laporan sebelumnya | 2 commit; 9 file berubah: layar Profil, layar Dummy, 4 model dummy, repository APK, dan 2 file tes |
-| Perbandingan dengan audit kode sebelumnya | 2 commit setelah `aca8fefa`; keduanya hanya mengubah `hasil_audit.md` (tidak ada perubahan file kode) |
+| Perbandingan dengan laporan sebelumnya | 2 commit setelah `e9b6c8a`; 9 file kode/tes berubah dan diperiksa ulang |
 | Stack | Expo SDK 58, React Native 0.88.2, React 19.3, TypeScript 6, Supabase JS 2, Zustand 5, Zod 4 |
 | Inventaris Git | 138 entri pohon, tidak terpotong; 70 file kode/konfigurasi/SQL/workflow/tes |
 | Submodule docs | `3413eec0637174941a7d4713a2a7c4750274cc74` |
@@ -19,7 +19,7 @@
 
 ## 2. Ringkasan eksekutif
 
-Run CI terbaru yang tersedia pada branch `main` adalah run #182 dan gagal pada ketiga job: ESLint, Jest, dan TypeScript. `head_sha` run adalah `e9b6c8a47b73ad8e481428887543c5259fb3912b`, bukan commit laporan terbaru `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7`; karena itu run tersebut tidak memvalidasi SHA commit terbaru secara langsung. Namun, perbandingan Git membuktikan dua commit sesudah run hanya mengubah `hasil_audit.md`, sehingga source code yang diuji CI sama dengan source code pada commit saat ini. ESLint gagal karena symlink konfigurasi absolut tidak dapat diikuti di runner. TypeScript gagal karena enam fixture tes belum mengisi properti wajib `jumlahUnduhan`. Jest gagal pada 6 dari 15 suite (32 tes gagal dari 94); penyebab yang terlihat mencakup fixture baris APK yang tidak lagi memenuhi skema Zod, komponen dengan Hooks yang dipanggil langsung dari tes, mock submodule yang tidak menyediakan hook yang dipakai layar Profil, dan ekspektasi label aksesibilitas Login yang tidak ditemukan.
+Run CI terbaru pada branch `main` adalah run #183 dan menguji commit yang sama dengan snapshot audit `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7`. Dua job masih gagal: ESLint dan Jest; job TypeScript sekarang lulus setelah fixture input APK diperbarui. ESLint tetap gagal karena symlink absolut membuat konfigurasi tidak ditemukan pada runner. Jest masih gagal pada 6 dari 15 suite (32 tes gagal dari 94), termasuk fixture baris APK yang tidak memenuhi skema Zod, tes yang memanggil komponen Hooks secara langsung, mock submodule Profil yang tidak lengkap, dan ekspektasi label Login yang tidak ditemukan. Commit baru juga memperkenalkan dua masalah pada alur data dummy: pemetaan ID pengguna memakai kunci yang berbeda, dan sebagian ID dummy bukan UUID v4 sehingga operasi hapus tidak dapat mengenali semua baris yang dibuat.
 
 Audit ulang juga menemukan jalur penghitung unduhan belum berfungsi: tampilan selalu menunjukkan angka 100, helper repository memakai `klien.raw()` yang tidak merupakan API Supabase JS, dan jalur unduhan pada layar Detail APK tidak memanggil helper tersebut. Penghapusan ulasan dari store masih hanya mengubah state lokal. Workflow release juga sengaja membolehkan fallback penandatanganan debug bila secret keystore tidak tersedia; ini berisiko menghasilkan APK release yang tidak cocok untuk pembaruan aplikasi berikutnya.
 
@@ -31,7 +31,7 @@ Pohon Git pada commit audit diperiksa penuh (138 entri, 112 blob, tidak terpoton
 
 Pemeriksaan ini tetap parsial: tidak seluruh 70 file kode dibaca dan ditelusuri; seluruh alur UI dan pemanggil setiap repository belum ditelusuri; submodule privat `shared_react_native` tidak dapat dibaca sehingga kontrak implementasi internalnya hanya dapat dinilai dari pemakaian dan mock di repository induk. Tidak ada akses ke proyek Supabase aktif untuk menjalankan pengujian RLS. Tidak ada build, tes lokal, lint lokal, Prettier, atau migrasi SQL yang dijalankan.
 
-Submodule `docs` pada snapshot proyek dipatok ke SHA `3413eec0637174941a7d4713a2a7c4750274cc74`. Root `AGENTS.md`, `MEMORI.md`, dan `.agents` merupakan symlink absolut yang menunjuk ke lokasi Cloud Shell tertentu; konfigurasi tersebut juga tidak portabel ke checkout pada path lain. Submodule privat `shared_react_native` dipatok ke SHA `7fcc62d7f28a104248f9b71814660c8489f3c68` dan tidak diaudit langsung.
+Submodule `docs` pada snapshot proyek dipatok ke SHA `3413eec0637174941a7d4713a2a7c4750274cc74`. Root `AGENTS.md`, `MEMORI.md`, dan `.agents` merupakan symlink absolut yang menunjuk ke lokasi Cloud Shell tertentu; konfigurasi tersebut juga tidak portabel ke checkout pada path lain. Submodule privat `shared_react_native` dipatok ke SHA `7fcc62d7f28a104248f9b71814660c8489f3c68` dan tidak diaudit langsung. Folder `referensi_github/` tidak ditemukan pada pohon repository, sehingga tidak ada repository referensi proyek yang dapat diperiksa.
 
 ## 4. Temuan terkonfirmasi
 
@@ -42,7 +42,7 @@ Submodule `docs` pada snapshot proyek dipatok ke SHA `3413eec0637174941a7d4713a2
 - [eslint.config.js](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/eslint.config.js) adalah symlink dengan target `/home/thefarmercompanyba/toko-apk/docs/react_expo/eslint.config.js`.
 - [AGENTS.md](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/AGENTS.md), [MEMORI.md](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/MEMORI.md), dan [.agents](https://github.com/mbadrudin170-jpg/toko-apk/tree/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/.agents) juga merupakan symlink absolut ke lokasi yang sama.
 - [Workflow CI](https://github.com/mbadrudin170-jpg/toko-apk/blob/ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7/.github/workflows/ci.yml#L20-L50) menjalankan `npm run lint`.
-- Log [CI run #182](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50052307914) menunjukkan Expo CLI tidak menemukan konfigurasi ESLint, mencoba konfigurasi otomatis, lalu gagal dengan `ENOENT` saat membuka `/home/runner/work/toko-apk/toko-apk/eslint.config.js`.
+- Log [CI run #183](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50052307914) menunjukkan Expo CLI tidak menemukan konfigurasi ESLint, mencoba konfigurasi otomatis, lalu gagal dengan `ENOENT` saat membuka `/home/runner/work/toko-apk/toko-apk/eslint.config.js`.
 
 **Dampak**
 
@@ -74,7 +74,7 @@ test -d .agents/rules
 
 **Verifikasi**
 
-Belum diperbaiki atau diuji ulang. Bukti kegagalan berasal dari CI run #182 yang head SHA-nya sama dengan commit audit.
+Belum diperbaiki atau diuji ulang. Bukti kegagalan berasal dari CI run #183 yang head SHA-nya sama dengan commit audit.
 
 ### P1-02 — (TERATASI) Fixture TypeScript belum mengikuti model APK terbaru
 
@@ -105,13 +105,30 @@ CI run #183: TypeScript lulus. Tes Jest tetap gagal, sehingga perbaikan fixture 
 
 Gerbang tes belum dapat diandalkan. Pemanggilan fungsi komponen secara langsung bukan cara merender komponen React yang memakai Hooks. Mock yang tidak mengikuti ekspor submodule juga menyebabkan kegagalan terpisah. Kegagalan Login perlu ditelusuri terhadap label yang benar-benar dirender; tidak cukup mengganti ekspektasi tanpa memeriksa kontrak aksesibilitas.
 
-**Solusi**
+**Solusi dan kode lengkap untuk fixture database**
 
-Perbaiki fixture `barisApkSatu` seperti P1-02. Untuk suite komponen, gunakan renderer React Native yang benar-benar kompatibel dengan versi React/Expo proyek dan jalankan komponen melalui renderer tersebut; jangan memanggil fungsi komponen secara langsung. Kode pengganti lengkap untuk harness belum dapat diverifikasi karena `shared_react_native` adalah submodule privat yang tidak dapat diperiksa langsung, dan dependency renderer pengujian yang sesuai belum tersedia/terverifikasi pada konfigurasi proyek. Mock Profil juga harus disesuaikan dengan ekspor dan tipe hook yang sebenarnya dari submodule tersebut. Jangan menambahkan mock fungsi tebakan atau mengubah label UI hanya untuk membuat tes hijau.
+Pada `test/repo/supabase-crud.test.ts`, ganti deklarasi `barisApkSatu` dengan objek lengkap berikut agar cocok dengan skema Zod:
+
+```ts
+const barisApkSatu: Record<string, unknown> = {
+  id: 'apk-1',
+  id_penambah: 'pengguna-1',
+  application_id: 'com.toko.satu',
+  nama: 'Aplikasi Satu',
+  subnama: 'Sosial',
+  logo: 'https://example.invalid/logo.png',
+  url_apk: '',
+  ukuran: 12,
+  tipe_ukuran: TipeUkuran.MB,
+  jumlah_unduhan: 0,
+};
+```
+
+Untuk suite komponen, gunakan renderer React Native yang benar-benar kompatibel dengan versi React/Expo proyek dan jalankan komponen melalui renderer tersebut; jangan memanggil fungsi komponen secara langsung. Kode pengganti lengkap untuk harness belum dapat diverifikasi karena `shared_react_native` adalah submodule privat yang tidak dapat diperiksa langsung, dan dependency renderer pengujian yang sesuai belum tersedia/terverifikasi pada konfigurasi proyek. Mock Profil juga harus disesuaikan dengan ekspor dan tipe hook yang sebenarnya dari submodule tersebut. Jangan menambahkan mock fungsi tebakan atau mengubah label UI hanya untuk membuat tes hijau.
 
 **Verifikasi**
 
-Hanya CI run #182 diperiksa. Tes lokal tidak dijalankan.
+CI run #183: Jest gagal pada 6 dari 15 suite (32 dari 94 tes). TypeScript lulus. Tes lokal tidak dijalankan.
 
 ### P2-01 — Penghitung unduhan selalu menampilkan 100 dan implementasi pencatatannya tidak valid
 
@@ -499,7 +516,7 @@ Hanya satu run CI paling baru pada branch `main` yang diperiksa. Riwayat run seb
 | Waktu | 2026-12-17 12:25:13 UTC (19:25:13 WIB) |
 | Event / branch | `push` / `main` |
 | Status / conclusion | completed / failure |
-| Head SHA | `e9b6c8a47b73ad8e481428887543c5259fb3912b` — berbeda dari commit terbaru `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7`; perbandingan commit memastikan perubahan setelah run hanya pada laporan audit, bukan source code |
+| Head SHA | `ecd02861716e7dadc2cf77de7b9ac23a5e77c8b7` — sama dengan commit audit |
 | ESLint | failure — symlink absolut membuat `eslint.config.js` tidak ditemukan pada runner |
 | Jest | failure — 6 suite gagal, 9 lulus; 32 tes gagal, 62 lulus |
 | TypeScript | success — enam fixture input sudah diperbarui pada commit baru |
