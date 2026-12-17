@@ -516,3 +516,66 @@ Satu request metadata mengurangi risiko perubahan batch parsial. Upload Storage 
 
 ---
 
+## P2-04 — Unggah logo tidak memakai helper autentikasi Storage
+
+[src/app/form-apk.tsx:335-369](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L335-L369) sudah menyediakan helper autentikasi Storage. Namun [src/app/form-apk.tsx:422-509](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L422-L509) mengunggah logo tanpa helper, mengabaikan error sesi, tidak mengirim apikey, dan selalu memakai MIME PNG. [src/app/form-apk.tsx:510-549](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L510-L549) memakai helper untuk foto koleksi tetapi path belum memuat folder pemilik.
+
+**Solusi: ganti fungsi ambilUrlLogo**
+
+~~~ts
+const ambilUrlLogo = async (
+  idApkTujuan: string,
+  logoLama?: string
+): Promise<string> => {
+  log.debug({
+    operasi: 'ambilUrlLogoMasuk',
+    idApkTujuan,
+    logoTerpilihPanjang: logoTerpilih.length,
+    logoLamaPanjang: logoLama?.length ?? 0,
+  });
+
+  if (logoTerpilih.length === 0) return logoLama ?? '';
+  if (logoTerpilih.startsWith('http://') || logoTerpilih.startsWith('https://')) {
+    return logoTerpilih;
+  }
+  if (klienSupabase === null) throw new Error('Supabase belum dikonfigurasi.');
+
+  const namaBerkas = logoTerpilih.split(/[?#]/, 1)[0] ?? '';
+  const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+  const mimePerEkstensi: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+  };
+  const tipeMime = mimePerEkstensi[ekstensi];
+  if (tipeMime === undefined) throw new Error('Format logo tidak didukung.');
+
+  const berkasFile = new File(logoTerpilih);
+  const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+  const jalurLogo =
+    konteksStorage.idPengguna + '/' + idApkTujuan + '-' +
+    Crypto.randomUUID() + '.' + ekstensi;
+  const urlUnggah = urlSupabase + '/storage/v1/object/logo-apk/' + jalurLogo;
+  const hasilUnggah = await berkasFile.upload(urlUnggah, {
+    httpMethod: 'POST',
+    uploadType: UploadType.BINARY_CONTENT,
+    mimeType: tipeMime,
+    headers: konteksStorage.headers,
+  });
+
+  if (hasilUnggah.status >= 400) {
+    const pesanKesalahan = hasilUnggah.body || 'Unggahan logo gagal.';
+    log.error({ idApkTujuan, jalurLogo, pesanKesalahan });
+    throw new Error('Unggahan logo gagal.');
+  }
+
+  const hasilUrl = klienSupabase.storage.from('logo-apk').getPublicUrl(jalurLogo);
+  const alamatPublik = hasilUrl.data.publicUrl;
+  if (!alamatPublik) throw new Error('Gagal mendapatkan URL publik logo.');
+
+  log.debug({ operasi: 'ambilUrlLogoKembali', idApkTujuan, jalurLogo, alamatPublik });
+  return alamatPublik;
+};
+~~~
+
