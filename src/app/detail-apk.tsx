@@ -29,6 +29,7 @@ import {
   SizedBox,
   ThemedText,
 } from '../../shared_react_native/src/componen';
+import { InputTeks } from '../../shared_react_native/src/componen/input-text/input-teks';
 import {
   jepitAngka,
   pemformatJumlahRingkas,
@@ -43,6 +44,7 @@ import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 import { LabelBintang } from '@/components/label-bintang';
 import type { ApkDummy } from '@/dummy/apk-dummy';
 import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
+import type { UlasanDummy } from '@/dummy/ulasan-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
@@ -144,6 +146,7 @@ interface BagianDetailApkProps {
   rataRataBintangTeks: string;
   jumlahUlasanTeks: string;
   unduh: () => Promise<void>;
+  onBerikanUlasan: () => void;
 }
 
 const BagianDetailApk = memo(function BagianDetailApk({
@@ -151,6 +154,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
   rataRataBintangTeks,
   jumlahUlasanTeks,
   unduh,
+  onBerikanUlasan,
 }: BagianDetailApkProps) {
   const tema = useTheme();
   const { logo, nama, subnama, tipeUkuran, ukuran, urlApk } = apk;
@@ -208,6 +212,16 @@ const BagianDetailApk = memo(function BagianDetailApk({
       >
         <Ionicons name="download-outline" size={20} color={tema.text} />
         <ThemedText>Install</ThemedText>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={onBerikanUlasan}
+        style={[
+          styles.tombolInstall,
+          { backgroundColor: tema.backgroundElement },
+        ]}
+      >
+        <Ionicons name="chatbubble-outline" size={20} color={tema.text} />
+        <ThemedText>Berikan Ulasan</ThemedText>
       </TouchableOpacity>
       {!punyaUrlApk ? (
         <ThemedText
@@ -426,9 +440,161 @@ const BarisKoleksi = memo(function BarisKoleksi({
 });
 
 // ============================================================================
+// Komponen: BarisUlasan
+// Menampilkan satu ulasan APK (nama pengguna, bintang, komentar).
+// ============================================================================
+
+interface BarisUlasanProps {
+  ulasan: UlasanDummy;
+}
+
+const BarisUlasan = memo(function BarisUlasan({ ulasan }: BarisUlasanProps) {
+  log.debug({
+    idUlasan: ulasan.id,
+    idApk: ulasan.idApk,
+    bintang: ulasan.bintang,
+  });
+
+  const bintangTeks = Array.from({ length: ulasan.bintang }, () => '★').join(
+    ''
+  );
+  const kosongTeks = Array.from({ length: 5 - ulasan.bintang }, () => '☆').join(
+    ''
+  );
+
+  return (
+    <Column style={styles.barisUlasan}>
+      <Row style={styles.barUlasanHeader}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Pengguna {ulasan.idPengguna}
+        </ThemedText>
+        <ThemedText type="small" style={styles.teksBintang}>
+          {bintangTeks}
+          {kosongTeks}
+        </ThemedText>
+      </Row>
+      <ThemedText type="small">{ulasan.ulasan}</ThemedText>
+    </Column>
+  );
+});
+
+// ============================================================================
+// Komponen: FormulirUlasanModal
+// Modal untuk menginput ulasan baru (bintang + komentar).
+// ============================================================================
+
+interface FormulirUlasanModalProps {
+  visible: boolean;
+  idApk: string;
+  padaTutup: () => void;
+  padaKirim: (ulasan: UlasanDummy) => void;
+}
+
+const FormulirUlasanModal = memo(function FormulirUlasanModal({
+  visible,
+  idApk,
+  padaTutup,
+  padaKirim,
+}: FormulirUlasanModalProps) {
+  const tema = useTheme();
+  const [bintangTerpilih, setBintangTerpilih] = useState<number>(0);
+  const [komentar, setKomentar] = useState<string>('');
+  log.debug({ visible, idApk, bintangTerpilih });
+
+  const bintangList = [1, 2, 3, 4, 5];
+
+  const tanganiPilihBintang = (bintang: number) => {
+    setBintangTerpilih(bintang);
+    log.debug({ bintangTerpilih: bintang });
+  };
+
+  const tanganiKirim = () => {
+    if (bintangTerpilih === 0 || komentar.trim().length === 0) {
+      log.warn({
+        idApk,
+        bintangTerpilih,
+        komentarPanjang: komentar.length,
+        keterangan:
+          'tidak dapat mengirim ulasan karena bintang atau komentar kosong',
+      });
+      return;
+    }
+    const ulasanBaru: UlasanDummy = {
+      id: `${Date.now()}`,
+      idPengguna: '1',
+      idApk,
+      ulasan: komentar,
+      bintang: bintangTerpilih,
+    };
+    log.debug({ idApk, ulasanBaru });
+    padaKirim(ulasanBaru);
+    padaTutup();
+  };
+
+  return (
+    <Modal visible={visible} animationType="fade" onRequestClose={padaTutup}>
+      <TouchableOpacity
+        onPress={padaTutup}
+        style={[styles.wadahModalUlasan, { backgroundColor: tema.background }]}
+      >
+        <View style={styles.kontenFormulirUlasan}>
+          <ThemedText type="subtitle">Berikan Ulasan</ThemedText>
+          <Row style={styles.barBintang}>
+            {bintangList.map((bintang) => (
+              <Pressable
+                key={bintang}
+                onPress={() => tanganiPilihBintang(bintang)}
+                style={[
+                  styles.tombolBintang,
+                  bintang <= bintangTerpilih && styles.tombolBintangTerpilih,
+                ]}
+              >
+                <Ionicons
+                  name="star"
+                  size={24}
+                  color={
+                    bintang <= bintangTerpilih ? '#F5A623' : tema.textSecondary
+                  }
+                />
+              </Pressable>
+            ))}
+          </Row>
+          <InputTeks
+            label="Komentar"
+            value={komentar}
+            onChangeText={setKomentar}
+            kontainerStyle={styles.kontainerInputKomentar}
+          />
+          <Row style={styles.barTombolUlasan}>
+            <TouchableOpacity
+              onPress={padaTutup}
+              style={[
+                styles.tombolBatalUlasan,
+                { backgroundColor: tema.backgroundElement },
+              ]}
+            >
+              <ThemedText themeColor="textSecondary">Batal</ThemedText>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={tanganiKirim}
+              style={[
+                styles.tombolKirimUlasan,
+                { backgroundColor: tema.backgroundSelected },
+              ]}
+            >
+              <ThemedText>Kirim</ThemedText>
+            </TouchableOpacity>
+          </Row>
+        </View>
+      </TouchableOpacity>
+    </Modal>
+  );
+});
+
+// ============================================================================
 // Komponen: DetailApk
 // Layar detail APK utama dengan navigasi, statistik ulasan, daftar koleksi,
-// dan alur unduhan/pemasangan APK.
+// daftar ulasan, dan alur unduhan/pemasangan APK.
 // ============================================================================
 
 export default function DetailApk() {
@@ -451,6 +617,7 @@ export default function DetailApk() {
   const [pesanKesalahanUnduhan, setPesanKesalahanUnduhan] = useState<
     string | null
   >(null);
+  const [modalUlasanTampil, setModalUlasanTampil] = useState<boolean>(false);
 
   // ==================== Kelompok useRef ====================
   const berkasUnduhanRef = useRef<DownloadTask | null>(null);
@@ -461,6 +628,7 @@ export default function DetailApk() {
   const daftarApk = useApkStore((state) => state.daftarApk);
   const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksiStore);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
+  const tambahUlasan = useUlasanStore((state) => state.tambahUlasan);
 
   // ==================== Nilai turunan ====================
   const apk =
@@ -497,6 +665,16 @@ export default function DetailApk() {
     log.debug({ id, jumlahHasil });
     return hasil;
   }, [id, semuaKoleksi]);
+
+  const daftarUlasanTerfilter = useMemo(() => {
+    if (id === undefined) {
+      return [];
+    }
+    const hasil = daftarUlasan.filter((item) => item.idApk === id);
+    const jumlahHasil = hasil.length;
+    log.debug({ id, jumlahHasil });
+    return hasil;
+  }, [daftarUlasan, id]);
 
   const tinggiGambarKoleksi = tinggiLayar / 3;
   const perkiraanLebarItem = tinggiGambarKoleksi * RASIO_GAMBAR_AWAL;
@@ -643,6 +821,24 @@ export default function DetailApk() {
     setModalTampil(false);
   }, []);
 
+  const tampilkanFormulirUlasan = useCallback(() => {
+    setModalUlasanTampil(true);
+    log.debug({ keterangan: 'tampilkan formulir ulasan' });
+  }, []);
+
+  const tutupFormulirUlasan = useCallback(() => {
+    setModalUlasanTampil(false);
+    log.debug({ keterangan: 'tutup formulir ulasan' });
+  }, []);
+
+  const kirimUlasan = useCallback(
+    (ulasan: UlasanDummy) => {
+      tambahUlasan(ulasan);
+      log.debug({ idUlasan: ulasan.id, idApk: ulasan.idApk });
+    },
+    [tambahUlasan]
+  );
+
   // Konversi gambar koleksi terpilih ke Data URI untuk modal.
   const { dataUri: dataUriModal, gagalMuat: gagalMuatKonversiModal } =
     useDataUriGambar(koleksiDipilih?.gambar ?? null);
@@ -686,6 +882,7 @@ export default function DetailApk() {
             rataRataBintangTeks={rataRataBintangTeks}
             jumlahUlasanTeks={jumlahUlasanTeks}
             unduh={unduh}
+            onBerikanUlasan={tampilkanFormulirUlasan}
           />
         )}
         {pesanKesalahanUnduhan !== null ? (
@@ -717,6 +914,23 @@ export default function DetailApk() {
           ListEmptyComponent={
             <Column style={styles.wadahKoleksiKosong}>
               <ThemedText>Belum ada koleksi</ThemedText>
+            </Column>
+          }
+        />
+        <LegendList
+          vertical
+          style={{ maxHeight: 200 }}
+          data={daftarUlasanTerfilter}
+          keyExtractor={(item) => item.id}
+          recycleItems
+          estimatedItemSize={80}
+          renderItem={({ item }) => <BarisUlasan ulasan={item} />}
+          ItemSeparatorComponent={() => <SizedBox height={Spacing.one} />}
+          ListEmptyComponent={
+            <Column style={styles.wadahUlasanKosong}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Belum ada ulasan untuk aplikasi ini.
+              </ThemedText>
             </Column>
           }
         />
@@ -765,6 +979,13 @@ export default function DetailApk() {
           )}
         </TouchableOpacity>
       </Modal>
+
+      <FormulirUlasanModal
+        visible={modalUlasanTampil}
+        idApk={apk.id}
+        padaTutup={tutupFormulirUlasan}
+        padaKirim={kirimUlasan}
+      />
     </SafeArea>
   );
 }
@@ -863,5 +1084,74 @@ const styles = StyleSheet.create({
   },
   gambarModal: {
     flex: 1,
+  },
+  // Daftar ulasan
+  barisUlasan: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.one,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  barUlasanHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Spacing.half,
+  },
+  teksBintang: {
+    fontSize: 14,
+  },
+  // Modal formulir ulasan
+  wadahModalUlasan: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  kontenFormulirUlasan: {
+    backgroundColor: '#ffffff',
+    borderRadius: Spacing.four,
+    padding: Spacing.three,
+    width: '85%',
+    maxWidth: 400,
+  },
+  barBintang: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.one,
+    marginVertical: Spacing.two,
+  },
+  tombolBintang: {
+    paddingVertical: Spacing.half,
+  },
+  tombolBintangTerpilih: {
+    transform: [{ scale: 1.2 }],
+  },
+  kontainerInputKomentar: {
+    marginVertical: Spacing.two,
+  },
+  barTombolUlasan: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: Spacing.two,
+    marginTop: Spacing.one,
+  },
+  tombolBatalUlasan: {
+    alignItems: 'center',
+    borderRadius: Spacing.four,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two,
+  },
+  tombolKirimUlasan: {
+    alignItems: 'center',
+    borderRadius: Spacing.four,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.two,
+  },
+  // Kosong ulasan
+  wadahUlasanKosong: {
+    alignItems: 'center',
+    paddingVertical: Spacing.two,
   },
 });
