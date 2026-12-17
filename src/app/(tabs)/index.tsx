@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import {
   Column,
+  Loading,
   SafeArea,
   SizedBox,
   ThemedText,
@@ -19,6 +20,9 @@ export default function Index() {
   // Selektor store: nilai diambil dari state terbaru setiap render.
   const daftarApk = useApkStore((state) => state.daftarApk);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
+  const sudahDimuatApk = useApkStore((state) => state.sudahDimuatApk);
+  const sedangMemuatApk = useApkStore((state) => state.sedangMemuatApk);
+  const gagalMuatApk = useApkStore((state) => state.gagalMuatApk);
 
   // Nilai turunan dihitung sekali dan di-memo agar tidak diulang setiap render.
   const rataRataBintangPerApk = useMemo(
@@ -43,6 +47,37 @@ export default function Index() {
     jumlahDaftarApk: daftarApk.length,
     jumlahRataRataBintang: rataRataBintangPerApk.size,
   });
+
+  if (sedangMemuatApk || (!sudahDimuatApk && !gagalMuatApk)) {
+    return (
+      <SafeArea edgesBottom={false} edgesTop={true}>
+        <Column style={styles.kontainerDaftar}>
+          <Loading testID="loading-beranda" pesan="Memuat APK..." penuhLayar />
+        </Column>
+      </SafeArea>
+    );
+  }
+
+  if (gagalMuatApk) {
+    return (
+      <SafeArea edgesBottom={false} edgesTop={true}>
+        <Column style={styles.kontainerDaftar}>
+          <Column style={styles.kontainerKosong}>
+            <ThemedText type="subtitle" style={styles.judulKosong}>
+              Gagal memuat data
+            </ThemedText>
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              style={styles.petunjukKosong}
+            >
+              Periksa koneksi lalu coba lagi.
+            </ThemedText>
+          </Column>
+        </Column>
+      </SafeArea>
+    );
+  }
 
   return (
     <SafeArea edgesBottom={false} edgesTop={true}>

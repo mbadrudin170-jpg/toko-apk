@@ -6,6 +6,9 @@ import type { UlasanDummy } from '../src/dummy/ulasan-dummy';
 
 let mockDaftarApkLet: ApkDummy[] = [];
 let mockDaftarUlasanLet: UlasanDummy[] = [];
+let mockSudahDimuatApk = true;
+let mockSedangMemuatApk = false;
+let mockGagalMuatApk = false;
 
 jest.mock('expo-image', () => ({
   Image: () => null,
@@ -22,6 +25,7 @@ jest.mock('../shared_react_native/src/componen', () => ({
   SafeArea: () => null,
   SizedBox: () => null,
   ThemedText: () => null,
+  Loading: () => null,
 }));
 
 jest.mock('../shared_react_native/src/tema/use-theme', () => ({
@@ -44,9 +48,21 @@ jest.mock('../shared_react_native/src/log/logger', () => ({
   ambilPesanKesalahan: (kesalahan: unknown) => String(kesalahan),
 }));
 
+type KeadaanApkStore = {
+  daftarApk: ApkDummy[];
+  sudahDimuatApk: boolean;
+  sedangMemuatApk: boolean;
+  gagalMuatApk: boolean;
+};
+
 jest.mock('../src/store/apk-store', () => ({
-  useApkStore: (pemilih: (keadaan: { daftarApk: ApkDummy[] }) => ApkDummy[]) =>
-    pemilih({ daftarApk: mockDaftarApkLet }),
+  useApkStore: (pemilih: (keadaan: KeadaanApkStore) => unknown) =>
+    pemilih({
+      daftarApk: mockDaftarApkLet,
+      sudahDimuatApk: mockSudahDimuatApk,
+      sedangMemuatApk: mockSedangMemuatApk,
+      gagalMuatApk: mockGagalMuatApk,
+    }),
 }));
 
 jest.mock('../src/store/ulasan-store', () => ({
@@ -185,16 +201,57 @@ function ambilTeksKosong(propsDaftar: Record<string, unknown>): string[] {
   return teks;
 }
 
+function ambilTeks(pohon: unknown): string[] {
+  const teks: string[] = [];
+  kumpulkanTeks(pohon, teks);
+  return teks;
+}
+
 describe('Index', () => {
   beforeEach(() => {
     mockDaftarApkLet = [apkSatu, apkDua];
     mockDaftarUlasanLet = [ulasanSatu];
+    mockSudahDimuatApk = true;
+    mockSedangMemuatApk = false;
+    mockGagalMuatApk = false;
   });
 
   test('menampilkan daftar APK penuh dari store', () => {
     const propsDaftar = cariPropsDaftar(Index());
 
     expect(ambilIdHasil(propsDaftar)).toEqual([apkSatu.id, apkDua.id]);
+  });
+
+  test('menampilkan loading saat data awal belum dimuat', () => {
+    mockSudahDimuatApk = false;
+    mockSedangMemuatApk = true;
+
+    const pohon = Index();
+    const semuaElemen: PohonElemen[] = [];
+    kumpulkanElemen(pohon, semuaElemen);
+    const loading = semuaElemen.find(
+      (elemen) => elemen.props?.testID === 'loading-beranda'
+    );
+
+    expect(loading).toBeDefined();
+    expect(loading?.props?.pesan).toBe('Memuat APK...');
+    expect(ambilTeks(pohon)).not.toContain('Belum ada APK');
+  });
+
+  test('menampilkan pesan gagal saat muat APK gagal', () => {
+    mockSudahDimuatApk = false;
+    mockSedangMemuatApk = false;
+    mockGagalMuatApk = true;
+
+    const pohon = Index();
+    const semuaElemen: PohonElemen[] = [];
+    kumpulkanElemen(pohon, semuaElemen);
+
+    expect(ambilTeks(pohon)).toContain('Gagal memuat data');
+    expect(ambilTeks(pohon)).toContain('Periksa koneksi lalu coba lagi.');
+    expect(
+      semuaElemen.some((elemen) => elemen.props?.testID === 'loading-beranda')
+    ).toBe(false);
   });
 
   test('daftar kosong menampilkan teks kosong beranda', () => {

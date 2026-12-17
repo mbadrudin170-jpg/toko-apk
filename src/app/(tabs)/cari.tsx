@@ -1,6 +1,6 @@
 import { LegendList } from '@legendapp/list/react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import {
   Column,
@@ -64,7 +64,7 @@ export default function Cari() {
         saranSet.add(subnama);
       }
     }
-    return Array.from(saranSet).slice(0, 8);
+    return Array.from(saranSet).slice(0, 5);
   }, [daftarApk, kataCariRapi]);
   log.debug({ kataCariRapi, jumlahSaran: daftarSaran.length, daftarSaran });
 
@@ -103,7 +103,7 @@ export default function Cari() {
   const pemisahItem = useCallback(() => <SizedBox height={Spacing.one} />, []);
 
   return (
-    <SafeArea>
+    <SafeArea edgesBottom={false}>
       <Column style={styles.kontainerCari}>
         <Row style={styles.barCari}>
           <InputTeks
@@ -126,42 +126,43 @@ export default function Cari() {
           />
         </Row>
         {saranVisible && daftarSaran.length > 0 && (
-          <Column
-            style={[
-              {
-                borderWidth: 1,
-                borderRadius: Spacing.two,
-                marginTop: Spacing.one,
-                maxHeight: 200,
-              },
-              {
-                borderColor: tema.textSecondary,
-                backgroundColor: tema.background,
-              },
-            ]}
+          <ScrollView
+            style={styles.wadahSaran}
+            contentContainerStyle={{ paddingVertical: 0 }}
+            showsVerticalScrollIndicator={false}
           >
-            {daftarSaran.map((saran) => (
-              <Pressable
-                key={saran}
-                onPress={() => pilihSaran(saran)}
-                style={[
-                  {
-                    paddingHorizontal: Spacing.three,
-                    paddingVertical: Spacing.two,
-                    borderBottomWidth: 1,
-                  },
-                  { borderBottomColor: tema.backgroundElement },
-                ]}
-              >
-                <ThemedText
-                  type="small"
-                  style={[{ fontSize: 16, color: tema.text }]}
+            <Column
+              style={[
+                styles.kotakSaran,
+                {
+                  borderColor: tema.textSecondary,
+                  backgroundColor: tema.background,
+                },
+              ]}
+            >
+              {daftarSaran.map((saran) => (
+                <Pressable
+                  key={saran}
+                  onPress={() => pilihSaran(saran)}
+                  style={[
+                    {
+                      paddingHorizontal: Spacing.three,
+                      paddingVertical: Spacing.two,
+                      borderBottomWidth: 1,
+                    },
+                    { borderBottomColor: tema.backgroundElement },
+                  ]}
                 >
-                  {saran}
-                </ThemedText>
-              </Pressable>
-            ))}
-          </Column>
+                  <ThemedText
+                    type="small"
+                    style={[{ fontSize: 16, color: tema.text }]}
+                  >
+                    {saran}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </Column>
+          </ScrollView>
         )}
         <Column style={styles.kontainerDaftar}>
           <LegendList
@@ -221,6 +222,16 @@ const styles = StyleSheet.create({
   },
   kontainerInput: {
     flex: 1,
+  },
+  wadahSaran: {
+    maxHeight: 200,
+    flexGrow: 0,
+  },
+  kotakSaran: {
+    paddingHorizontal: Spacing.three,
+    borderWidth: 1,
+    borderRadius: Spacing.two,
+    marginTop: Spacing.one,
   },
   kontainerDaftar: {
     flex: 1,

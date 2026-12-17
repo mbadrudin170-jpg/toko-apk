@@ -16,6 +16,8 @@ import type { ApkDummy } from '@/dummy/apk-dummy';
 interface ApkState {
   daftarApk: ApkDummy[];
   sudahDimuatApk: boolean;
+  sedangMemuatApk: boolean;
+  gagalMuatApk: boolean;
   ambilSemuaApk: () => Promise<void>;
   muatApk: () => Promise<void>;
   tambahApk: (apk: ApkDummy, idPenambah: string) => Promise<void>;
@@ -27,6 +29,8 @@ interface ApkState {
 export const useApkStore = create<ApkState>()((set, get) => ({
   daftarApk: [],
   sudahDimuatApk: false,
+  sedangMemuatApk: false,
+  gagalMuatApk: false,
   ambilSemuaApk: async () => {
     const hasil = await ambilSemuaApkDiRepo();
     const jumlahHasil = hasil.length;
@@ -35,20 +39,34 @@ export const useApkStore = create<ApkState>()((set, get) => ({
   },
   muatApk: async () => {
     const sudahDimuatApk = get().sudahDimuatApk;
+    const sedangMemuatApk = get().sedangMemuatApk;
+    const gagalMuatApk = get().gagalMuatApk;
     const daftarApkSaatIni = get().daftarApk;
     const jumlahDaftarApk = daftarApkSaatIni.length;
     log.info({ sudahDimuatApk, jumlahDaftarApk });
-    if (sudahDimuatApk) {
+    log.debug({ sedangMemuatApk, gagalMuatApk });
+    if (sudahDimuatApk || sedangMemuatApk) {
       return;
     }
+    set({ sedangMemuatApk: true, gagalMuatApk: false });
     try {
       const hasil = await ambilSemuaApkDiRepo();
       const jumlahHasil = hasil.length;
       log.info({ jumlahHasil });
-      set({ daftarApk: hasil, sudahDimuatApk: true });
+      set({
+        daftarApk: hasil,
+        sudahDimuatApk: true,
+        sedangMemuatApk: false,
+      });
+      log.debug({ sedangMemuatApk: false, gagalMuatApk: false });
     } catch (error) {
       const pesanKesalahan = ambilPesanKesalahan(error);
       log.error({ pesanKesalahan });
+      set({
+        sedangMemuatApk: false,
+        gagalMuatApk: true,
+      });
+      log.debug({ sedangMemuatApk: false, gagalMuatApk: true });
     }
   },
 
