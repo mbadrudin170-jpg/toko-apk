@@ -606,3 +606,366 @@ Pada commit terbaru, `hapusUlasan` tetap merupakan aksi sinkron yang hanya memfi
 ### Batas pemeriksaan
 
 Pembaruan ini meninjau diff sejak snapshot sebelumnya, target symlink aktual, implementasi store ulasan, dan satu-satunya CI terbaru pada branch `main`. Audit keseluruhan tetap parsial: seluruh alur aplikasi belum ditelusuri ulang pada commit terbaru; submodule privat `shared_react_native` dan perilaku proyek Supabase aktif tidak dapat diverifikasi. Tidak ada source aplikasi, SQL, workflow, atau konfigurasi build yang diubah dalam proses audit ini.
+
+
+---
+
+## 11. Audit lanjutan — 17 Desember 2026
+
+### Snapshot dan ruang lingkup
+
+- Repository: mbadrudin170-jpg/toko-apk, branch main.
+- Commit head: 29bf9dae22bf9c5b53b8b3918f84ee8eff9f1589. Commit ini hanya mengubah pointer submodule docs; source aplikasi pada snapshot ini sama dengan source yang diperiksa sebelumnya.
+- Pointer submodule docs berubah dari 90e59f24fa72170657c30651bf21817427b24109 menjadi 76143ddaed79a316d41d0425d8efb9b728d7bfd0.
+- Pemeriksaan mendalam difokuskan pada jalur unggah Storage, penghitung unduhan, otorisasi UI, store pemuatan data, skema SQL/RLS, workflow release, README, tes, dan CI terbaru.
+- Tidak ada source aplikasi, SQL, konfigurasi, atau workflow yang diubah. Hanya laporan audit ini yang diperbarui.
+
+### Ringkasan temuan baru
+
+| ID | Prioritas | Temuan | Dampak |
+|---|---|---|---|
+| P1-07 | Tinggi | Path unggah APK tidak sesuai kebijakan Storage | Unggah APK melalui file ditolak RLS |
+| P1-08 | Tinggi | Workflow release mengizinkan fallback signing debug | APK release berpotensi tidak dapat diperbarui antar-rilis |
+| P2-07 | Sedang | Penghitung unduhan tidak terhubung dan helper memakai API yang tidak tersedia | Jumlah unduhan tidak bertambah |
+| P2-08 | Sedang | Gagal memuat data ditampilkan sebagai daftar kosong | Gangguan backend tampak seperti katalog kosong |
+| P2-09 | Sedang | Definisi policy SQL tidak idempoten | Menjalankan ulang schema.sql gagal karena policy sudah ada |
+| P2-10 | Sedang | README menyatakan RLS belum membatasi kepemilikan | Dokumentasi keamanan tidak sesuai SQL aktif |
+| P2-11 | Sedang | Unggah objek dan simpan metadata tidak atomik | Kegagalan di tengah proses meninggalkan file/baris yatim |
+| P1-03 | Tinggi | CI terbaru tetap gagal pada Jest | Gerbang tes branch masih merah |
+
+### P1-07 — Path unggah APK tidak sesuai kebijakan Storage
+
+**Lokasi:** src/app/form-apk.tsx:530-540 dan supabase/schema.sql:121-125.
+
+Policy INSERT bucket apk-berkas mensyaratkan folder pertama pada nama objek sama dengan auth.uid(). Formulir membentuk path hanya dari ID APK, yaitu <id-apk>.apk, sehingga folder pertama tidak berisi ID pengguna. Unggah file APK akan ditolak RLS meskipun sesi autentikasi valid. Path koleksi dan logo sudah memasukkan ID pengguna sebagai folder pertama.
+
+**Kode solusi:**
+
+~~~typescript
+const konteksStorage = await ambilKonteksUnggahStorage(
+  'application/vnd.android.package-archive'
+);
+const jalurBerkas =
+  konteksStorage.idPengguna + '/' + idApkTujuan + '.apk';
+const jalurStorage = BUKET_APK_BERKAS + '/' + jalurBerkas;
+
+return unggahBerkasKeStorage(
+  berkasApkTerpilih,
+  jalurStorage,
+  'application/vnd.android.package-archive',
+  idApkTujuan,
+  konteksStorage
+);
+~~~
+
+Tambahkan tes bahwa path unggah APK diawali ID pengguna dan uji INSERT Storage pada proyek Supabase nyata. Objek APK lama yang tersimpan dengan format path lama perlu ditangani saat migrasi/penghapusan.
+
+### P1-08 — Release dapat diterbitkan dengan signing debug
+
+**Lokasi:** plugins/withSigningKeystore.js:7-11,43-44 dan .github/workflows/release.yml:67-104,134-150.
+
+Config plugin hanya menyisipkan signing config bila seluruh variabel signing tersedia. Jika tidak lengkap, plugin membiarkan template memakai signing debug bawaan. Workflow release hanya menyiapkan keystore bila secret tersedia dan tidak menghentikan proses ketika secret tidak ada. Dengan demikian workflow tetap dapat membuat dan menerbitkan APK release tanpa keystore rilis tetap.
+
+Workflow memakai GitHub-hosted runner. Dokumentasi GitHub menyatakan setiap job berjalan pada instance runner baru. Debug keystore pada runner baru tidak dijamin sama antar-run, sehingga APK dari rilis berikutnya berisiko memiliki sertifikat berbeda dan tidak dapat dipasang sebagai pembaruan di atas APK rilis sebelumnya.
+
+**Kode solusi — validasi wajib sebelum penyiapan keystore/build release:**
+
+~~~yaml
+- name: Validasi secret signing release
+  env:
+    ANDROID_KEYSTORE_BASE64: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}'
+    ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}'
+    ANDROID_KEY_PASSWORD: '${{ secrets.ANDROID_KEY_PASSWORD }}'
+  run: |
+    if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+      echo "::error::Secret keystore release wajib tersedia. Build dibatalkan."
+      exit 1
+    fi
+~~~
+
+Tempatkan langkah ini sebelum decode keystore dan sebelum prebuild. Pertahankan fallback debug hanya pada workflow debug. Setelah secret disiapkan, verifikasi fingerprint sertifikat dari dua APK release berbeda harus sama.
+
+### P2-07 — Penghitung unduhan tidak berfungsi
+
+**Lokasi:** src/repo/apk-repo.ts:170-193, src/app/detail-apk.tsx:734-829, supabase/schema.sql:227,266-269.
+
+Ada tiga masalah terkait:
+
+1. Helper catatUnduhan membuat ekspresi lewat klien.raw(). API Supabase JavaScript yang didokumentasikan menyediakan update() untuk mengirim nilai pembaruan dan rpc() untuk memanggil fungsi PostgreSQL; tidak ada raw() pada rantai klien yang dipakai repository ini. Helper akan gagal bila dipanggil.
+2. Layar Detail APK tidak mengimpor atau memanggil catatUnduhan setelah pemasangan berhasil. Penghitung tidak pernah bertambah dari alur pengguna.
+3. Policy UPDATE tabel APK hanya mengizinkan pemilik APK. Pengguna yang mengunduh APK milik orang lain tidak dapat memperbarui jumlah_unduhan melalui UPDATE langsung.
+
+CI terbaru juga memiliki tes statistik jumlah unduhan yang gagal karena angka unduhan yang diharapkan tidak ditemukan.
+
+**Kode solusi — fungsi database untuk increment atomik bagi sesi terautentikasi:**
+
+~~~sql
+create or replace function public.catat_unduhan_apk(p_id_apk uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sesi pengguna diperlukan untuk mencatat unduhan.';
+  end if;
+
+  update public.apk
+  set jumlah_unduhan = jumlah_unduhan + 1
+  where id = p_id_apk;
+end;
+$$;
+
+revoke all on function public.catat_unduhan_apk(uuid) from public;
+grant execute on function public.catat_unduhan_apk(uuid) to authenticated;
+~~~
+
+**Kode solusi — repository TypeScript:**
+
+~~~typescript
+export async function catatUnduhan(id: string): Promise<void> {
+  const klien = ambilKlienDatabase('catatUnduhan');
+  const hasil = await klien.rpc('catat_unduhan_apk', {
+    p_id_apk: id,
+  });
+  tanganiGalatSupabase(hasil.error, 'catatUnduhan', 'apk');
+  log.debug({ operasi: 'catatUnduhan', id });
+}
+~~~
+
+Tambahkan deklarasi fungsi ke tipe database Supabase. Sambungkan repository melalui store ke layar Detail APK dan panggil hanya setelah hasil pemasangan menyatakan berhasil. Kegagalan pencatatan angka tidak boleh mengubah status pemasangan yang sudah berhasil; catat sebagai peringatan. Fungsi contoh ini membatasi pemanggil ke pengguna terautentikasi, tetapi belum membatasi satu pengguna memanggilnya berulang kali; bila angka harus tahan manipulasi, gunakan tabel catatan unduhan dengan aturan keunikan atau rate limit di sisi server.
+
+### P2-08 — Kegagalan pemuatan disamarkan sebagai daftar kosong
+
+**Lokasi:** src/store/apk-store.ts:36-53, src/store/pengguna-store.ts:37-47, src/store/koleksi-store.ts:45-62, src/store/ulasan-store.ts:34-44, src/app/(tabs)/index.tsx:52-68.
+
+Store menangkap error dan mencatatnya, tetapi tidak menyimpan status error yang dapat dibaca layar. Saat backend gagal, daftar APK tetap kosong dan layar Beranda menampilkan “Belum ada APK”. Pengguna tidak dapat membedakan katalog yang memang kosong dari koneksi/database yang gagal. Belum ada aksi retry yang terhubung ke tampilan.
+
+**Kode solusi — pola status error di store APK:**
+
+~~~typescript
+type KeadaanApk = {
+  daftarApk: ApkDummy[];
+  sudahDimuatApk: boolean;
+  galatMuatApk: string | null;
+  muatApk: () => Promise<void>;
+};
+
+export const useApkStore = create<KeadaanApk>((set, get) => ({
+  daftarApk: [],
+  sudahDimuatApk: false,
+  galatMuatApk: null,
+  muatApk: async () => {
+    if (get().sudahDimuatApk) {
+      return;
+    }
+
+    set({ galatMuatApk: null });
+    try {
+      const hasil = await ambilSemuaApkDiRepo();
+      set({
+        daftarApk: hasil,
+        sudahDimuatApk: true,
+        galatMuatApk: null,
+      });
+    } catch (kesalahan) {
+      const pesanKesalahan = ambilPesanKesalahan(kesalahan);
+      log.error({ pesanKesalahan });
+      set({ galatMuatApk: pesanKesalahan });
+    }
+  },
+}));
+~~~
+
+Pertahankan aksi store yang sudah ada; contoh ini menunjukkan field dan cabang yang perlu ditambahkan, bukan pengganti seluruh file. Pada index.tsx, render loading saat belum selesai dan tidak ada error, pesan error beserta tombol coba lagi saat galatMuatApk bukan null, keadaan kosong hanya sesudah pemuatan sukses dengan daftar kosong, lalu daftar bila ada item. Terapkan status serupa pada koleksi dan ulasan.
+
+### P2-09 — Policy SQL tidak idempoten
+
+**Lokasi:** supabase/schema.sql:121-135,151-166,186-212,245-269,281-312.
+
+Nama policy yang dibuat dengan CREATE POLICY berbeda dari nama policy lama yang dihapus melalui DROP POLICY IF EXISTS. Menjalankan ulang berkas setelah policy baru terbentuk akan gagal karena policy sudah ada. Ini menyulitkan penerapan ulang skema setelah perubahan berikutnya.
+
+**Kode solusi — hapus policy baru berdasarkan nama persis sebelum setiap CREATE POLICY:**
+
+~~~sql
+drop policy if exists apk_storage_insert_milik_sendiri on storage.objects;
+drop policy if exists apk_storage_update_milik_sendiri on storage.objects;
+drop policy if exists apk_storage_delete_milik_sendiri on storage.objects;
+
+drop policy if exists logo_storage_insert_milik_sendiri on storage.objects;
+drop policy if exists logo_storage_update_milik_sendiri on storage.objects;
+drop policy if exists logo_storage_delete_milik_sendiri on storage.objects;
+
+drop policy if exists koleksi_storage_insert_pemilik_apk on storage.objects;
+drop policy if exists koleksi_storage_update_pemilik_apk on storage.objects;
+drop policy if exists koleksi_storage_delete_pemilik_apk on storage.objects;
+
+drop policy if exists pengguna_insert_milik_sendiri on public.pengguna;
+drop policy if exists pengguna_update_milik_sendiri on public.pengguna;
+
+drop policy if exists apk_insert_pengembang_sendiri on public.apk;
+drop policy if exists apk_update_pengembang_sendiri on public.apk;
+drop policy if exists apk_delete_pengembang_sendiri on public.apk;
+
+drop policy if exists koleksi_insert_pemilik_apk on public.koleksi;
+drop policy if exists koleksi_update_pemilik_apk on public.koleksi;
+drop policy if exists koleksi_delete_pemilik_apk on public.koleksi;
+
+drop policy if exists ulasan_insert_penulis_sendiri on public.ulasan;
+drop policy if exists ulasan_update_penulis_sendiri on public.ulasan;
+drop policy if exists ulasan_delete_penulis_sendiri on public.ulasan;
+~~~
+
+Letakkan tiap kelompok tepat sebelum kelompok CREATE POLICY terkait. Uji penerapan dua kali pada database uji, bukan database produksi.
+
+### P2-10 — README tidak sesuai kebijakan RLS aktif
+
+**Lokasi:** README.md:68 dibandingkan dengan supabase/schema.sql:245-312.
+
+README menyatakan policy saat ini belum membatasi baris berdasarkan pemilik. SQL justru membatasi pengguna berdasarkan auth.uid(), kepemilikan APK, pemilik ulasan, dan kepemilikan APK induk untuk koleksi.
+
+**Kode solusi — ganti penjelasan RLS pada README dengan:**
+
+~~~markdown
+Skema mengaktifkan Row Level Security (RLS) pada seluruh tabel dan bucket Storage. Pembacaan katalog, profil, koleksi, ulasan, serta objek publik diizinkan sesuai policy SELECT. Operasi tulis dibatasi berdasarkan identitas sesi: profil hanya dapat dibuat/diubah oleh pemiliknya; APK hanya dapat ditambahkan oleh pengguna yang memiliki izin pengembang dan diubah/dihapus oleh pengunggahnya; koleksi hanya dapat dikelola oleh pemilik APK induk; dan ulasan hanya dapat ditulis/diubah/dihapus oleh penulisnya. Storage mensyaratkan folder pertama pada path sama dengan ID pengguna, serta kebijakan unggah APK/logo memeriksa izin pengembang. Periksa supabase/schema.sql sebelum mengubah kebijakan untuk penggunaan publik karena data katalog dan file Storage memang dapat dibaca publik.
+~~~
+
+### P2-11 — Unggah Storage dan penyimpanan metadata tidak atomik
+
+**Lokasi:** src/app/form-apk.tsx:464-501,608-720,750-805 dan aksi koleksi di src/store/koleksi-store.ts.
+
+Proses tambah APK mengunggah logo dan berkas APK sebelum metadata APK tersimpan, lalu mengunggah foto koleksi satu per satu sebelum metadata koleksi selesai disimpan. Jika operasi berikutnya gagal, objek yang sudah berhasil diunggah dapat tertinggal tanpa baris database. Pada mode ubah, metadata APK dapat berhasil diubah sebelum proses koleksi gagal, sehingga layar melaporkan gagal meskipun sebagian perubahan sudah menetap. Operasi Storage dan PostgREST terpisah dan tidak otomatis berada dalam satu transaksi database.
+
+**Kode solusi — pola kompensasi untuk unggahan foto koleksi:**
+
+~~~typescript
+const simpanKoleksiFoto = useCallback(
+  async (idApkTujuan: string, nomorAwal: number): Promise<void> => {
+    const koleksiBaru: KoleksiDummy[] = [];
+    const jalurTerunggah: string[] = [];
+
+    try {
+      for (const gambar of daftarFoto) {
+        const idKoleksiBaru = Crypto.randomUUID();
+        const namaBerkas = gambar.split(/[?#]/, 1)[0] ?? '';
+        const ekstensi = namaBerkas.split('.').pop()?.toLowerCase() ?? '';
+        const tipeMime = ambilMimeType(ekstensi);
+        const konteksStorage = await ambilKonteksUnggahStorage(tipeMime);
+        const jalurFoto =
+          konteksStorage.idPengguna +
+          '/' +
+          idApkTujuan +
+          '/' +
+          Crypto.randomUUID() +
+          '.' +
+          ekstensi;
+        const jalurStorage = BUKET_KOLEKSI_FOTO + '/' + jalurFoto;
+
+        const urlFoto = await unggahBerkasKeStorage(
+          gambar,
+          jalurStorage,
+          tipeMime,
+          idApkTujuan,
+          konteksStorage
+        );
+
+        jalurTerunggah.push(jalurFoto);
+        koleksiBaru.push({
+          gambar: urlFoto,
+          id: idKoleksiBaru,
+          idApk: idApkTujuan,
+          nomor: nomorAwal + koleksiBaru.length,
+        });
+      }
+
+      await tambahBanyakKoleksi(koleksiBaru);
+    } catch (kesalahan) {
+      await Promise.allSettled(
+        jalurTerunggah.map((jalur) =>
+          klienSupabase?.storage.from(BUKET_KOLEKSI_FOTO).remove([jalur])
+        )
+      );
+      throw kesalahan;
+    }
+  },
+  [daftarFoto, tambahBanyakKoleksi]
+);
+~~~
+
+Pola kompensasi ini perlu dilengkapi dengan satu operasi INSERT batch untuk metadata koleksi, bukan banyak INSERT independen melalui Promise.all. Untuk perubahan APK lengkap, gunakan status proses bertahap atau endpoint server/RPC yang mengelola metadata dalam transaksi dan mekanisme kompensasi Storage. Jangan menghapus file lama sebelum metadata baru berhasil tersimpan.
+
+### P1-03 — Hasil CI terbaru tetap gagal
+
+**Run terbaru:** CI #194 / 50070637431, head commit 29bf9dae22bf9c5b53b8b3918f84ee8eff9f1589.
+
+| Job | Hasil |
+|---|---|
+| eslint | Lulus |
+| typescript | Lulus |
+| jest | Gagal — 7 suite gagal, 9 lulus; 33 tes gagal, 97 lulus dari 130 |
+
+Rincian kegagalan utama dari log job Jest:
+
+1. test/detail-apk.test.tsx: tes statistik jumlah unduhan mengharapkan angka unduhan tampil satu kali, tetapi tidak menemukannya. Ini sesuai dengan P2-07 bahwa layar tidak mencatat unduhan.
+2. test/repo/supabase-crud.test.ts: fixture baris APK tidak memiliki jumlah_unduhan, sedangkan skema Zod dan SQL mengharuskannya. Akibatnya baris valid ditolak. Ekspektasi tes tambahPengguna juga meminta boleh_tambah_apk: false dikirim, padahal repository mengandalkan nilai default database dan grant INSERT tidak memberi hak mengirim field tersebut.
+3. test/detail-apk-pengembang.test.tsx, test/detail-profil.test.tsx, test/login.test.tsx, test/profil.test.tsx, dan test/form-apk.test.tsx: sejumlah tes gagal dengan Invalid hook call atau Cannot read properties of null (reading useMemo/useCallback). Sebagian tes memanggil fungsi komponen secara langsung, misalnya DetailApkPengembang() pada test/detail-apk-pengembang.test.tsx:241, bukan melalui renderer React.
+
+**Kode solusi — perbaiki fixture APK agar sesuai schema aktual:**
+
+~~~typescript
+const barisApkSatu: Record<string, unknown> = {
+  id: 'apk-1',
+  id_penambah: 'pengguna-1',
+  application_id: 'com.toko.satu',
+  nama: 'Aplikasi Satu',
+  subnama: 'Sosial',
+  logo: 'https://example.invalid/logo.png',
+  url_apk: '',
+  ukuran: 12,
+  tipe_ukuran: TipeUkuran.MB,
+  jumlah_unduhan: 0,
+};
+~~~
+
+**Kode solusi — pola pengujian komponen yang benar (gunakan renderer yang sudah terpasang):**
+
+~~~tsx
+import { render } from '@testing-library/react-native';
+
+test('apk ditemukan menampilkan detail', () => {
+  const { getByText } = render(<DetailApkPengembang />);
+
+  expect(getByText(apkSatu.nama)).toBeTruthy();
+  expect(getByText(apkSatu.applicationId)).toBeTruthy();
+});
+~~~
+
+Jangan menambahkan dependency sebelum memeriksa apakah @testing-library/react-native atau renderer yang sesuai sudah tersedia. Untuk mock store Zustand, pertahankan kontrak hook useStore(selector); jangan memanggil hook React secara manual di luar renderer.
+
+### Status temuan lama dan baru
+
+| Temuan | Status |
+|---|---|
+| P1-01 — symlink absolut / ESLint | Tetap teratasi; job ESLint run #194 lulus |
+| P1-03 — Jest | Tetap terbuka; run #194 gagal dengan 33 tes gagal dari 130 |
+| P2-02 — hapus ulasan hanya lokal | Tetap perlu diperiksa sesuai laporan sebelumnya; tidak menjadi fokus perubahan source pada commit head ini |
+| P2-03 — fallback signing debug pada release | Dikonfirmasi ulang dan dipetakan ke P1-08 |
+| P2-04 — README tidak sesuai RLS | Dikonfirmasi ulang dan dipetakan ke P2-10 |
+| P2-07 — penghitung unduhan | Dikonfirmasi ulang; CI juga memiliki tes yang gagal pada jumlah unduhan |
+| P1-07 — path unggah APK | Temuan baru, belum diperbaiki |
+| P2-08 — error pemuatan terlihat sebagai daftar kosong | Temuan baru, belum diperbaiki |
+| P2-09 — policy SQL tidak idempoten | Temuan baru, belum diperbaiki |
+| P2-11 — unggah dan simpan metadata tidak atomik | Temuan baru, belum diperbaiki |
+
+### Verifikasi dan batas audit
+
+- CI terbaru pada branch main: ESLint lulus, TypeScript lulus, Jest gagal (7 suite, 33 tes).
+- Hasil CI diambil dari run terbaru saja; run sebelumnya tidak digunakan sebagai pengganti.
+- RLS dan path Storage diperiksa secara statis; tidak ada operasi ke dashboard atau database Supabase aktif.
+- Tidak menjalankan Prettier, ESLint, TypeScript, Jest, prebuild, build APK, atau workflow secara lokal. Status CI digunakan sebagai bukti pemeriksaan otomatis yang tersedia.
+- Tidak menjalankan build, tidak memicu workflow, tidak mengubah source aplikasi, SQL, atau workflow.
+- Perilaku runtime unduhan, unggah APK, autentikasi, signing, serta migrasi policy belum dibuktikan pada perangkat atau proyek Supabase aktif.
+- Submodule privat shared_react_native tidak diperiksa langsung pada audit lanjutan ini.
+- Temuan ini merupakan audit statis berbasis source dan log CI, bukan pengujian penetrasi atau verifikasi konfigurasi dashboard Supabase.
+
