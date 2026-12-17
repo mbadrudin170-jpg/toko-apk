@@ -1,1 +1,1 @@
-/home/mbadrudin170/toko-apk/docs/MEMORI.md
+/home/thefarmercompanyba/toko-apk/docs/MEMORI.md
