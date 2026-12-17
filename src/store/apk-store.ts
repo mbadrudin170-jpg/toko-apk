@@ -55,17 +55,21 @@ export const useApkStore = create<ApkState>()((set, get) => ({
   tambahApk: async (apk, idPenambah) => {
     const idApk = apk.id;
     const apkBaru: ApkDummy = { ...apk, idPenambah };
-    const apkTersimpan = await tambahApkDiRepo(apkBaru);
-    const daftarBaru = [...get().daftarApk, apkTersimpan];
-    const jumlahDaftarApk = daftarBaru.length;
-    log.info({ idApk, idPenambah, jumlahDaftarApk });
+    await tambahApkDiRepo(apkBaru);
+    const daftarBaru = [...get().daftarApk, apkBaru];
+    log.debug({ operasi: 'tambahApkStore', idApk, idPenambah });
     set({ daftarApk: daftarBaru });
   },
   ubahApk: async (id, perubahan) => {
-    const apkTersimpan = await ubahApkDiRepo(id, perubahan);
+    await ubahApkDiRepo(id, perubahan);
     const daftarBaru = get().daftarApk.map((item) =>
-      item.id === id ? apkTersimpan : item
+      item.id === id ? { ...item, ...perubahan } : item
     );
+    log.debug({
+      operasi: 'ubahApkStore',
+      id,
+      applicationIdBaru: perubahan.applicationId,
+    });
     set({ daftarApk: daftarBaru });
   },
   hapusApk: async (id) => {

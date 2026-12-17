@@ -271,7 +271,7 @@ describe('tambah data', () => {
   test('tambahApk mengirim baris snake_case dan memetakan hasil', async () => {
     hasilBerikutnya = { data: barisApkSatu, error: null };
 
-    const hasil = await tambahApk({
+    await tambahApk({
       id: '',
       applicationId: 'com.toko.satu',
       nama: 'Aplikasi Satu',
@@ -282,7 +282,6 @@ describe('tambah data', () => {
       tipeUkuran: TipeUkuran.MB,
     });
 
-    expect(hasil.id).toBe('apk-1');
     const nilaiPertama: unknown = nilaiMasuk[0];
     expect(nilaiPertama).toMatchObject({
       application_id: 'com.toko.satu',

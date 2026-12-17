@@ -85,7 +85,7 @@ export async function ambilApkBerdasarkanId(id: string): Promise<ApkDummy> {
   return apk;
 }
 
-export async function tambahApk(apk: ApkDummy): Promise<ApkDummy> {
+export async function tambahApk(apk: ApkDummy): Promise<void> {
   const klien = ambilKlienDatabase('tambahApk');
   const id = apk.id;
   const idApk = idUuidUntukInsert(id);
@@ -106,20 +106,13 @@ export async function tambahApk(apk: ApkDummy): Promise<ApkDummy> {
   };
   const hasil = await klien.from('apk').insert(barisMasuk).select().single();
   tanganiGalatSupabase(hasil.error, 'tambahApk', 'apk');
-  const dataMentah: unknown = hasil.data;
-  const baris = ambilBarisTunggal<BarisApk>(
-    dataMentah,
-    validasiBarisApk,
-    'apk',
-    'tambahApk'
-  );
-  return petakanBarisApk(baris);
+  log.debug({ operasi: 'tambahApk', id: idApk, applicationId });
 }
 
 export async function ubahApk(
   id: string,
   perubahan: Partial<ApkDummy>
-): Promise<ApkDummy> {
+): Promise<void> {
   const klien = ambilKlienDatabase('ubahApk');
   const applicationIdBaru = perubahan.applicationId;
   const punyaPerubahan = Object.keys(perubahan).length > 0;
@@ -156,14 +149,7 @@ export async function ubahApk(
     .select()
     .single();
   tanganiGalatSupabase(hasil.error, 'ubahApk', 'apk');
-  const dataMentah: unknown = hasil.data;
-  const baris = ambilBarisTunggal<BarisApk>(
-    dataMentah,
-    validasiBarisApk,
-    'apk',
-    'ubahApk'
-  );
-  return petakanBarisApk(baris);
+  log.debug({ operasi: 'ubahApk', id, punyaPerubahan });
 }
 
 export async function hapusApk(id: string): Promise<void> {
