@@ -111,7 +111,7 @@ Build APK dilakukan melalui GitHub Actions, bukan build lokal.
 |---|---|---|
 | `android-debug.yml` — Build APK Debug Android | Dapat dijalankan manual melalui `workflow_dispatch`. Push ke `main` hanya menjalankannya bila perubahan cocok dengan filter kode native, Gradle, konfigurasi Expo/dependensi, plugin, atau patch yang tercantum di workflow; perubahan TS/TSX atau Markdown saja tidak memicu build otomatis. | Artefak `apk-debug-arm64`. |
 | `release.yml` — Release APK Android | Saat GitHub Release diterbitkan atau dijalankan manual. Input `tag_name` bersifat opsional; tanpa tag saat dijalankan manual, workflow menggunakan tag `release-<run_id>`. | Artefak `apk-release-arm64` dan APK yang diunggah ke GitHub Release. |
-| `ci.yml` — CI | Push ke `main`, pull request, atau pemicu manual. Push/PR yang hanya mengubah Markdown atau `docs/**` diabaikan. | Pemeriksaan tipe TypeScript dengan `npx tsc --noEmit`. |
+| `ci.yml` — CI | Push ke `main`, pull request, atau pemicu manual. Push/PR yang hanya mengubah Markdown atau `docs/**` diabaikan. | Menjalankan ESLint (`npm run lint`), tes Jest (`npm test -- --ci`), dan pemeriksaan tipe TypeScript (`npx tsc --noEmit`) secara paralel. |
 
 Workflow build menggunakan Node.js 22, Java 17, Android SDK, dan arsitektur `arm64-v8a`. Aplikasi mengambil nilai Supabase dan Google dari Actions Variables.
 
