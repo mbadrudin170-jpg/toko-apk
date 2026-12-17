@@ -12,7 +12,6 @@ import {
   SizedBox,
   ThemedText,
 } from '../../shared_react_native/src/componen';
-import { log } from '../../shared_react_native/src/log/logger';
 import { Spacing } from '../../shared_react_native/src/tema/theme';
 import { useTheme } from '../../shared_react_native/src/tema/use-theme';
 
@@ -30,7 +29,6 @@ const BarisAplikasiProfil = memo(function BarisAplikasiProfil({
   const punyaSubnama = subnama.length > 0;
 
   const tanganiTekan = () => {
-    log.info({ id });
     router.push({ pathname: '/detail-apk-pengembang', params: { id } });
   };
 
@@ -73,9 +71,6 @@ export default function DetailProfil() {
     id === undefined
       ? undefined
       : daftarPengguna.find((item) => item.id === id);
-  const punyaPengguna = pengguna !== undefined;
-  log.info({ id, punyaPengguna });
-
   const nama = pengguna?.nama ?? 'Pengguna';
   const gambar = pengguna?.gambar;
   const inisial = nama.charAt(0);
@@ -88,12 +83,8 @@ export default function DetailProfil() {
     idPenggunaProfil === undefined
       ? []
       : daftarApk.filter((item) => item.idPenambah === idPenggunaProfil);
-  const jumlahAplikasiPengguna = daftarAplikasiPengguna.length;
-  log.info({ idPenggunaProfil, jumlahAplikasiPengguna, bolehTambahApk });
-
   const tanganiEdit = () => {
     const idPengguna = pengguna?.id;
-    log.info({ idPengguna });
     if (idPengguna === undefined) {
       return;
     }
@@ -102,7 +93,6 @@ export default function DetailProfil() {
 
   const tanganiFormApk = () => {
     const idPengguna = pengguna?.id;
-    log.info({ idPengguna, bolehTambahApk });
     if (idPengguna === undefined || !bolehTambahApk) {
       return;
     }
