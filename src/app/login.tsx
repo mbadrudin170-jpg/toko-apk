@@ -34,6 +34,10 @@ function ambilWebClientIdGoogle(): string {
   return process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? '';
 }
 
+function punyaPropertiCode(nilai: unknown): nilai is { code: unknown } {
+  return typeof nilai === 'object' && nilai !== null && 'code' in nilai;
+}
+
 export default function Login() {
   const tema = useTheme();
   const daftarPengguna = usePenggunaStore((state) => state.daftarPengguna);
@@ -174,6 +178,10 @@ export default function Login() {
         tampilkanGagal(PESAN_GOOGLE_GAGAL);
         return;
       }
+      log.debug({
+        operasi: 'signInGoogle',
+        webClientIdDikonfigurasi: configGoogle.webClientId !== undefined,
+      });
       const responsGoogle = await GoogleSignin.signIn();
       const tipeRespons = responsGoogle.type;
       log.info({ tipeRespons });
@@ -218,7 +226,11 @@ export default function Login() {
       tanganiMasuk(idPenggunaSupabase);
     } catch (kesalahan) {
       const pesanKesalahan = ambilPesanKesalahan(kesalahan);
-      log.error({ pesanKesalahan });
+      let kodeKesalahan: string | undefined;
+      if (punyaPropertiCode(kesalahan)) {
+        kodeKesalahan = String(kesalahan.code);
+      }
+      log.error({ pesanKesalahan, operasi: 'signInGoogle', kodeKesalahan });
       tampilkanGagal(PESAN_GOOGLE_GAGAL);
     } finally {
       setSedangLoginGoogle(false);
