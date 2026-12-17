@@ -39,9 +39,7 @@ export default function PembaruanApk() {
     void (async () => {
       try {
         const semua = await ambilSemuaApk();
-
         const hasil: PembaruanApkItem[] = [];
-
         for (const apk of semua) {
           let versiTerbaru: string | undefined;
           let perluUpdate = false;
