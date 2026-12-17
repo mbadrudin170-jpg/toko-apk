@@ -294,3 +294,55 @@ Pertahankan mode symlink Git 120000. Belum diterapkan.
 
 ---
 
+---
+
+## P2-02 — Jest gagal karena mock dan ekspektasi lama
+
+CI terbaru mencatat 6 suite gagal, 7 suite lulus; 33 tes gagal dan 55 lulus dari 88 tes. Job TypeScript lulus.
+
+1. [src/app/detail-apk.tsx:361-396](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/detail-apk.tsx#L361-L396) membaca daftarKoleksiStore, sedangkan [test/detail-apk.test.tsx:190-194](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/detail-apk.test.tsx#L190-L194) menyediakan daftarKoleksi.
+2. [src/app/form-apk.tsx:48-64](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/form-apk.tsx#L48-L64) memakai daftarKoleksiStore dan method batch, sedangkan [test/form-apk.test.tsx:149-164](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/form-apk.test.tsx#L149-L164) masih mock API lama.
+3. [src/app/detail-apk-pengembang.tsx:29-31](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/detail-apk-pengembang.tsx#L29-L31) memanggil store tanpa selector, sedangkan [test/detail-apk-pengembang.test.tsx:76-86](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/detail-apk-pengembang.test.tsx#L76-L86) menganggap selector selalu tersedia.
+4. [src/app/(tabs)/profil.tsx:43-47](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/(tabs)/profil.tsx#L43-L47) memakai useDialogKonfirmasiStore, tetapi [test/profil.test.tsx:44-49](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/profil.test.tsx#L44-L49) tidak mock hook tersebut.
+5. [src/app/detail-profil.tsx:98-103](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/detail-profil.tsx#L98-L103) memakai useCallback, tetapi [test/detail-profil.test.tsx:206-239](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/detail-profil.test.tsx#L206-L239) memanggil komponen langsung tanpa renderer React.
+6. [src/app/login.tsx:238-320](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/src/app/login.tsx#L238-L320) menampilkan login email/Supabase dan Google, tetapi [test/login.test.tsx:276-296](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/login.test.tsx#L276-L296) masih mencari tombol profil lokal. Mock [test/login.test.tsx:167-178](https://github.com/mbadrudin170-jpg/toko-apk/blob/059ca49bc31317b540fb669dc7e4f9aa4a2f6591/test/login.test.tsx#L167-L178) tidak menyediakan getState dan method pemuatan pengguna.
+
+Sebagian besar ini adalah mismatch mock/tes, bukan bukti store produksi mengembalikan undefined.
+
+**Solusi mock detail APK**
+
+~~~ts
+jest.mock('../src/store/koleksi-store', () => ({
+  useKoleksiStore: (
+    pemilih: (keadaan: { daftarKoleksiStore: KoleksiDummy[] }) => unknown
+  ) => pemilih({ daftarKoleksiStore: mockSemuaKoleksiLet }),
+}));
+~~~
+
+**Solusi mock form APK**
+
+~~~ts
+const mockTambahBanyakKoleksi = jest.fn(
+  async (daftar: KoleksiDummy[]): Promise<void> => { void daftar; }
+);
+const mockHapusBanyakKoleksi = jest.fn(
+  async (daftar: KoleksiDummy[]): Promise<void> => { void daftar; }
+);
+
+jest.mock('../src/store/koleksi-store', () => ({
+  useKoleksiStore: (
+    pemilih: (keadaan: {
+      daftarKoleksiStore: KoleksiDummy[];
+      tambahBanyakKoleksi: (daftar: KoleksiDummy[]) => Promise<void>;
+      hapusBanyakKoleksi: (daftar: KoleksiDummy[]) => Promise<void>;
+      sudahDimuatKoleksi: boolean;
+    }) => unknown
+  ) => pemilih({
+    daftarKoleksiStore: mockDaftarKoleksiLet,
+    tambahBanyakKoleksi: mockTambahBanyakKoleksi,
+    hapusBanyakKoleksi: mockHapusBanyakKoleksi,
+    sudahDimuatKoleksi: true,
+  }),
+}));
+~~~
+
