@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LegendList } from '@legendapp/list/react-native';
+import * as Crypto from 'expo-crypto';
 import { File, Paths, type DownloadTask } from 'expo-file-system';
 import {
   EncodingType,
@@ -30,6 +31,7 @@ import {
   ThemedText,
 } from '../../shared_react_native/src/componen';
 import { InputTeks } from '../../shared_react_native/src/componen/input-text/input-teks';
+import { useToastStore } from '../../shared_react_native/src/componen/toast/toast-store';
 import {
   jepitAngka,
   pemformatJumlahRingkas,
@@ -47,6 +49,7 @@ import type { KoleksiDummy } from '@/dummy/koleksi-dummy';
 import type { UlasanDummy } from '@/dummy/ulasan-dummy';
 import { useApkStore } from '@/store/apk-store';
 import { useKoleksiStore } from '@/store/koleksi-store';
+import { useSesiStore } from '@/store/sesi-store';
 import { useUlasanStore } from '@/store/ulasan-store';
 
 // ============================================================================
@@ -486,20 +489,24 @@ const BarisUlasan = memo(function BarisUlasan({ ulasan }: BarisUlasanProps) {
 interface FormulirUlasanModalProps {
   visible: boolean;
   idApk: string;
+  idPengguna: string | undefined;
   padaTutup: () => void;
-  padaKirim: (ulasan: UlasanDummy) => void;
+  padaKirim: (ulasan: UlasanDummy) => Promise<void>;
 }
 
 const FormulirUlasanModal = memo(function FormulirUlasanModal({
   visible,
   idApk,
+  idPengguna,
   padaTutup,
   padaKirim,
 }: FormulirUlasanModalProps) {
   const tema = useTheme();
+  const tampilkanGagal = useToastStore((state) => state.tampilkanGagal);
   const [bintangTerpilih, setBintangTerpilih] = useState<number>(0);
   const [komentar, setKomentar] = useState<string>('');
-  log.debug({ visible, idApk, bintangTerpilih });
+  const [sedangMengirim, setSedangMengirim] = useState<boolean>(false);
+  log.debug({ visible, idApk, idPengguna, bintangTerpilih, sedangMengirim });
 
   const bintangList = [1, 2, 3, 4, 5];
 
@@ -508,7 +515,19 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
     log.debug({ bintangTerpilih: bintang });
   };
 
-  const tanganiKirim = () => {
+  const tanganiKirim = async () => {
+    if (sedangMengirim) {
+      log.warn({
+        idApk,
+        keterangan: 'pengiriman ulasan sedang berjalan, klik kirim diabaikan',
+      });
+      return;
+    }
+    if (idPengguna === undefined) {
+      log.warn({ idApk, keterangan: 'pengguna belum masuk' });
+      tampilkanGagal('Masuk dahulu untuk memberikan ulasan.');
+      return;
+    }
     if (bintangTerpilih === 0 || komentar.trim().length === 0) {
       log.warn({
         idApk,
@@ -520,15 +539,31 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
       return;
     }
     const ulasanBaru: UlasanDummy = {
-      id: `${Date.now()}`,
-      idPengguna: '1',
+      id: Crypto.randomUUID(),
+      idPengguna,
       idApk,
       ulasan: komentar,
       bintang: bintangTerpilih,
     };
     log.debug({ idApk, ulasanBaru });
-    padaKirim(ulasanBaru);
-    padaTutup();
+    setSedangMengirim(true);
+    try {
+      await padaKirim(ulasanBaru);
+      setBintangTerpilih(0);
+      setKomentar('');
+      setSedangMengirim(false);
+      log.debug({
+        idUlasan: ulasanBaru.id,
+        idApk,
+        keterangan: 'ulasan berhasil disimpan',
+      });
+      padaTutup();
+    } catch (kesalahan) {
+      const pesanKesalahan = ambilPesanKesalahan(kesalahan);
+      setSedangMengirim(false);
+      log.error({ idApk, idUlasan: ulasanBaru.id, pesanKesalahan });
+      tampilkanGagal(pesanKesalahan);
+    }
   };
 
   return (
@@ -577,12 +612,16 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
             </TouchableOpacity>
             <TouchableOpacity
               onPress={tanganiKirim}
+              disabled={sedangMengirim}
               style={[
                 styles.tombolKirimUlasan,
                 { backgroundColor: tema.backgroundSelected },
+                sedangMengirim && styles.tombolKirimUlasanMengirim,
               ]}
             >
-              <ThemedText>Kirim</ThemedText>
+              <ThemedText>
+                {sedangMengirim ? 'Mengirim...' : 'Kirim'}
+              </ThemedText>
             </TouchableOpacity>
           </Row>
         </View>
@@ -629,6 +668,7 @@ export default function DetailApk() {
   const semuaKoleksi = useKoleksiStore((state) => state.daftarKoleksiStore);
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
   const tambahUlasan = useUlasanStore((state) => state.tambahUlasan);
+  const idPenggunaMasuk = useSesiStore((state) => state.idPenggunaMasuk);
 
   // ==================== Nilai turunan ====================
   const apk =
@@ -832,9 +872,13 @@ export default function DetailApk() {
   }, []);
 
   const kirimUlasan = useCallback(
-    (ulasan: UlasanDummy) => {
-      tambahUlasan(ulasan);
-      log.debug({ idUlasan: ulasan.id, idApk: ulasan.idApk });
+    async (ulasan: UlasanDummy): Promise<void> => {
+      await tambahUlasan(ulasan);
+      log.debug({
+        idUlasan: ulasan.id,
+        idApk: ulasan.idApk,
+        keterangan: 'ulasan ditambahkan ke daftar',
+      });
     },
     [tambahUlasan]
   );
@@ -983,6 +1027,7 @@ export default function DetailApk() {
       <FormulirUlasanModal
         visible={modalUlasanTampil}
         idApk={apk.id}
+        idPengguna={idPenggunaMasuk}
         padaTutup={tutupFormulirUlasan}
         padaKirim={kirimUlasan}
       />
@@ -1148,6 +1193,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
+  },
+  tombolKirimUlasanMengirim: {
+    opacity: 0.6,
   },
   // Kosong ulasan
   wadahUlasanKosong: {

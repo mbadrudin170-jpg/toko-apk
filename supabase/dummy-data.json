@@ -1,0 +1,85 @@
+{
+  "pengguna": [
+    {
+      "id": "1",
+      "nama": "Pengguna Satu",
+      "gambar": "https://picsum.photos/seed/pengguna-satu/200/200",
+      "bolehTambahApk": true
+    },
+    {
+      "id": "2",
+      "nama": "Pengguna Dua",
+      "gambar": "https://picsum.photos/seed/pengguna-dua/200/200",
+      "bolehTambahApk": false
+    },
+    {
+      "id": "3",
+      "nama": "Pengguna Tiga",
+      "gambar": null,
+      "bolehTambahApk": false
+    }
+  ],
+  "apk": [
+    {
+      "id": "1",
+      "idPenambah": "1",
+      "applicationId": "com.toko.aplikasisatu",
+      "nama": "Aplikasi Satu",
+      "subnama": "Sosial",
+      "logo": "https://picsum.photos/seed/aplikasi-satu/200/200",
+      "urlApk": "",
+      "ukuran": 12,
+      "tipeUkuran": "MB"
+    },
+    {
+      "id": "2",
+      "idPenambah": "1",
+      "applicationId": "com.toko.aplikasidua",
+      "nama": "Aplikasi Dua",
+      "subnama": "Hiburan",
+      "logo": "https://picsum.photos/seed/aplikasi-dua/200/200",
+      "urlApk": "",
+      "ukuran": 24,
+      "tipeUkuran": "MB"
+    },
+    {
+      "id": "3",
+      "idPenambah": "1",
+      "applicationId": "com.toko.aplikasitiga",
+      "nama": "Aplikasi Tiga",
+      "subnama": "Produktivitas",
+      "logo": "https://picsum.photos/seed/aplikasi-tiga/200/200",
+      "urlApk": "",
+      "ukuran": 8,
+      "tipeUkuran": "MB"
+    }
+  ],
+  "koleksi": [
+    { "id": "1", "idApk": "1", "gambar": "https://picsum.photos/seed/koleksi-satu/200/200", "nomor": 1 },
+    { "id": "2", "idApk": "1", "gambar": "https://picsum.photos/seed/koleksi-dua/200/200", "nomor": 2 },
+    { "id": "3", "idApk": "1", "gambar": "https://picsum.photos/seed/koleksi-tiga/200/200", "nomor": 3 },
+    { "id": "4", "idApk": "1", "gambar": "https://picsum.photos/seed/koleksi-empat/200/200", "nomor": 4 },
+    { "id": "5", "idApk": "1", "gambar": "https://picsum.photos/seed/koleksi-lima/200/200", "nomor": 5 },
+    { "id": "6", "idApk": "2", "gambar": "https://picsum.photos/seed/koleksi-enam/200/200", "nomor": 1 },
+    { "id": "7", "idApk": "2", "gambar": "https://picsum.photos/seed/koleksi-tujuh/200/200", "nomor": 2 },
+    { "id": "8", "idApk": "2", "gambar": "https://picsum.photos/seed/koleksi-delapan/200/200", "nomor": 3 },
+    { "id": "9", "idApk": "2", "gambar": "https://picsum.photos/seed/koleksi-sembilan/200/200", "nomor": 4 },
+    { "id": "10", "idApk": "2", "gambar": "https://picsum.photos/seed/koleksi-sepuluh/200/200", "nomor": 5 },
+    { "id": "11", "idApk": "3", "gambar": "https://picsum.photos/seed/koleksi-sebelas/200/200", "nomor": 1 },
+    { "id": "12", "idApk": "3", "gambar": "https://picsum.photos/seed/koleksi-duabelas/200/200", "nomor": 2 },
+    { "id": "13", "idApk": "3", "gambar": "https://picsum.photos/seed/koleksi-tigabelas/200/200", "nomor": 3 },
+    { "id": "14", "idApk": "3", "gambar": "https://picsum.photos/seed/koleksi-empatbelas/200/200", "nomor": 4 },
+    { "id": "15", "idApk": "3", "gambar": "https://picsum.photos/seed/koleksi-limabelas/200/200", "nomor": 5 }
+  ],
+  "ulasan": [
+    { "id": "1", "idPengguna": "1", "idApk": "1", "ulasan": "Aplikasinya ringan dan mudah dipakai setiap hari.", "bintang": 5 },
+    { "id": "2", "idPengguna": "2", "idApk": "1", "ulasan": "Tampilannya bersih, tetapi ada satu fitur yang masih lambat.", "bintang": 4 },
+    { "id": "3", "idPengguna": "3", "idApk": "1", "ulasan": "Cukup membantu untuk kebutuhan sehari-hari.", "bintang": 4 },
+    { "id": "4", "idPengguna": "1", "idApk": "2", "ulasan": "Hiburannya seru dan tidak terasa berat saat dibuka.", "bintang": 5 },
+    { "id": "5", "idPengguna": "2", "idApk": "2", "ulasan": "Kontennya menarik, hanya perlu lebih sering diperbarui.", "bintang": 4 },
+    { "id": "6", "idPengguna": "3", "idApk": "2", "ulasan": "Lumayan untuk mengisi waktu, tetapi iklannya agak mengganggu.", "bintang": 3 },
+    { "id": "7", "idPengguna": "1", "idApk": "3", "ulasan": "Sangat membantu untuk mengatur pekerjaan harian.", "bintang": 5 },
+    { "id": "8", "idPengguna": "2", "idApk": "3", "ulasan": "Fiturnya lengkap dan pengingatnya berguna sekali.", "bintang": 5 },
+    { "id": "9", "idPengguna": "3", "idApk": "3", "ulasan": "Bagus untuk produktivitas, meski tampilannya masih sederhana.", "bintang": 4 }
+  ]
+}

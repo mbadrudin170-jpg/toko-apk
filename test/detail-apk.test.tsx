@@ -146,6 +146,10 @@ jest.mock('../shared_react_native/src/componen', () => ({
   ThemedText: () => null,
 }));
 
+jest.mock('../shared_react_native/src/componen/input-text/input-teks', () => ({
+  InputTeks: () => null,
+}));
+
 jest.mock('../shared_react_native/src/tema/theme', () => ({
   Spacing: {
     half: 2,
@@ -195,8 +199,29 @@ jest.mock('../src/store/koleksi-store', () => ({
 
 jest.mock('../src/store/ulasan-store', () => ({
   useUlasanStore: (
-    pemilih: (keadaan: { daftarUlasan: UlasanDummy[] }) => UlasanDummy[]
-  ) => pemilih({ daftarUlasan: mockDaftarUlasanLet }),
+    pemilih: (keadaan: {
+      daftarUlasan: UlasanDummy[];
+      tambahUlasan: (ulasan: UlasanDummy) => Promise<UlasanDummy>;
+    }) => unknown
+  ) => pemilih({ daftarUlasan: mockDaftarUlasanLet, tambahUlasan: jest.fn() }),
+}));
+
+jest.mock('../src/store/sesi-store', () => ({
+  useSesiStore: (
+    pemilih: (keadaan: {
+      idPenggunaMasuk: string | undefined;
+    }) => string | undefined
+  ) => pemilih({ idPenggunaMasuk: 'uuid-penguji' }),
+}));
+
+jest.mock('../shared_react_native/src/componen/toast/toast-store', () => ({
+  useToastStore: (
+    pemilih: (keadaan: { tampilkanGagal: (pesan: string) => void }) => unknown
+  ) => pemilih({ tampilkanGagal: jest.fn() }),
+}));
+
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => '11111111-2222-4333-8444-555555555555',
 }));
 
 jest.mock('react', () => {

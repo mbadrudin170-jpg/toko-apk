@@ -4,7 +4,10 @@ import {
   ambilPesanKesalahan,
   log,
 } from '../../shared_react_native/src/log/logger';
-import { ambilSemuaUlasan as ambilSemuaUlasanDiRepo } from '../repo/ulasan-repo';
+import {
+  ambilSemuaUlasan as ambilSemuaUlasanDiRepo,
+  tambahUlasan as tambahUlasanDiRepo,
+} from '../repo/ulasan-repo';
 
 import type { UlasanDummy } from '@/dummy/ulasan-dummy';
 
@@ -13,7 +16,7 @@ interface UlasanState {
   sudahDimuatUlasan: boolean;
   ambilSemuaUlasan: () => Promise<void>;
   muatUlasan: () => Promise<void>;
-  tambahUlasan: (ulasan: UlasanDummy) => void;
+  tambahUlasan: (ulasan: UlasanDummy) => Promise<UlasanDummy>;
   hapusUlasan: (id: string) => void;
   ambilUlasanBerdasarkanId: (id: string) => UlasanDummy | undefined;
   ambilDaftarUlasanBerdasarkanIdApk: (idApk: string) => UlasanDummy[];
@@ -47,13 +50,17 @@ export const useUlasanStore = create<UlasanState>()((set, get) => ({
       log.error({ pesanKesalahan });
     }
   },
-  tambahUlasan: (ulasan) => {
+  tambahUlasan: async (ulasan) => {
     const daftarBaru = [...get().daftarUlasan, ulasan];
     const idUlasan = ulasan.id;
     const idApk = ulasan.idApk;
     const jumlahDaftarUlasan = daftarBaru.length;
-    log.info({ idUlasan, idApk, jumlahDaftarUlasan });
-    set({ daftarUlasan: daftarBaru });
+    log.debug({ idUlasan, idApk, jumlahDaftarUlasan });
+    const ulasanBaru = await tambahUlasanDiRepo(ulasan);
+    log.debug({ ulasanBaru });
+    const daftarHasil = [...get().daftarUlasan, ulasanBaru];
+    set({ daftarUlasan: daftarHasil });
+    return ulasanBaru;
   },
   hapusUlasan: (id) => {
     const daftarBaru = get().daftarUlasan.filter((item) => item.id !== id);
