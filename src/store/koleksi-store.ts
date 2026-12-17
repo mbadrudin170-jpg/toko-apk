@@ -25,7 +25,6 @@ interface KoleksiState {
   ) => KoleksiDummy | undefined;
   ambilDaftarKoleksiBerdasarkanIdApk: (
     idApk: string,
-    list: KoleksiDummy[]
   ) => KoleksiDummy[];
 }
 
@@ -78,8 +77,8 @@ export const useKoleksiStore = create<KoleksiState>()((set, get) => ({
     log.debug({ id, punyaKoleksi });
     return koleksi;
   },
-  ambilDaftarKoleksiBerdasarkanIdApk: (idApk, daftar) => {
-    const daftarHasil = daftar.filter((item) => item.idApk === idApk);
+  ambilDaftarKoleksiBerdasarkanIdApk: (idApk) => {
+    const daftarHasil = get().daftarKoleksiStore.filter((item) => item.idApk === idApk);
     const jumlahHasil = daftarHasil.length;
     log.debug({ idApk, jumlahHasil });
     return daftarHasil;
