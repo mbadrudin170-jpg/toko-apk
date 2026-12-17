@@ -99,7 +99,7 @@ function useDataUriGambar(
 
   useEffect(() => {
     const konversiKeDataUri = async () => {
-      if (!gambar || !gambar.startsWith('file://')) {
+      if (!gambar?.startsWith('file://')) {
         setDataUri(null);
         setGagalMuat(false);
         return;
@@ -918,7 +918,7 @@ export default function DetailApk() {
           }
         />
         <LegendList
-          vertical
+          horizontal={false}
           style={{ maxHeight: 200 }}
           data={daftarUlasanTerfilter}
           keyExtractor={(item) => item.id}

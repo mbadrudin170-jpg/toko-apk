@@ -89,7 +89,6 @@ export default function Cari() {
   const kosongkanKataCari = () => {
     log.debug({ kataCari });
     setKataCari('');
-    setSaranVisible(false);
   };
 
   const pilihSaran = useCallback(
