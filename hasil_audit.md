@@ -1,3 +1,276 @@
+# Audit Terbaru — toko-apk
+
+**AUDIT PARSIAL — 20 Desember 2026.** Audit snapshot branch `main`, commit `80cc4ca664391d75aed96cb60200e984ef343e11`. Audit ini memperbarui hasil pemeriksaan setelah commit terakhir. Seluruh repository belum dapat dinyatakan selesai diaudit: inventaris pohon lengkap tidak tersedia melalui konektor pada sesi ini, submodule privat `shared_react_native` tidak dapat dibaca sebagai source, dan pembacaan seluruh rules serta skill teknologi yang disimpan di submodule `docs` belum lengkap. Temuan di bawah hanya menyatakan hal yang dapat dibuktikan dari file, diff, dan run CI yang benar-benar dibaca.
+
+## 1. Metadata audit terbaru
+
+| Item | Hasil |
+|---|---|
+| Repository | [mbadrudin170-jpg/toko-apk](https://github.com/mbadrudin170-jpg/toko-apk) |
+| Branch / commit kode | `main` / `80cc4ca664391d75aed96cb60200e984ef343e11` |
+| Commit terbaru yang ditinjau | `80cc4ca` — migrasi daftar ke LegendList; sebelumnya `e38ee1d`, `ebd5a23`, `32b6702`, dan `e184de2` |
+| Stack teridentifikasi | Expo SDK 58, React Native 0.88.2, React 19.3.0, TypeScript 6.0.3, Supabase JS 2.120.0, Zustand 5, Zod 4, LegendList 3.9.4 |
+| Run CI untuk snapshot audit | [CI #204 / 50641578075](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50641578075) |
+| Hasil CI | Gagal pada ESLint, Jest, dan TypeScript |
+| Submodule | `docs` dan `shared_react_native` tercantum pada `.gitmodules`; source submodule tidak berhasil dibaca lengkap dalam audit ini |
+| File laporan sebelumnya | Dipertahankan di bawah sebagai riwayat audit; temuan lama yang tidak diperiksa ulang tidak dianggap otomatis selesai |
+
+## 2. Ringkasan eksekutif
+
+CI #204 untuk snapshot yang diaudit gagal pada ketiga job. TypeScript menemukan dua referensi setter state yang tidak berada dalam scope helper pada `src/app/detail-apk.tsx`. ESLint menemukan empat error pada file yang sama. Jest gagal pada 8 dari 16 suite dengan 32 tes gagal dari 121. Selain itu, perubahan skema menambah kolom `versi` pada definisi tabel baru tetapi tidak menambahkan migrasi untuk tabel lama dan tidak memasukkan kolom tersebut ke grant INSERT/UPDATE yang eksplisit. Fitur yang diberi label “Apk Terinstall” juga mengambil katalog APK dari Supabase, bukan daftar aplikasi yang benar-benar terpasang pada perangkat.
+
+## 3. Temuan audit terbaru
+
+### P1-01 — CI TypeScript gagal: setter state dipanggil dari helper di luar komponen
+
+**Lokasi:** [src/app/detail-apk.tsx:674-701](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L674-L701), [src/app/detail-apk.tsx:703-715](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L703-L715), dan state komponen [src/app/detail-apk.tsx:734-752](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L734-L752).
+
+**Masalah dan bukti:** `muatProgresUnduhan` dan `hapusProgresUnduhan` dideklarasikan pada scope modul, tetapi memanggil `setProgresTersimpan` yang hanya dideklarasikan di dalam komponen `DetailApk`. Run CI melaporkan TS2304 pada baris 681 dan 707: `Cannot find name 'setProgresTersimpan'`. ESLint juga melaporkan `no-unsafe-call` pada dua lokasi yang sama.
+
+**Dampak:** pemeriksaan tipe dan lint gagal; pipeline CI tidak dapat dinyatakan lulus.
+
+**Tindakan penerapan:** ubah helper pemuatan agar mengembalikan data tervalidasi, bukan mengubah state komponen dari scope modul. Hapus mutasi state dari helper penghapusan, lalu lakukan pembaruan state pada pemanggil di dalam komponen.
+
+**Kode solusi lengkap — ganti helper `muatProgresUnduhan`:**
+
+```typescript
+const muatProgresUnduhan = async (
+  idApk: string
+): Promise<ProgresUnduhanTersimpan | null> => {
+  try {
+    const tersimpan = await AsyncStorage.getItem(kunciProgres(idApk));
+    if (tersimpan === null) {
+      return null;
+    }
+
+    const hasil = ProgresUnduhanSchema.safeParse(JSON.parse(tersimpan));
+    if (!hasil.success) {
+      log.warn({
+        idApk,
+        keterangan: 'format progres unduhan tersimpan tidak valid, diabaikan',
+      });
+      return null;
+    }
+
+    log.debug({
+      idApk,
+      data: hasil.data,
+      keterangan: 'progres unduhan dimuat dari lokal',
+    });
+    return hasil.data;
+  } catch (e) {
+    log.warn({
+      idApk,
+      pesanKesalahan: ambilPesanKesalahan(e),
+      keterangan: 'gagal memuat progres unduhan dari lokal',
+    });
+    return null;
+  }
+};
+```
+
+**Kode solusi lengkap — ganti helper `hapusProgresUnduhan`:**
+
+```typescript
+const hapusProgresUnduhan = async (idApk: string): Promise<void> => {
+  try {
+    await AsyncStorage.removeItem(kunciProgres(idApk));
+    log.debug({ idApk, keterangan: 'progres unduhan dihapus dari lokal' });
+  } catch (e) {
+    log.warn({
+      idApk,
+      pesanKesalahan: ambilPesanKesalahan(e),
+      keterangan: 'gagal menghapus progres unduhan dari lokal',
+    });
+  }
+};
+```
+
+**Penyesuaian pemanggil:** pada inisialisasi komponen, ganti `await muatProgresUnduhan(apk.id)` menjadi `setProgresTersimpan(await muatProgresUnduhan(apk.id))`. Sesudah `await hapusProgresUnduhan(idApk)` pada jalur unduhan berhasil, panggil `setProgresTersimpan(null)`. Jalur batal sudah mengosongkan state di komponen.
+
+**Verifikasi:** jalankan kembali `npx tsc --noEmit` dan ESLint setelah perubahan. Belum dijalankan dalam audit ini.
+
+### P1-02 — CI ESLint gagal pada pemanggilan Promise dan optional chaining
+
+**Lokasi:** [src/app/detail-apk.tsx:985](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L985) dan [src/app/detail-apk.tsx:1019-1021](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L1019-L1021).
+
+**Masalah dan bukti:** job ESLint CI melaporkan `@typescript-eslint/no-floating-promises` pada `inisialisasi()` di baris 985 dan `@typescript-eslint/no-unnecessary-condition` pada `subscription?.remove()` di baris 1020. Variabel subscription diisi secara sinkron sebelum fungsi cleanup dikembalikan.
+
+**Dampak:** job ESLint gagal dan CI tidak lulus.
+
+**Tindakan penerapan:** tandai pemanggilan async yang memang sengaja tidak ditunggu dengan `void`; fungsi inisialisasi sudah menangani kegagalan jaringan dan helper pemuatan progres juga menangani error internalnya. Hilangkan optional chaining pada cleanup karena subscription sudah dipastikan terisi pada jalur return.
+
+**Kode solusi:**
+
+```typescript
+void inisialisasi();
+```
+
+```typescript
+return () => {
+  subscription.remove();
+  log.debug({ keterangan: 'listener koneksi jaringan dihapus' });
+};
+```
+
+**Verifikasi:** baca ulang dokumentasi resmi rule `@typescript-eslint/no-floating-promises` dan `@typescript-eslint/no-unnecessary-condition`, lalu jalankan ESLint pada file dan CI. Dokumentasi rule belum dibaca dalam audit ini; karena itu diagnosis ini dibatasi pada pesan dan alur kode yang terlihat, bukan klaim tinjauan rule yang lengkap.
+
+### P1-03 — Penambahan kolom versi belum memiliki migrasi untuk database yang sudah ada dan grant tulis belum mencakup kolom baru
+
+**Lokasi:** [supabase/schema.sql:38-50](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/supabase/schema.sql#L38-L50), [supabase/schema.sql:102](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/supabase/schema.sql#L102), dan [supabase/schema.sql:220-226](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/supabase/schema.sql#L220-L226). Jalur tulisnya ada pada [src/repo/apk-repo.ts:106-118](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/repo/apk-repo.ts#L106-L118) dan [src/repo/apk-repo.ts:156-164](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/repo/apk-repo.ts#L156-L164).
+
+**Masalah dan bukti:** kolom `versi` baru dimasukkan ke `CREATE TABLE IF NOT EXISTS`. Untuk tabel yang sudah ada, perintah tersebut tidak menambahkan kolom. Bagian migrasi tabel lama yang terlihat hanya menambahkan `url_apk`, bukan `versi`. Selain itu, skema mencabut grant INSERT/UPDATE lalu memberikan hak per kolom; daftar kolom grant APK tidak menyertakan `versi`, sedangkan repository mengirim `versi` pada INSERT dan UPDATE.
+
+**Dampak:** database yang sudah dibuat sebelum kolom versi ditambahkan tetap tidak memiliki kolom itu. Bahkan setelah kolom tersedia, operasi tulis yang menyertakan `versi` dapat ditolak karena hak kolom tidak diberikan.
+
+**Tindakan penerapan:** tambahkan migrasi idempoten dan masukkan `versi` pada grant kolom INSERT serta UPDATE. Tempatkan migrasi setelah definisi tabel APK dan sesuaikan grant yang sudah ada.
+
+**Kode solusi lengkap — tambahkan setelah definisi tabel APK:**
+
+```sql
+alter table public.apk
+  add column if not exists versi text;
+```
+
+**Kode solusi lengkap — ganti dua grant APK:**
+
+```sql
+GRANT INSERT (
+  id,
+  id_penambah,
+  application_id,
+  nama,
+  subnama,
+  logo,
+  url_apk,
+  ukuran,
+  tipe_ukuran,
+  jumlah_unduhan,
+  versi
+) ON public.apk TO authenticated;
+
+GRANT UPDATE (
+  application_id,
+  nama,
+  subnama,
+  logo,
+  url_apk,
+  ukuran,
+  tipe_ukuran,
+  jumlah_unduhan,
+  versi
+) ON public.apk TO authenticated;
+```
+
+**Verifikasi:** uji penerapan skema dua kali pada database uji; pastikan kolom tersedia setelah migrasi, INSERT dan UPDATE oleh sesi authenticated berhasil, dan hak akses kolom lain tetap dibatasi. Jangan menguji dengan mengubah database produksi. Belum ada koneksi database uji yang dijalankan pada audit ini.
+
+### P1-04 — CI Jest gagal: 8 suite dan 32 tes
+
+**Run:** [CI #204 / 50641578075](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50641578075).
+
+**Bukti:** job Jest melaporkan 8 suite gagal, 8 suite lulus, 32 tes gagal, dan 89 tes lulus dari 121. Kategori kegagalan yang terlihat pada log:
+- `test/detail-apk.test.tsx` dan `test/form-ulasan-modal.test.tsx`: gagal saat suite dimuat dengan `PlatformLocalStorage` undefined.
+- `test/repo/supabase-crud.test.ts`: tiga tes gagal pada pemetaan daftar APK, pengambilan satu APK, dan nilai default `bolehTambahApk`.
+- `test/detail-apk-pengembang.test.tsx`, `test/detail-profil.test.tsx`, dan `test/form-apk.test.tsx`: beberapa tes gagal karena dispatcher React null saat hook `useMemo`/ `useCallback` digunakan.
+- `test/login.test.tsx`: enam tes gagal.
+- `test/profil.test.tsx`: mock `useDialogKonfirmasiStore` bukan fungsi.
+
+**Dampak:** rangkaian regresi otomatis tidak lulus. Penyebab akar setiap kelompok belum dapat dipastikan hanya dari ringkasan log.
+
+**Solusi:** belum ada kode solusi yang dapat diverifikasi untuk semua kegagalan. Baca stack trace lengkap dan implementasi/mock pada masing-masing suite, kemudian kelompokkan penyebab berdasarkan konfigurasi Jest, mock React, mock submodule, serta kontrak repository. Jangan menambahkan dependency atau mengubah mock secara massal sebelum penyebabnya terbukti.
+
+**Verifikasi:** job CI yang diperiksa adalah run #204 saja. Tidak menjalankan Jest lokal dan tidak memicu workflow.
+
+### P2-01 — Menu “Apk Terinstall” menampilkan katalog APK, bukan aplikasi yang terpasang di perangkat
+
+**Lokasi:** [src/app/(tabs)/profil.tsx:188-202](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/(tabs)/profil.tsx#L188-L202) dan [src/app/pembaruan-apk.tsx:116-151](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/pembaruan-apk.tsx#L116-L151).
+
+**Masalah dan bukti:** menu membuka layar `/pembaruan-apk`. Layar tersebut memanggil `ambilSemuaApk()` dari repository Supabase lalu memfilter data berdasarkan status versi. Tidak ditemukan pembacaan daftar package aplikasi Android yang benar-benar terpasang.
+
+**Dampak:** nama menu memberi ekspektasi bahwa pengguna melihat aplikasi yang sudah terpasang, padahal yang ditampilkan adalah katalog APK di server. Hasilnya dapat berbeda dari kondisi perangkat.
+
+**Solusi:** tentukan salah satu kontrak fitur: jika tujuannya katalog dan pemeriksaan versi rilis, ubah label menjadi “Pembaruan APK” atau nama yang sesuai; jika tujuannya daftar aplikasi terpasang, implementasikan pembacaan package terpasang pada Android dan hubungkan hasilnya dengan katalog. Kode solusi belum dapat diberikan karena mekanisme native yang tersedia pada submodule privat belum dapat diperiksa dan keputusan produk belum dipastikan.
+
+### P2-02 — Pemeriksaan versi belum mengambil versi rilis terbaru dari GitHub
+
+**Lokasi:** [src/app/pembaruan-apk.tsx:35-53](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/pembaruan-apk.tsx#L35-L53), [src/app/pembaruan-apk.tsx:116-151](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/pembaruan-apk.tsx#L116-L151), dan [src/lib/ukuran-apk.ts:121-151](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/lib/ukuran-apk.ts#L121-L151).
+
+**Masalah dan bukti:** `cekVersiTerbaru` mengambil `tag` dari URL APK yang tersimpan melalui `parsingRuteGithub`, lalu membandingkannya dengan `apk.versi`. Fungsi ini tidak meminta GitHub API untuk mengetahui release/tag terbaru saat ini. URL yang sama menjadi sumber nilai pembanding, sehingga rilis baru yang diterbitkan setelah URL disimpan tidak akan terdeteksi.
+
+**Dampak:** label “Bisa Diupdate” tidak membuktikan adanya versi baru di GitHub. Pemeriksaan dapat tetap menampilkan status lama meskipun pemilik repository telah menerbitkan release baru.
+
+**Solusi:** ambil metadata release terbaru dari API GitHub berdasarkan pemilik dan repository, validasi respons eksternal, lalu bandingkan tag terbaru dengan versi terpasang/versi tersimpan yang memiliki definisi jelas. Perlu dipastikan juga apakah URL berisi tag tertentu atau tautan aset pada latest release. Kode solusi belum ditulis karena kontrak versi aplikasi dan perilaku untuk repository tanpa release atau banyak aset APK belum ditetapkan.
+
+### P2-03 — Tab hasil map belum diberi React key
+
+**Lokasi:** [src/app/pembaruan-apk.tsx:237-245](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/pembaruan-apk.tsx#L237-L245).
+
+**Masalah dan bukti:** `TABEL_TAB.map` merender `TabPembaruan` tanpa prop `key`. Key yang ada di dalam `TabPembaruan` ditempatkan pada elemen `Pressable`, bukan pada elemen hasil map yang menjadi anak langsung.
+
+**Dampak:** React dapat mengeluarkan peringatan key dan rekonsiliasi elemen daftar tidak memiliki identitas eksplisit.
+
+**Tindakan penerapan:** tambahkan `key={kunci}` pada `TabPembaruan`.
+
+**Kode solusi lengkap — ganti blok map:**
+
+```tsx
+{TABEL_TAB.map(({ kunci, label }) => (
+  <TabPembaruan
+    key={kunci}
+    kunci={kunci}
+    label={label}
+    aktif={tabAktif === kunci}
+    onTekan={handlePilihTab}
+  />
+))}
+```
+
+**Verifikasi:** jalankan ESLint dan tes layar Pembaruan APK. Belum dijalankan.
+
+### P2-04 — Penghitung unduhan belum terhubung ke alur unduh
+
+**Lokasi:** [src/repo/apk-repo.ts:177-200](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/repo/apk-repo.ts#L177-L200), [src/app/detail-apk.tsx:826-939](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L826-L939), dan [src/app/detail-apk.tsx:180-224](https://github.com/mbadrudin170-jpg/toko-apk/blob/80cc4ca664391d75aed96cb60200e984ef343e11/src/app/detail-apk.tsx#L180-L224).
+
+**Masalah dan bukti:** repository menyediakan `catatUnduhan`, tetapi tidak ditemukan pemanggilan fungsi tersebut di alur unduh layar Detail APK. Implementasi helper juga menggunakan `klien.raw()` melalui `any` untuk membuat ekspresi increment; API tersebut belum dibuktikan tersedia pada Supabase JS yang dipakai proyek.
+
+**Dampak:** angka unduhan yang ditampilkan tidak bertambah dari alur unduh yang diperiksa. Implementasi increment juga tidak memiliki kontrak tipe yang aman.
+
+**Solusi:** hubungkan pencatatan ke titik sukses yang benar-benar menandakan unduhan selesai, bukan saat tombol ditekan. Gunakan operasi database atomik melalui RPC/function SQL atau mekanisme server yang sesuai, lalu periksa RLS dan cegah hitungan ganda pada retry. Kode siap-terapkan belum diberikan karena desain atomik dan kebijakan pencatatan belum diverifikasi pada backend aktif.
+
+## 4. Kualitas struktur dan perubahan terbaru
+
+- Pemisahan `TabPembaruan` dan `BarisPembaruanApk` membuat unit UI lebih mudah dibaca. Daftar menggunakan `keyExtractor` berbasis ID.
+- Peralihan `FlatList` ke `LegendList` pada commit terakhir tidak dengan sendirinya membuktikan peningkatan performa; pengukuran runtime pada daftar nyata belum tersedia. `recycleItems` perlu diuji dengan item yang memiliki state lokal sebelum diterapkan ke baris yang lebih kompleks.
+- `src/app/(tabs)/profil.tsx` menggunakan ikon `settings` yang sama untuk Pengaturan dan Apk Terinstall, serta menyisakan komentar `// ubah icon nya`. Ini catatan kerapian/UX prioritas rendah, bukan bug fungsional.
+- Definisi `versi` sudah ditambahkan pada model dan pemetaan repository, tetapi migrasi SQL dan grant belum sinkron sebagaimana P1-03.
+- Tidak ada perubahan source yang dilakukan oleh audit ini.
+
+## 5. Status CI terbaru yang diperiksa
+
+Run [CI #204 / 50641578075](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50641578075), untuk snapshot commit `80cc4ca664391d75aed96cb60200e984ef343e11`:
+
+| Job | Status |
+|---|---|
+| `eslint` | Gagal — 4 error dan 1 warning |
+| `jest` | Gagal — 8 suite gagal, 8 lulus; 32 tes gagal, 89 lulus dari 121 |
+| `typescript` | Gagal — TS2304 pada `setProgresTersimpan` di baris 681 dan 707 |
+
+Run yang diperiksa: [GitHub Actions #204](https://github.com/mbadrudin170-jpg/toko-apk/actions/runs/50641578075). Hanya run CI yang dikembalikan untuk commit audit ini diperiksa; run CI historis sebelumnya tidak digunakan sebagai pengganti. Workflow tidak dijalankan, diulang, atau diubah.
+
+## 6. Cakupan dan keterbatasan audit terbaru
+
+File yang dibaca langsung pada snapshot terbaru meliputi README, package.json, .gitmodules, app.json, workflow CI, layar Profil, layar Pembaruan APK, layar Detail APK (termasuk alur unduhan), model APK, repository APK, skema Supabase, store APK, serta tes Detail APK. Lima commit terbaru ditinjau melalui diff.
+
+Belum diperiksa lengkap: seluruh file source dan test repository, seluruh file workflow selain CI yang relevan, seluruh struktur direktori, isi submodule privat `shared_react_native`, seluruh rules dan skill yang dipasang di submodule `docs`, referensi repository `referensi_github/`, konfigurasi Supabase aktif, serta perilaku runtime di perangkat. Karena itu hasil ini tetap **AUDIT PARSIAL**, bukan pernyataan bahwa seluruh repository bebas masalah.
+
+Tidak menjalankan Prettier, ESLint, TypeScript, Jest, build, atau perintah terminal. Hasil pemeriksaan otomatis berasal dari log CI #204 yang sudah tersedia. Tidak mengubah kode, konfigurasi, database, workflow, submodule, atau branch.
+
+---
+
+# Riwayat laporan audit sebelumnya
+
+Konten audit sebelumnya dipertahankan di bawah ini sebagai riwayat. Status temuan lama yang tidak diverifikasi ulang pada snapshot `80cc4ca664391d75aed96cb60200e984ef343e11` tidak boleh dianggap selesai hanya karena laporan terbaru ditambahkan.
+
 # Hasil Audit Kode — toko-apk
 
 **AUDIT PARSIAL.** Audit lanjutan dilakukan pada branch `main`, commit `45a2ee256e3a59bd879250afe8f99e48ab29a4b3`, 17 Desember 2026. Perubahan setelah snapshot sebelumnya mencakup perbaikan symlink root, pembaruan laporan, dan perubahan store ulasan. Seluruh perubahan tersebut diperiksa sesuai cakupan yang dapat diverifikasi; audit implementasi tetap parsial. Perbandingan dengan laporan sebelumnya (`e9b6c8a47b73ad8e481428887543c5259fb3912b`) menunjukkan dua commit baru yang mengubah 9 file kode dan tes. Perubahan tersebut diperiksa ulang bersama hasil CI terbaru. Audit tetap parsial karena tidak seluruh file proyek ditelusuri mendalam dan submodule privat `shared_react_native` tidak dapat dibaca langsung.
