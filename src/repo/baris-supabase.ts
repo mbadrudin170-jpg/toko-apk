@@ -244,7 +244,7 @@ export function saringBarisTervalidasi<Baris>(
     log.error({ namaEntitas, pesanKesalahan });
     throw new Error(pesanKesalahan);
   }
-  const daftarMentahArray = daftarMentah as unknown[];
+  const daftarMentahArray: unknown[] = daftarMentah;
   const hasil: Baris[] = [];
   let jumlahTidakValid = 0;
   log.debug({
