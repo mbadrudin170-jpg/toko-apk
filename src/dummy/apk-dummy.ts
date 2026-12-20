@@ -17,7 +17,7 @@ export interface ApkDummy {
   ukuran: number;
   tipeUkuran: TipeUkuran;
   jumlahUnduhan: number;
-  versi?: string;
+  versi?: string | null;
 }
 
 export class ApkDummyId {

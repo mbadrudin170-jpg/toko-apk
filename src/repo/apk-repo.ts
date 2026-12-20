@@ -67,12 +67,29 @@ export async function ambilSemuaApk(): Promise<ApkDummy[]> {
     .order('created_at');
   tanganiGalatSupabase(hasil.error, 'ambilSemuaApk', 'apk');
   const dataMentah: unknown = hasil.data;
+  log.debug({
+    namaOperasi: 'ambilSemuaApk',
+    namaEntitas: 'apk',
+    dataMentah,
+  });
   const daftarBaris = saringBarisTervalidasi<BarisApk>(
     dataMentah,
     validasiBarisApk,
     'apk'
   );
+  log.debug({
+    namaOperasi: 'ambilSemuaApk',
+    namaEntitas: 'apk',
+    jumlahBarisValid: daftarBaris.length,
+    daftarBaris,
+  });
   const daftarApk = daftarBaris.map(petakanBarisApk);
+  log.debug({
+    namaOperasi: 'ambilSemuaApk',
+    namaEntitas: 'apk',
+    jumlahDaftarApk: daftarApk.length,
+    daftarApk,
+  });
   return daftarApk;
 }
 

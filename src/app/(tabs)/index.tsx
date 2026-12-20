@@ -19,6 +19,7 @@ import { useUlasanStore } from '@/store/ulasan-store';
 export default function Index() {
   // Selektor store: nilai diambil dari state terbaru setiap render.
   const daftarApk = useApkStore((state) => state.daftarApk);
+  log.debug({ daftarApk });
   const daftarUlasan = useUlasanStore((state) => state.daftarUlasan);
   const sudahDimuatApk = useApkStore((state) => state.sudahDimuatApk);
   const sedangMemuatApk = useApkStore((state) => state.sedangMemuatApk);

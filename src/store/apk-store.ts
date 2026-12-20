@@ -53,12 +53,17 @@ export const useApkStore = create<ApkState>()((set, get) => ({
       const hasil = await ambilSemuaApkDiRepo();
       const jumlahHasil = hasil.length;
       log.info({ jumlahHasil });
+      log.debug({ hasil });
       set({
         daftarApk: hasil,
         sudahDimuatApk: true,
         sedangMemuatApk: false,
       });
-      log.debug({ sedangMemuatApk: false, gagalMuatApk: false });
+      log.debug({
+        daftarApk: hasil,
+        sedangMemuatApk: false,
+        gagalMuatApk: false,
+      });
     } catch (error) {
       const pesanKesalahan = ambilPesanKesalahan(error);
       log.error({ pesanKesalahan });

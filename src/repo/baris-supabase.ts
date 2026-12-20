@@ -45,7 +45,7 @@ export type TabelApk = {
     ukuran: number;
     tipe_ukuran: TipeUkuran;
     jumlah_unduhan?: number;
-    versi?: string;
+    versi?: string | null;
   };
   Update: {
     id_penambah?: string | null;
@@ -57,7 +57,7 @@ export type TabelApk = {
     ukuran?: number;
     tipe_ukuran?: TipeUkuran;
     jumlah_unduhan?: number;
-    versi?: string;
+    versi?: string | null;
   };
   Relationships: [];
 };
@@ -151,7 +151,7 @@ export const skemaBarisApk = z.object({
   ukuran: z.number().nonnegative(),
   tipe_ukuran: z.enum(TipeUkuran),
   jumlah_unduhan: z.number().nonnegative(),
-  versi: z.string().optional(),
+  versi: z.string().nullable().optional(),
 });
 
 // Daftar kolom dipilih dari kunci skema agar permintaan dan skema
@@ -244,14 +244,28 @@ export function saringBarisTervalidasi<Baris>(
     log.error({ namaEntitas, pesanKesalahan });
     throw new Error(pesanKesalahan);
   }
+  const daftarMentahArray = daftarMentah as unknown[];
   const hasil: Baris[] = [];
   let jumlahTidakValid = 0;
+  log.debug({
+    namaEntitas,
+    jumlahBarisMentah: daftarMentahArray.length,
+    daftarMentah: daftarMentahArray,
+  });
   for (
     let indeksBaris = 0;
-    indeksBaris < daftarMentah.length;
+    indeksBaris < daftarMentahArray.length;
     indeksBaris += 1
   ) {
-    const barisValid = validasiBaris(daftarMentah[indeksBaris]);
+    const barisMentah = daftarMentahArray[indeksBaris];
+    const barisValid = validasiBaris(barisMentah);
+    log.debug({
+      namaEntitas,
+      indeksBaris,
+      barisMentah,
+      barisValid,
+      valid: barisValid !== undefined,
+    });
     if (barisValid === undefined) {
       jumlahTidakValid += 1;
       log.warn({ namaEntitas, indeksBaris });
@@ -260,8 +274,15 @@ export function saringBarisTervalidasi<Baris>(
     hasil.push(barisValid);
   }
   const jumlahHasil = hasil.length;
-  const jumlahMentah = daftarMentah.length;
+  const jumlahMentah = daftarMentahArray.length;
   log.info({ namaEntitas, jumlahMentah, jumlahHasil, jumlahTidakValid });
+  log.debug({
+    namaEntitas,
+    jumlahMentah,
+    jumlahHasil,
+    jumlahTidakValid,
+    hasil,
+  });
   return hasil;
 }
 
