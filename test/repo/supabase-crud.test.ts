@@ -129,6 +129,7 @@ const barisApkSatu: Record<string, unknown> = {
   url_apk: '',
   ukuran: 12,
   tipe_ukuran: TipeUkuran.MB,
+  jumlah_unduhan: 0,
 };
 
 const barisPenggunaSatu: Record<string, unknown> = {
