@@ -179,13 +179,14 @@ const ambilKonteksUnggahStorage = async (
 
 const unggahBerkasKeStorage = async (
   uriLokal: string,
-  jalurStorage: string,
+  namaBucket: string,
+  jalurDiDalamBucket: string,
   mimeType: string,
   idApkTujuan: string,
   konteksStorage: Awaited<ReturnType<typeof ambilKonteksUnggahStorage>>
 ): Promise<string> => {
   const berkasFile = new File(uriLokal);
-  const urlUnggah = `${urlSupabase}/storage/v1/object/${jalurStorage}`;
+  const urlUnggah = `${urlSupabase}/storage/v1/object/${namaBucket}/${jalurDiDalamBucket}`;
   const hasilUnggah = await berkasFile.upload(urlUnggah, {
     httpMethod: 'POST',
     uploadType: UploadType.BINARY_CONTENT,
@@ -200,15 +201,14 @@ const unggahBerkasKeStorage = async (
   if (klienSupabase === null) {
     throw new Error('Klien Supabase tidak tersedia.');
   }
-  const bucket = jalurStorage.split('/')[0];
   const hasilUrl = klienSupabase.storage
-    .from(bucket)
-    .getPublicUrl(jalurStorage);
+    .from(namaBucket)
+    .getPublicUrl(jalurDiDalamBucket);
   const alamatPublik = hasilUrl.data.publicUrl;
   if (!alamatPublik) {
     throw new Error('Gagal mendapatkan URL publik.');
   }
-  log.debug({ idApkTujuan, jalurStorage, alamatPublik });
+  log.debug({ idApkTujuan, jalurDiDalamBucket, alamatPublik });
   return alamatPublik;
 };
 
@@ -458,8 +458,8 @@ export default function FormApk() {
 
   const simpanKoleksiFoto = useCallback(
     async (idApkTujuan: string, nomorAwal: number): Promise<void> => {
-      let jumlahFotoTerupload = 0;
       const koleksiBaru: KoleksiDummy[] = [];
+      const jalurUploadBerhasil: string[] = [];
 
       for (const gambar of daftarFoto) {
         const idKoleksiBaru = Crypto.randomUUID();
@@ -476,33 +476,54 @@ export default function FormApk() {
           Crypto.randomUUID() +
           '.' +
           ekstensi;
-        const jalurStorage = BUKET_KOLEKSI_FOTO + '/' + jalurFoto;
-        const urlFoto = await unggahBerkasKeStorage(
-          gambar,
-          jalurStorage,
-          tipeMime,
-          idApkTujuan,
-          konteksStorage
-        );
-        const nomor = nomorAwal + jumlahFotoTerupload;
 
-        log.debug({
-          idApkTujuan,
-          nomor,
-          idKoleksi: idKoleksiBaru,
-          urlFoto,
-        });
-        koleksiBaru.push({
-          gambar: urlFoto,
-          id: idKoleksiBaru,
-          idApk: idApkTujuan,
-          nomor,
-        });
-        jumlahFotoTerupload += 1;
+        try {
+          const urlFoto = await unggahBerkasKeStorage(
+            gambar,
+            BUKET_KOLEKSI_FOTO,
+            jalurFoto,
+            tipeMime,
+            idApkTujuan,
+            konteksStorage
+          );
+          jalurUploadBerhasil.push(jalurFoto);
+          const nomor = nomorAwal + koleksiBaru.length;
+
+          log.debug({
+            idApkTujuan,
+            nomor,
+            idKoleksi: idKoleksiBaru,
+            urlFoto,
+          });
+          koleksiBaru.push({
+            gambar: urlFoto,
+            id: idKoleksiBaru,
+            idApk: idApkTujuan,
+            nomor,
+          });
+        } catch (e) {
+          const pesanKesalahan = ambilPesanKesalahan(e);
+          log.error({
+            idApkTujuan,
+            idKoleksi: idKoleksiBaru,
+            gambar,
+            pesanKesalahan,
+          });
+
+          for (const jalur of jalurUploadBerhasil) {
+            await hapusBerkasDariSupabase(BUKET_KOLEKSI_FOTO, jalur);
+          }
+          log.warn({
+            operasi: 'simpanKoleksiFotoBatal',
+            idApkTujuan,
+            jumlahJalurDihapus: jalurUploadBerhasil.length,
+          });
+          throw e;
+        }
       }
 
       await tambahBanyakKoleksi(koleksiBaru);
-      log.debug({ idApkTujuan, jumlahFotoTerupload });
+      log.debug({ idApkTujuan, jumlahFotoTerupload: koleksiBaru.length });
     },
     [daftarFoto, tambahBanyakKoleksi]
   );
@@ -527,18 +548,20 @@ export default function FormApk() {
       if (klienSupabase === null) {
         throw new Error(PESAN_SUPABASE_TIDAK_DIKONFIGURASI);
       }
-      const jalurBerkas = `${idApkTujuan}.apk`;
       const konteksStorage = await ambilKonteksUnggahStorage(
         'application/vnd.android.package-archive'
       );
-      const jalurStorage = `${BUKET_APK_BERKAS}/${jalurBerkas}`;
-      return unggahBerkasKeStorage(
+      const jalurBerkas =
+        konteksStorage.idPengguna + '/' + idApkTujuan + '.apk';
+      const alamatPublik = await unggahBerkasKeStorage(
         berkasApkTerpilih,
-        jalurStorage,
+        BUKET_APK_BERKAS,
+        jalurBerkas,
         'application/vnd.android.package-archive',
         idApkTujuan,
         konteksStorage
       );
+      return alamatPublik;
     },
     [modeSumber, urlApkBaru, berkasApkTerpilih]
   );
@@ -569,10 +592,10 @@ export default function FormApk() {
         Crypto.randomUUID() +
         '.' +
         ekstensi;
-      const jalurStorage = BUKET_LOGO + '/' + jalurLogo;
       const alamatPublik = await unggahBerkasKeStorage(
         logoTerpilih,
-        jalurStorage,
+        BUKET_LOGO,
+        jalurLogo,
         tipeMime,
         idApkTujuan,
         konteksStorage
