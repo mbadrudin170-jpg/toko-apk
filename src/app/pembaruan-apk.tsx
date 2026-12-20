@@ -115,7 +115,6 @@ function TabPembaruan({
 }
 
 export default function PembaruanApk() {
-  const tema = useTheme();
   const [tabAktif, setTabAktif] = useState<TabKunci>('semua');
   const [daftar, setDaftar] = useState<PembaruanApkItem[]>([]);
   const [memuat, setMemuat] = useState(true);
