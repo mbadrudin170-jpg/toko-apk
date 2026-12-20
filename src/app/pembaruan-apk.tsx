@@ -4,6 +4,7 @@ import {
   FlatList,
   Platform,
   Pressable,
+  RefreshControl,
   StyleSheet,
   View,
 } from 'react-native';
@@ -26,7 +27,92 @@ interface PembaruanApkItem extends ApkDummy {
   perluUpdate: boolean;
 }
 
+interface HasilCekVersi {
+  versiTerbaru?: string;
+  perluUpdate: boolean;
+}
+
 type TabKunci = 'semua' | 'update';
+
+const TABEL_TAB: ReadonlyArray<{ kunci: TabKunci; label: string }> = [
+  { kunci: 'semua', label: 'Semua APK' },
+  { kunci: 'update', label: 'Bisa Diupdate' },
+];
+
+const WARNA_PERINGATAN = '#d32f2f';
+
+function cekVersiTerbaru(apk: ApkDummy): HasilCekVersi {
+  if (!apk.urlApk || Platform.OS !== 'android') {
+    return { versiTerbaru: undefined, perluUpdate: false };
+  }
+
+  const rute = parsingRuteGithub(apk.urlApk);
+  if (!rute) {
+    return { versiTerbaru: undefined, perluUpdate: false };
+  }
+
+  const versiTerbaru = rute.tag;
+  const perluUpdate =
+    apk.versi !== undefined && apk.versi !== '' && apk.versi !== versiTerbaru;
+
+  return { versiTerbaru, perluUpdate };
+}
+
+function BarisPembaruanApk({ item }: { item: PembaruanApkItem }) {
+  return (
+    <View style={style.baris} key={item.id}>
+      <View style={style.info}>
+        <ThemedText type="smallBold">{item.nama}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {item.applicationId}
+        </ThemedText>
+      </View>
+      <View style={style.versi}>
+        {item.perluUpdate ? (
+          <ThemedText type="small" style={{ color: WARNA_PERINGATAN }}>
+            Update tersedia
+          </ThemedText>
+        ) : (
+          <ThemedText type="small" themeColor="textSecondary">
+            Versi: {item.versi ?? '-'}
+          </ThemedText>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function TabPembaruan({
+  kunci,
+  label,
+  aktif,
+  onTekan,
+}: {
+  kunci: TabKunci;
+  label: string;
+  aktif: boolean;
+  onTekan: (kunci: TabKunci) => void;
+}) {
+  const tema = useTheme();
+  return (
+    <Pressable
+      key={kunci}
+      onPress={() => onTekan(kunci)}
+      style={[
+        style.tab,
+        { borderBottomColor: aktif ? tema.text : 'transparent' },
+      ]}
+      testID={`tab-${kunci}`}
+    >
+      <ThemedText
+        type="smallBold"
+        style={{ color: aktif ? tema.text : tema.textSecondary }}
+      >
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
 
 export default function PembaruanApk() {
   const tema = useTheme();
@@ -34,37 +120,57 @@ export default function PembaruanApk() {
   const [daftar, setDaftar] = useState<PembaruanApkItem[]>([]);
   const [memuat, setMemuat] = useState(true);
   const [kesalahan, setKesalahan] = useState<string | null>(null);
+  const [merefresh, setMerefresh] = useState(false);
+
+  const muatData = useCallback(async (): Promise<void> => {
+    try {
+      log.debug({ operasi: 'muatPembaruanApk', status: 'memulai' });
+      const semua = await ambilSemuaApk();
+
+      log.debug({ operasi: 'muatPembaruanApk', jumlahDiterima: semua.length });
+
+      const hasil: PembaruanApkItem[] = semua.map((apk) => {
+        const cek = cekVersiTerbaru(apk);
+        log.debug({
+          operasi: 'cekVersiTerbaru',
+          id: apk.id,
+          nama: apk.nama,
+          versiLokal: apk.versi,
+          versiTerbaru: cek.versiTerbaru,
+          perluUpdate: cek.perluUpdate,
+        });
+        return {
+          ...apk,
+          versiTerbaru: cek.versiTerbaru,
+          perluUpdate: cek.perluUpdate,
+        };
+      });
+
+      log.debug({ operasi: 'muatPembaruanApk', jumlahDiproses: hasil.length });
+
+      setDaftar(hasil);
+      setMemuat(false);
+      setKesalahan(null);
+    } catch (e) {
+      const pesan = e instanceof Error ? e.message : String(e);
+      const pesanTampilan = formatPesanKesalahan(pesan);
+      setKesalahan(pesanTampilan);
+      setMemuat(false);
+      log.error({
+        operasi: 'muatPembaruanApk',
+        pesanKesalahan: pesan,
+        pesanTampilan: pesanTampilan,
+      });
+    } finally {
+      setMerefresh(false);
+    }
+  }, []);
 
   useEffect(() => {
     void (async () => {
-      try {
-        const semua = await ambilSemuaApk();
-        const hasil: PembaruanApkItem[] = [];
-        for (const apk of semua) {
-          let versiTerbaru: string | undefined;
-          let perluUpdate = false;
-
-          if (apk.urlApk && Platform.OS === 'android') {
-            const rute = parsingRuteGithub(apk.urlApk);
-            if (rute) {
-              versiTerbaru = rute.tag;
-              perluUpdate = apk.versi !== undefined && apk.versi !== rute.tag;
-            }
-          }
-
-          hasil.push({ ...apk, versiTerbaru, perluUpdate });
-        }
-
-        setDaftar(hasil);
-        setMemuat(false);
-      } catch (e) {
-        const pesan = e instanceof Error ? e.message : String(e);
-        setKesalahan(pesan);
-        setMemuat(false);
-        log.error({ operasi: 'muatPembaruanApk', pesanKesalahan: pesan });
-      }
+      await muatData();
     })();
-  }, []);
+  }, [muatData]);
 
   const daftarDitampilkan = useMemo(() => {
     if (tabAktif === 'update') {
@@ -73,57 +179,20 @@ export default function PembaruanApk() {
     return daftar;
   }, [daftar, tabAktif]);
 
-  const renderTab = (kunci: TabKunci, label: string) => {
-    const aktif = tabAktif === kunci;
-    return (
-      <Pressable
-        onPress={() => setTabAktif(kunci)}
-        style={[
-          style.tab,
-          aktif && style.tabAktif,
-          { borderBottomColor: aktif ? tema.text : 'transparent' },
-        ]}
-      >
-        <ThemedText
-          type="smallBold"
-          style={{
-            color: aktif ? tema.text : tema.textSecondary,
-          }}
-        >
-          {label}
-        </ThemedText>
-      </Pressable>
-    );
-  };
+  const handlePilihTab = useCallback((kunci: TabKunci) => {
+    setTabAktif(kunci);
+  }, []);
 
-  const renderBaris = useCallback(
-    ({ item }: { item: PembaruanApkItem }) => (
-      <View style={style.baris}>
-        <View style={style.info}>
-          <ThemedText type="smallBold">{item.nama}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {item.applicationId}
-          </ThemedText>
-        </View>
-        <View style={style.versi}>
-          {item.perluUpdate ? (
-            <ThemedText type="small" style={{ color: '#d32f2f' }}>
-              Update tersedia
-            </ThemedText>
-          ) : (
-            <ThemedText type="small" themeColor="textSecondary">
-              Versi: {item.versi ?? '-'}
-            </ThemedText>
-          )}
-        </View>
-      </View>
-    ),
-    []
-  );
+  const handleCobaLagi = useCallback(() => {
+    setKesalahan(null);
+    setMemuat(true);
+    setMerefresh(true);
+    void muatData();
+  }, [muatData]);
 
   if (memuat) {
     return (
-      <SafeArea style={style.kontainer}>
+      <SafeArea style={style.kontainer} testID="layar-pembaruan-muat">
         <View style={style.pusat}>
           <ActivityIndicator size="large" />
           <ThemedText type="small" themeColor="textSecondary">
@@ -136,30 +205,45 @@ export default function PembaruanApk() {
 
   if (kesalahan) {
     return (
-      <SafeArea style={style.kontainer}>
+      <SafeArea style={style.kontainer} testID="layar-pembaruan-kesalahan">
         <View style={style.pusat}>
-          <ThemedText type="small" style={{ color: '#d32f2f' }}>
+          <ThemedText type="small" style={{ color: WARNA_PERINGATAN }}>
             Gagal memuat data: {kesalahan}
           </ThemedText>
+          <Pressable
+            onPress={handleCobaLagi}
+            style={style.tombolCobaLagi}
+            testID="tombol-coba-lagi"
+          >
+            <ThemedText type="smallBold" themeColor="text">
+              Coba lagi
+            </ThemedText>
+          </Pressable>
         </View>
       </SafeArea>
     );
   }
 
   return (
-    <SafeArea style={style.kontainer}>
+    <SafeArea style={style.kontainer} testID="layar-pembaruan">
       <View style={style.header}>
         <ThemedText type="subtitle">Pembaruan APK</ThemedText>
       </View>
 
       <View style={style.tabBar}>
-        {renderTab('semua', 'Semua APK')}
-        {renderTab('update', 'Bisa Diupdate')}
+        {TABEL_TAB.map(({ kunci, label }) => (
+          <TabPembaruan
+            kunci={kunci}
+            label={label}
+            aktif={tabAktif === kunci}
+            onTekan={handlePilihTab}
+          />
+        ))}
       </View>
 
       <View style={style.kontainer}>
         {daftarDitampilkan.length === 0 ? (
-          <View style={style.kosong}>
+          <View style={style.kosong} testID="kosong-data">
             <ThemedText type="small" themeColor="textSecondary">
               {tabAktif === 'update'
                 ? 'Tidak ada APK yang perlu update.'
@@ -170,14 +254,32 @@ export default function PembaruanApk() {
           <FlatList
             data={daftarDitampilkan}
             keyExtractor={(item) => item.id}
-            renderItem={renderBaris}
+            renderItem={({ item }) => <BarisPembaruanApk item={item} />}
             ItemSeparatorComponent={() => <SizedBox height={Spacing.half} />}
             contentContainerStyle={style.daftar}
+            initialNumToRender={10}
+            maxToRenderPerBatch={5}
+            windowSize={10}
+            refreshControl={
+              <RefreshControl refreshing={merefresh} onRefresh={handleCobaLagi} />
+            }
+            testID="daftar-pembaruan"
           />
         )}
       </View>
     </SafeArea>
   );
+}
+
+function formatPesanKesalahan(pesan: string): string {
+  const rendah = pesan.toLowerCase();
+  if (rendah.includes('network') || rendah.includes('fetch')) {
+    return 'Tidak dapat terhubung ke jaringan. Periksa koneksi internet.';
+  }
+  if (rendah.includes('supabase') || rendah.includes('database')) {
+    return 'Gagal mengambil data dari server. Silakan coba lagi.';
+  }
+  return 'Terjadi kesalahan saat memuat data. Silakan coba lagi.';
 }
 
 const style = StyleSheet.create({
@@ -201,7 +303,6 @@ const style = StyleSheet.create({
     paddingVertical: Spacing.one,
     borderBottomWidth: 2,
   },
-  tabAktif: {},
   baris: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -232,5 +333,10 @@ const style = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
+  },
+  tombolCobaLagi: {
+    marginTop: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
   },
 });
