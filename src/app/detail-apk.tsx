@@ -244,7 +244,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
         <Ionicons name="chatbubble-outline" size={20} color={tema.text} />
         <ThemedText>Berikan Ulasan</ThemedText>
       </TouchableOpacity>
-      {!punyaUrlApk ? (
+      {!punyaUrlApk && (
         <ThemedText
           type="small"
           themeColor="textSecondary"
@@ -252,7 +252,7 @@ const BagianDetailApk = memo(function BagianDetailApk({
         >
           Berkas APK belum tersedia untuk aplikasi ini.
         </ThemedText>
-      ) : null}
+      )}
     </Column>
   );
 });
@@ -476,12 +476,8 @@ const BarisUlasan = memo(function BarisUlasan({ ulasan }: BarisUlasanProps) {
     bintang: ulasan.bintang,
   });
 
-  const bintangTeks = Array.from({ length: ulasan.bintang }, () => '★').join(
-    ''
-  );
-  const kosongTeks = Array.from({ length: 5 - ulasan.bintang }, () => '☆').join(
-    ''
-  );
+  const bintangTeks = '★'.repeat(ulasan.bintang);
+  const kosongTeks = '☆'.repeat(5 - ulasan.bintang);
 
   return (
     <Column style={styles.barisUlasan}>
@@ -504,6 +500,8 @@ const BarisUlasan = memo(function BarisUlasan({ ulasan }: BarisUlasanProps) {
 // Modal untuk menginput ulasan baru (bintang + komentar).
 // ============================================================================
 
+const BINTANG_PILIHAN = [1, 2, 3, 4, 5];
+
 interface FormulirUlasanModalProps {
   visible: boolean;
   idApk: string;
@@ -525,8 +523,6 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
   const [komentar, setKomentar] = useState<string>('');
   const [sedangMengirim, setSedangMengirim] = useState<boolean>(false);
   log.debug({ visible, idApk, idPengguna, bintangTerpilih, sedangMengirim });
-
-  const bintangList = [1, 2, 3, 4, 5];
 
   const tanganiPilihBintang = (bintang: number) => {
     setBintangTerpilih(bintang);
@@ -593,7 +589,7 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
         <View style={styles.kontenFormulirUlasan}>
           <ThemedText type="subtitle">Berikan Ulasan</ThemedText>
           <Row style={styles.barBintang}>
-            {bintangList.map((bintang) => (
+            {BINTANG_PILIHAN.map((bintang) => (
               <Pressable
                 key={bintang}
                 onPress={() => tanganiPilihBintang(bintang)}
@@ -756,6 +752,8 @@ export default function DetailApk() {
   const berkasUnduhanRef = useRef<DownloadTask | null>(null);
   const mengunduhRef = useRef(mengunduh);
   const persenUnduhanRef = useRef(persenUnduhan);
+  const koneksiAktifRef = useRef(koneksiAktif);
+  const progresTersimpanRef = useRef(progresTersimpan);
 
   // ==================== Selektor store ====================
   const daftarApk = useApkStore((state) => state.daftarApk);
@@ -831,8 +829,8 @@ export default function DetailApk() {
       mengunduh: mengunduhRef.current,
       persenUnduhan: persenUnduhanRef.current,
       punyaAlamatBerkas,
-      progresTersimpan,
-      koneksiAktif,
+      progresTersimpan: progresTersimpanRef.current,
+      koneksiAktif: koneksiAktifRef.current,
     });
     if (!punyaAlamatBerkas || apk === undefined) {
       return;
@@ -939,7 +937,7 @@ export default function DetailApk() {
       berkasUnduhanRef.current = null;
       setMengunduh(false);
     }
-  }, [apk, progresTersimpan, koneksiAktif]);
+  }, [apk]);
 
   const batal = useCallback(() => {
     const tugasAktif = berkasUnduhanRef.current;
@@ -961,13 +959,16 @@ export default function DetailApk() {
   }, [apk]);
 
   useEffect(() => {
+    if (apk !== undefined && !mengunduhRef.current) {
+      void muatProgresUnduhan(apk.id, setProgresTersimpan);
+    }
+  }, [apk]);
+
+  useEffect(() => {
     let subscription:
       ReturnType<typeof Network.addNetworkStateListener> | undefined;
 
     const inisialisasi = async () => {
-      if (apk !== undefined && !mengunduh) {
-        await muatProgresUnduhan(apk.id, setProgresTersimpan);
-      }
       try {
         const state = await Network.getNetworkStateAsync();
         setKoneksiAktif(state.isConnected ?? false);
@@ -986,9 +987,10 @@ export default function DetailApk() {
     void inisialisasi();
 
     subscription = Network.addNetworkStateListener((state) => {
-      const sebelumnya = koneksiAktif;
+      const sebelumnya = koneksiAktifRef.current;
       const sekarang = state.isConnected ?? false;
       setKoneksiAktif(sekarang);
+      koneksiAktifRef.current = sekarang;
       log.debug({
         sebelumnya,
         sekarang,
@@ -1001,10 +1003,10 @@ export default function DetailApk() {
         !sebelumnya &&
         sekarang &&
         apk !== undefined &&
-        !mengunduh &&
-        progresTersimpan !== null &&
-        progresTersimpan.persenUnduhan > 0 &&
-        progresTersimpan.persenUnduhan < PERSEN_MAKSIMUM
+        !mengunduhRef.current &&
+        progresTersimpanRef.current !== null &&
+        progresTersimpanRef.current.persenUnduhan > 0 &&
+        progresTersimpanRef.current.persenUnduhan < PERSEN_MAKSIMUM
       ) {
         log.debug({
           idApk: apk.id,
@@ -1014,14 +1016,18 @@ export default function DetailApk() {
       }
     });
 
-    mengunduhRef.current = mengunduh;
-    persenUnduhanRef.current = persenUnduhan;
-
     return () => {
       subscription.remove();
       log.debug({ keterangan: 'listener koneksi jaringan dihapus' });
     };
-  }, [apk, mengunduh, progresTersimpan, koneksiAktif, unduh, persenUnduhan]);
+  }, [apk, unduh]);
+
+  useEffect(() => {
+    mengunduhRef.current = mengunduh;
+    persenUnduhanRef.current = persenUnduhan;
+    koneksiAktifRef.current = koneksiAktif;
+    progresTersimpanRef.current = progresTersimpan;
+  });
 
   const pilihKoleksi = useCallback((koleksi: KoleksiDummy) => {
     const idKoleksi = koleksi.id;
@@ -1081,6 +1087,13 @@ export default function DetailApk() {
   }
 
   // ==================== Render: layar detail APK ====================
+  const tampilkanProgresTersimpan =
+    progresTersimpan !== null &&
+    progresTersimpan.persenUnduhan > 0 &&
+    progresTersimpan.persenUnduhan < PERSEN_MAKSIMUM;
+
+  const gagalGambar = gagalMuatModal || gagalMuatKonversiModal;
+
   return (
     <SafeArea edgesTop={false}>
       <AppBar
@@ -1094,9 +1107,7 @@ export default function DetailApk() {
             batal={batal}
             persenUnduhan={persenUnduhan}
           />
-        ) : progresTersimpan !== null &&
-          progresTersimpan.persenUnduhan > 0 &&
-          progresTersimpan.persenUnduhan < PERSEN_MAKSIMUM ? (
+        ) : tampilkanProgresTersimpan ? (
           <Column style={styles.barMengunduh}>
             <ThemedText>{apk.nama}</ThemedText>
             <ThemedText type="small">
@@ -1189,8 +1200,7 @@ export default function DetailApk() {
             },
           ]}
         >
-          {koleksiDipilih === undefined ? null : gagalMuatModal ||
-            gagalMuatKonversiModal ? (
+          {koleksiDipilih === undefined ? null : gagalGambar ? (
             <View style={styles.gambarModal}>
               <Ionicons
                 name="image-outline"
