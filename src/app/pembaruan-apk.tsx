@@ -1,7 +1,7 @@
+import { LegendList } from '@legendapp/list/react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Platform,
   Pressable,
   RefreshControl,
@@ -250,15 +250,12 @@ export default function PembaruanApk() {
             </ThemedText>
           </View>
         ) : (
-          <FlatList
+          <LegendList
             data={daftarDitampilkan}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => <BarisPembaruanApk item={item} />}
             ItemSeparatorComponent={() => <SizedBox height={Spacing.half} />}
             contentContainerStyle={style.daftar}
-            initialNumToRender={10}
-            maxToRenderPerBatch={5}
-            windowSize={10}
             refreshControl={
               <RefreshControl
                 refreshing={merefresh}
@@ -266,6 +263,8 @@ export default function PembaruanApk() {
               />
             }
             testID="daftar-pembaruan"
+            style={{ flex: 1 }}
+            recycleItems
           />
         )}
       </View>
