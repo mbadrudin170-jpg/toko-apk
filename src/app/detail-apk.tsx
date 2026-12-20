@@ -14,6 +14,7 @@ import * as Network from 'expo-network';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   Modal,
   Pressable,
   StyleSheet,
@@ -583,62 +584,86 @@ const FormulirUlasanModal = memo(function FormulirUlasanModal({
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={padaTutup}>
       <TouchableOpacity
-        onPress={padaTutup}
+        onPress={() => {
+          Keyboard.dismiss();
+          log.debug({
+            keterangan:
+              'keyboard ditutup saat backdrop formulir ulasan ditekan',
+          });
+          padaTutup();
+          log.debug({
+            keterangan: 'modal ulasan ditutup melalui backdrop luar',
+          });
+        }}
         style={[styles.wadahModalUlasan, { backgroundColor: tema.background }]}
       >
-        <View style={styles.kontenFormulirUlasan}>
-          <ThemedText type="subtitle">Berikan Ulasan</ThemedText>
-          <Row style={styles.barBintang}>
-            {BINTANG_PILIHAN.map((bintang) => (
-              <Pressable
-                key={bintang}
-                onPress={() => tanganiPilihBintang(bintang)}
+        <Pressable
+          style={styles.kontenFormulirUlasan}
+          onPress={() => {
+            Keyboard.dismiss();
+            log.debug({
+              keterangan:
+                'keyboard ditutup saat area kartu formulir ulasan ditekan',
+            });
+          }}
+          onStartShouldSetResponder={() => true}
+        >
+          <View>
+            <ThemedText type="subtitle">Berikan Ulasan</ThemedText>
+            <Row style={styles.barBintang}>
+              {BINTANG_PILIHAN.map((bintang) => (
+                <Pressable
+                  key={bintang}
+                  onPress={() => tanganiPilihBintang(bintang)}
+                  style={[
+                    styles.tombolBintang,
+                    bintang <= bintangTerpilih && styles.tombolBintangTerpilih,
+                  ]}
+                >
+                  <Ionicons
+                    name="star"
+                    size={24}
+                    color={
+                      bintang <= bintangTerpilih
+                        ? '#F5A623'
+                        : tema.textSecondary
+                    }
+                  />
+                </Pressable>
+              ))}
+            </Row>
+            <InputTeks
+              label="Komentar"
+              value={komentar}
+              onChangeText={setKomentar}
+              kontainerStyle={styles.kontainerInputKomentar}
+            />
+            <Row style={styles.barTombolUlasan}>
+              <TouchableOpacity
+                onPress={padaTutup}
                 style={[
-                  styles.tombolBintang,
-                  bintang <= bintangTerpilih && styles.tombolBintangTerpilih,
+                  styles.tombolBatalUlasan,
+                  { backgroundColor: tema.backgroundElement },
                 ]}
               >
-                <Ionicons
-                  name="star"
-                  size={24}
-                  color={
-                    bintang <= bintangTerpilih ? '#F5A623' : tema.textSecondary
-                  }
-                />
-              </Pressable>
-            ))}
-          </Row>
-          <InputTeks
-            label="Komentar"
-            value={komentar}
-            onChangeText={setKomentar}
-            kontainerStyle={styles.kontainerInputKomentar}
-          />
-          <Row style={styles.barTombolUlasan}>
-            <TouchableOpacity
-              onPress={padaTutup}
-              style={[
-                styles.tombolBatalUlasan,
-                { backgroundColor: tema.backgroundElement },
-              ]}
-            >
-              <ThemedText themeColor="textSecondary">Batal</ThemedText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={tanganiKirim}
-              disabled={sedangMengirim}
-              style={[
-                styles.tombolKirimUlasan,
-                { backgroundColor: tema.backgroundSelected },
-                sedangMengirim && styles.tombolKirimUlasanMengirim,
-              ]}
-            >
-              <ThemedText>
-                {sedangMengirim ? 'Mengirim...' : 'Kirim'}
-              </ThemedText>
-            </TouchableOpacity>
-          </Row>
-        </View>
+                <ThemedText themeColor="textSecondary">Batal</ThemedText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={tanganiKirim}
+                disabled={sedangMengirim}
+                style={[
+                  styles.tombolKirimUlasan,
+                  { backgroundColor: tema.backgroundSelected },
+                  sedangMengirim && styles.tombolKirimUlasanMengirim,
+                ]}
+              >
+                <ThemedText>
+                  {sedangMengirim ? 'Mengirim...' : 'Kirim'}
+                </ThemedText>
+              </TouchableOpacity>
+            </Row>
+          </View>
+        </Pressable>
       </TouchableOpacity>
     </Modal>
   );
