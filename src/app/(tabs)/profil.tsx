@@ -179,6 +179,23 @@ export default function Profil() {
           <ThemedText style={styles.teksAksi}>Pengaturan</ThemedText>
           <IkonLanjut />
         </Pressable>
+        <Pressable
+          onPress={() => router.push('/pembaruan-apk')}
+          style={({ pressed }) => [
+            styles.barAksi,
+            { backgroundColor: tema.backgroundElement },
+            pressed ? styles.barisDitekan : undefined,
+          ]}
+        >
+          <Ionicons
+            name="settings" // ubah icon nya
+            size={24}
+            color={tema.textSecondary}
+            accessible={false}
+          />
+          <ThemedText style={styles.teksAksi}>Apk Terinstall</ThemedText>
+          <IkonLanjut />
+        </Pressable>
         {sudahMasuk ? (
           <Pressable
             onPress={tanganiKeluar}

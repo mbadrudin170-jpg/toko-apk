@@ -260,7 +260,10 @@ export default function PembaruanApk() {
             maxToRenderPerBatch={5}
             windowSize={10}
             refreshControl={
-              <RefreshControl refreshing={merefresh} onRefresh={handleCobaLagi} />
+              <RefreshControl
+                refreshing={merefresh}
+                onRefresh={handleCobaLagi}
+              />
             }
             testID="daftar-pembaruan"
           />

@@ -45,6 +45,7 @@ create table if not exists public.apk (
   url_apk text not null default '',
   ukuran numeric not null check (ukuran >= 0),
   tipe_ukuran text not null check (tipe_ukuran in ('KB', 'MB', 'GB')),
+  jumlah_unduhan integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -99,9 +100,6 @@ create trigger trg_ulasan_updated_at
 -- tombol Install menampilkan keadaan alamat berkas belum tersedia.
 alter table public.apk add column if not exists url_apk text not null default '';
 
--- Kolom jumlah unduhan untuk pangkalan data lama yang tabel apk-nya sudah
--- dibuat sebelum kolom ini ada; baris lama mendapat nilai 0.
-alter table public.apk add column if not exists jumlah_unduhan integer not null default 0;
 
 -- Bucket berkas APK untuk Supabase Storage. Alamat publiknya dibaca tanpa
 -- login lewat kunci anon; unggahan hanya untuk pengguna yang sudah masuk.
