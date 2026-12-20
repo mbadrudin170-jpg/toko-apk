@@ -672,13 +672,16 @@ const simpanProgresUnduhan = async (
 };
 
 // Helper: muat progres unduhan per APK dari AsyncStorage.
-const muatProgresUnduhan = async (idApk: string): Promise<void> => {
+const muatProgresUnduhan = async (
+  idApk: string,
+  setProgres: (nilai: ProgresUnduhanTersimpan | null) => void
+): Promise<void> => {
   try {
     const tersimpan = await AsyncStorage.getItem(kunciProgres(idApk));
     if (tersimpan) {
       const hasil = ProgresUnduhanSchema.safeParse(JSON.parse(tersimpan));
       if (hasil.success) {
-        setProgresTersimpan(hasil.data);
+        setProgres(hasil.data);
         log.debug({
           idApk,
           data: hasil.data,
@@ -701,10 +704,13 @@ const muatProgresUnduhan = async (idApk: string): Promise<void> => {
 };
 
 // Helper: hapus progres unduhan per APK dari AsyncStorage.
-const hapusProgresUnduhan = async (idApk: string): Promise<void> => {
+const hapusProgresUnduhan = async (
+  idApk: string,
+  setProgres: (nilai: ProgresUnduhanTersimpan | null) => void
+): Promise<void> => {
   try {
     await AsyncStorage.removeItem(kunciProgres(idApk));
-    setProgresTersimpan(null);
+    setProgres(null);
     log.debug({ idApk, keterangan: 'progres unduhan dihapus dari lokal' });
   } catch (e) {
     log.warn({
@@ -742,13 +748,8 @@ export default function DetailApk() {
     string | null
   >(null);
   const [modalUlasanTampil, setModalUlasanTampil] = useState<boolean>(false);
-  const [progresTersimpan, setProgresTersimpan] = useState<{
-    persenUnduhan: number;
-    byteTerunduh: number;
-    byteTotal: number;
-    urlApk: string;
-    namaApk: string;
-  } | null>(null);
+  const [progresTersimpan, setProgresTersimpan] =
+    useState<ProgresUnduhanTersimpan | null>(null);
   const [koneksiAktif, setKoneksiAktif] = useState<boolean | null>(null);
 
   // ==================== Kelompok useRef ====================
@@ -885,7 +886,7 @@ export default function DetailApk() {
         log.error({ idApk, alasan: 'unduhan tidak menghasilkan berkas' });
         return;
       }
-      await hapusProgresUnduhan(idApk);
+      await hapusProgresUnduhan(idApk, setProgresTersimpan);
       setPersenUnduhan(PERSEN_MAKSIMUM);
       const alamatBerkasLokal: string = berkasHasil.uri;
       log.debug({
@@ -950,7 +951,7 @@ export default function DetailApk() {
     });
     if (tugasAktif !== null && apk !== undefined) {
       tugasAktif.pause();
-      void hapusProgresUnduhan(apk.id);
+      void hapusProgresUnduhan(apk.id, setProgresTersimpan);
     }
     berkasUnduhanRef.current = null;
     setPersenUnduhan(0);
@@ -965,7 +966,7 @@ export default function DetailApk() {
 
     const inisialisasi = async () => {
       if (apk !== undefined && !mengunduh) {
-        await muatProgresUnduhan(apk.id);
+        await muatProgresUnduhan(apk.id, setProgresTersimpan);
       }
       try {
         const state = await Network.getNetworkStateAsync();
@@ -982,7 +983,7 @@ export default function DetailApk() {
       }
     };
 
-    inisialisasi();
+    void inisialisasi();
 
     subscription = Network.addNetworkStateListener((state) => {
       const sebelumnya = koneksiAktif;
@@ -1017,7 +1018,7 @@ export default function DetailApk() {
     persenUnduhanRef.current = persenUnduhan;
 
     return () => {
-      subscription?.remove();
+      subscription.remove();
       log.debug({ keterangan: 'listener koneksi jaringan dihapus' });
     };
   }, [apk, mengunduh, progresTersimpan, koneksiAktif, unduh, persenUnduhan]);
