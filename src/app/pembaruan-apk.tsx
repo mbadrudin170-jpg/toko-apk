@@ -232,6 +232,7 @@ export default function PembaruanApk() {
       <View style={style.tabBar}>
         {TABEL_TAB.map(({ kunci, label }) => (
           <TabPembaruan
+            key={kunci}
             kunci={kunci}
             label={label}
             aktif={tabAktif === kunci}
