@@ -46,6 +46,7 @@ create table if not exists public.apk (
   ukuran numeric not null check (ukuran >= 0),
   tipe_ukuran text not null check (tipe_ukuran in ('KB', 'MB', 'GB')),
   jumlah_unduhan integer not null default 0,
+  versi text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
